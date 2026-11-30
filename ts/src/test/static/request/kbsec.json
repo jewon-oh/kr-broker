@@ -16608,6 +16608,39 @@
                             }
                         }
                     }
+                },
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/spqm2205",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260914\",\"end_ordr_dt\":\"20260918\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"s_stmt_amt_sum_p4\":\"\",\"b_stmt_amt_sum_p4\":\"\",\"tl_s_ccls_q_p6\":\"\",\"tl_b_ccls_q_p6\":\"\",\"fcrncy_fee_p4\":\"\",\"krw_unty_mgn_rqst_f\":\"1\",\"dl_clsf\":\"0\",\"nxt_key\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0011",
+                                "processMessage": "정상적으로 조회되었습니다."
+                            },
+                            "dataBody": {
+                                "Record1": [
+                                    {
+                                        "ordr_dt": "20260918",
+                                        "shrt_is_cd": "AAPL",
+                                        "trd_clsf_nm": "매도",
+                                        "aplc_exch_r": "1342.3992",
+                                        "crncy_cd": "krw"
+                                    }
+                                ]
+                            }
+                        }
+                    }
                 }
             ],
             "output": {
@@ -16624,7 +16657,8 @@
                         "feeUsd": 0.9025,
                         "taxUsd": 0.01,
                         "settledUsd": 360.0975,
-                        "currency": "USD"
+                        "currency": "USD",
+                        "appliedFx": 1342.3992
                     },
                     {
                         "symbol": "MSFT",
@@ -16637,7 +16671,8 @@
                         "feeUsd": 1,
                         "taxUsd": 0,
                         "settledUsd": 401,
-                        "currency": "USD"
+                        "currency": "USD",
+                        "appliedFx": 0
                     }
                 ],
                 "truncated": false
@@ -16732,6 +16767,39 @@
                             }
                         }
                     }
+                },
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/spqm2205",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260914\",\"end_ordr_dt\":\"20260918\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"s_stmt_amt_sum_p4\":\"\",\"b_stmt_amt_sum_p4\":\"\",\"tl_s_ccls_q_p6\":\"\",\"tl_b_ccls_q_p6\":\"\",\"fcrncy_fee_p4\":\"\",\"krw_unty_mgn_rqst_f\":\"1\",\"dl_clsf\":\"0\",\"nxt_key\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0011",
+                                "processMessage": "정상적으로 조회되었습니다."
+                            },
+                            "dataBody": {
+                                "Record1": [
+                                    {
+                                        "ordr_dt": "20260918",
+                                        "shrt_is_cd": "AAPL",
+                                        "trd_clsf_nm": "매도",
+                                        "aplc_exch_r": "1342.3992",
+                                        "crncy_cd": "krw"
+                                    }
+                                ]
+                            }
+                        }
+                    }
                 }
             ],
             "output": {
@@ -16748,7 +16816,8 @@
                         "feeUsd": 0.9025,
                         "taxUsd": 0.01,
                         "settledUsd": 360.0975,
-                        "currency": "USD"
+                        "currency": "USD",
+                        "appliedFx": 1342.3992
                     }
                 ],
                 "truncated": true

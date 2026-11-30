@@ -91,8 +91,8 @@ from kr_broker.kbsec_fill_warnings import warn_fill_without_price, warn_if_fill_
 from kr_broker.kbsec_number import kbsec_number_of
 from kr_broker.kbsec_order_body import build_kr_order_body
 from kr_broker.kbsec_overseas_settlement_row import (
-    KBSEC_OVERSEAS_SETTLE_DL_CLSF, KBSEC_OVERSEAS_SETTLE_FX_AXIS, KBSEC_OVERSEAS_SETTLE_TRD_CLSF, kbsec_resolve_overseas_settlement_rows,
-    parse_kbsec_overseas_settlement_row,
+    KBSEC_OVERSEAS_SETTLE_DL_CLSF, KBSEC_OVERSEAS_SETTLE_FX_AXIS, KBSEC_OVERSEAS_SETTLE_TRD_CLSF, kbsec_attach_overseas_applied_fx,
+    kbsec_resolve_overseas_settlement_rows, parse_kbsec_overseas_settlement_row,
 )
 from kr_broker.kbsec_pick import (
     OVERSEAS_QTY_CANDIDATES, is_empty_cash_row, is_usd_cash_row, kbsec_holding_quantity, kbsec_raw_fields, kbsec_raw_response, kbsec_sector_index,
@@ -3904,6 +3904,31 @@ class kbsec(Exchange, ImplicitAPI):
         if result['truncated']:
             logger.warning('[kbsec] 해외 정산이 잘렸다 — 그룹 합계가 모자랄 수 있다: startDateUs=%s endDateUs=%s rows=%s', start_date_us, end_date_us,
                            len(resolved['rows']))
+        # 원화 축 — aplc_exch_r(적용환율)은 원화 축에서만 0 아닌 값으로 온다(#5783 실측). 세금 필드는
+        # 채우지 않으므로 fx 만 뽑아 외화 행에 덧댄다. 조회가 실패하면 fx 0(모름)으로 진행한다.
+        try:
+            fx_result = await self._collect_tr_pages(KBSEC_TR['SETTLEMENT_US'], {
+                'strt_ordr_dt': start_date_us,
+                'end_ordr_dt': end_date_us,
+                'frgn_krx_ccd': '',
+                'trd_clsf': KBSEC_OVERSEAS_SETTLE_TRD_CLSF['ALL'],
+                'stnd_is_cd': '',
+                'iso_cd': '',
+                's_stmt_amt_sum_p4': '',
+                'b_stmt_amt_sum_p4': '',
+                'tl_s_ccls_q_p6': '',
+                'tl_b_ccls_q_p6': '',
+                'fcrncy_fee_p4': '',
+                'krw_unty_mgn_rqst_f': KBSEC_OVERSEAS_SETTLE_FX_AXIS['KRW'],
+                'dl_clsf': KBSEC_OVERSEAS_SETTLE_DL_CLSF['ALL'],
+            }, parse_kbsec_overseas_settlement_row, self.options['settlementMaxPages'], pick_overseas_settlement_grid)
+            attached = kbsec_attach_overseas_applied_fx(resolved['rows'], fx_result['rows'])
+            if attached > 0:
+                logger.info('[kbsec] 해외 정산 행에 적용환율(aplc_exch_r)을 덧대었다: startDateUs=%s endDateUs=%s attached=%s',
+                            start_date_us, end_date_us, attached)
+        except Exception as err:
+            logger.warning('[kbsec] 해외 정산 원화 축 조회 실패 — 적용환율 없이 진행한다: startDateUs=%s endDateUs=%s err=%s',
+                           start_date_us, end_date_us, err)
         return {'ok': True, 'rows': resolved['rows'], 'truncated': result['truncated']}
 
     # 생성자가 붙이는 camelCase 별칭을 타입 검사기에 알린다. 빠지거나 남는 줄은 test_base.py 가 잡는다.

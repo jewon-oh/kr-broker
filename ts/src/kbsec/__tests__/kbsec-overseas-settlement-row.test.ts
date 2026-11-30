@@ -18,6 +18,7 @@ import { describe, it, expect } from 'vitest';
 import {
     parseKbsecOverseasSettlementRow, kbsecOverseasSettlementCostUsd,
     kbsecOverseasSettlementSideOf, kbsecResolveOverseasSettlementRows,
+    kbsecAttachOverseasAppliedFx,
     KBSEC_OVERSEAS_SETTLE_TRD_CLSF,
 } from '../kbsec-overseas-settlement-row';
 
@@ -189,5 +190,40 @@ describe('(g) 검산 불가와 검산 실패', () => {
         const out = kbsecResolveOverseasSettlementRows([r]);
         expect(out.rows).toHaveLength(1);
         expect(out.inconsistent).toBe(0);
+    });
+});
+
+describe('(h) 적용환율 — 원화 축에서만 온다(#6833)', () => {
+    it('aplc_exch_r 이 있으면 그 값을 읽는다', () => {
+        const r = parseKbsecOverseasSettlementRow({ ...BUY_RAW, aplc_exch_r: '00001342.3992' });
+        expect(r.appliedFx).toBe(1342.3992);
+    });
+
+    it('외화 축 행처럼 aplc_exch_r 이 비어 있으면 0 이다 — 0 은 모름이다', () => {
+        const r = parseKbsecOverseasSettlementRow(BUY_RAW);
+        expect(r.appliedFx).toBe(0);
+    });
+});
+
+describe('(i) 원화 축 적용환율을 외화 행에 덧댄다(#6833)', () => {
+    it('같은 (일자 × 종목 × 방향) 키의 fx 를 덧댄다', () => {
+        const usd = parseKbsecOverseasSettlementRow(BUY_RAW);
+        const krw = parseKbsecOverseasSettlementRow({ ...BUY_RAW, crncy_cd: 'KRW', aplc_exch_r: '00001342.3992' });
+        kbsecAttachOverseasAppliedFx([usd], [krw]);
+        expect(usd.appliedFx).toBe(1342.3992);
+    });
+
+    it('키가 다르면 건드리지 않는다', () => {
+        const usd = parseKbsecOverseasSettlementRow(SELL_RAW);
+        const krw = parseKbsecOverseasSettlementRow({ ...BUY_RAW, crncy_cd: 'KRW', aplc_exch_r: '00001342.3992' });
+        kbsecAttachOverseasAppliedFx([usd], [krw]);
+        expect(usd.appliedFx).toBe(0);
+    });
+
+    it('이미 fx 가 있는 행은 덮지 않는다 — 실측값이 우선이다', () => {
+        const usd = parseKbsecOverseasSettlementRow({ ...BUY_RAW, aplc_exch_r: '00001350.0000' });
+        const krw = parseKbsecOverseasSettlementRow({ ...BUY_RAW, crncy_cd: 'KRW', aplc_exch_r: '00001342.3992' });
+        kbsecAttachOverseasAppliedFx([usd], [krw]);
+        expect(usd.appliedFx).toBe(1350);
     });
 });

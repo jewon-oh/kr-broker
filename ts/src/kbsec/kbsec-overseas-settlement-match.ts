@@ -73,6 +73,13 @@ export type KbsecOverseasSettlementMatch =
         notionalUsd: number;
         /** 그룹에 입력 거래가 몇 건이었나 — 1 이면 안분 없이 통째로 받았다. */
         groupTrades: number;
+        /**
+         * 그룹의 적용환율 (`aplc_exch_r`, KRW/USD).
+         *
+         * 원화 축에서만 온다(#5783 실측). 그룹 행 중 0 아닌 값 하나를 택한다. **0 이면 모른다** —
+         * 소비처는 0 인 그룹의 환율을 건드리지 않는다.
+         */
+        appliedFx: number;
     }
     | { kind: 'no-settlement'; tradeId: string }
     | { kind: 'unallocatable'; tradeId: string; groupTrades: number }
@@ -147,17 +154,18 @@ export function matchKbsecOverseasSettlements(
     notionalTolerance = OVERSEAS_SETTLEMENT_NOTIONAL_REL_TOLERANCE,
 ): KbsecOverseasSettlementMatchResult {
     // ── 정산 행을 (일자 × 종목 × 방향) 으로 합산 ───────────────────────────
-    const settled = new Map<string, { costUsd: number; notionalUsd: number; rows: number }>();
+    const settled = new Map<string, { costUsd: number; notionalUsd: number; rows: number; appliedFx: number }>();
     for (const row of rows) {
         const side = toTradeSide(row.side);
         // 방향·종목·일자 중 하나라도 못 읽은 행은 버린다. 어디에 붙일지 모르는 비용을
         // 아무 데나 붙이면 조용히 틀린다.
         if (!side || !row.symbol || !row.orderDateUs) continue;
         const key = groupKey(row.orderDateUs, row.symbol, side);
-        const acc = settled.get(key) ?? { costUsd: 0, notionalUsd: 0, rows: 0 };
+        const acc = settled.get(key) ?? { costUsd: 0, notionalUsd: 0, rows: 0, appliedFx: 0 };
         acc.costUsd += kbsecOverseasSettlementCostUsd(row);
         acc.notionalUsd += row.notionalUsd;
         acc.rows += 1;
+        if (row.appliedFx > acc.appliedFx) acc.appliedFx = row.appliedFx;
         settled.set(key, acc);
     }
 
@@ -207,6 +215,7 @@ export function matchKbsecOverseasSettlements(
                 rate: notional > 0 ? kb.costUsd / notional : 0,
                 notionalUsd: notional,
                 groupTrades: 1,
+                appliedFx: kb.appliedFx,
             });
             continue;
         }
@@ -228,6 +237,7 @@ export function matchKbsecOverseasSettlements(
                 rate: share / notional,
                 notionalUsd: notional,
                 groupTrades: group.length,
+                appliedFx: kb.appliedFx,
             });
         }
     }

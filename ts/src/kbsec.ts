@@ -105,7 +105,7 @@ import {
 } from './kbsec/kbsec-settlement-row';
 import {
     KBSEC_OVERSEAS_SETTLE_DL_CLSF, KBSEC_OVERSEAS_SETTLE_FX_AXIS, KBSEC_OVERSEAS_SETTLE_TRD_CLSF,
-    kbsecResolveOverseasSettlementRows, parseKbsecOverseasSettlementRow, type KbsecOverseasSettlementRow,
+    kbsecResolveOverseasSettlementRows, kbsecAttachOverseasAppliedFx, parseKbsecOverseasSettlementRow, type KbsecOverseasSettlementRow,
 } from './kbsec/kbsec-overseas-settlement-row';
 import { fillTrInputs } from './kbsec/kbsec-tr-inputs';
 import { recordKbsecCallOk, recordTokenFailure, throwIfTokenBreakerOpen } from './kbsec/kbsec-token-breaker';
@@ -5513,6 +5513,31 @@ export class kbsec extends Exchange {
         }
         if (truncated) {
             logger.warn({ startDateUs, endDateUs, rows: rows.length }, '[kbsec] 해외 정산이 잘렸다 — 그룹 합계가 모자랄 수 있다');
+        }
+        // 원화 축 — aplc_exch_r(적용환율)은 원화 축에서만 0 아닌 값으로 온다(#5783 실측). 세금 필드는
+        // 채우지 않으므로 fx 만 뽑아 외화 행에 덧댄다. 조회가 실패하면 fx 0(모름)으로 진행한다.
+        try {
+            const { rows: fxRows } = await this.collectTrPages(KBSEC_TR.SETTLEMENT_US, {
+                strt_ordr_dt: startDateUs,
+                end_ordr_dt: endDateUs,
+                frgn_krx_ccd: '',
+                trd_clsf: KBSEC_OVERSEAS_SETTLE_TRD_CLSF.ALL,
+                stnd_is_cd: '',
+                iso_cd: '',
+                s_stmt_amt_sum_p4: '',
+                b_stmt_amt_sum_p4: '',
+                tl_s_ccls_q_p6: '',
+                tl_b_ccls_q_p6: '',
+                fcrncy_fee_p4: '',
+                krw_unty_mgn_rqst_f: KBSEC_OVERSEAS_SETTLE_FX_AXIS.KRW,
+                dl_clsf: KBSEC_OVERSEAS_SETTLE_DL_CLSF.ALL,
+            }, parseKbsecOverseasSettlementRow, this.options.settlementMaxPages as number, pickOverseasSettlementGrid);
+            const attached = kbsecAttachOverseasAppliedFx(rows, fxRows);
+            if (attached > 0) {
+                logger.info({ attached, startDateUs, endDateUs }, '[kbsec] 해외 정산 행에 적용환율(aplc_exch_r)을 덧대었다');
+            }
+        } catch (err) {
+            logger.warn({ err, startDateUs, endDateUs }, '[kbsec] 해외 정산 원화 축 조회 실패 — 적용환율 없이 진행한다');
         }
         return { ok: true, rows, truncated };
     }
