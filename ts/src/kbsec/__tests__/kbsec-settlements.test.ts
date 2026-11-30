@@ -119,11 +119,13 @@ describe('국내 정산(SSQM2121)', () => {
 });
 
 describe('해외 정산(SPQM2205)', () => {
-    it('다음키를 따라 둘째 쪽까지 읽는다', async () => {
+    it('다음키를 따라 둘째 쪽까지 읽고, 원화 축의 적용환율을 덧댄다(#6833)', async () => {
         const seen = serve({
-            [KBSEC_TR.SETTLEMENT_US]: (b) => (b.nxt_key === ''
-                ? ok({ nxt_key: 'K2', Record1: [usRow('KO')] })
-                : ok({ nxt_key: '', Record1: [usRow('JNJ')] })),
+            [KBSEC_TR.SETTLEMENT_US]: (b) => (b.krw_unty_mgn_rqst_f === '1'
+                ? ok({ Record1: [{ ordr_dt: '20260123', shrt_is_cd: 'KO', trd_clsf_nm: '매수', aplc_exch_r: '1342.3992', crncy_cd: 'krw' }] })
+                : b.nxt_key === ''
+                    ? ok({ nxt_key: 'K2', Record1: [usRow('KO')] })
+                    : ok({ nxt_key: '', Record1: [usRow('JNJ')] })),
         });
 
         const result = await newExchange().fetchOverseasSettlements('20260101', '20260131');
@@ -131,8 +133,9 @@ describe('해외 정산(SPQM2205)', () => {
         expect(result.ok).toBe(true);
         if (!result.ok) return;
         expect(result.rows.map((r) => r.symbol)).toEqual(['KO', 'JNJ']);
+        expect(result.rows.map((r) => r.appliedFx)).toEqual([1342.3992, 0]);
         expect(result.truncated).toBe(false);
-        expect(seen[KBSEC_TR.SETTLEMENT_US]!.map((b) => b.nxt_key)).toEqual(['', 'K2']);
+        expect(seen[KBSEC_TR.SETTLEMENT_US]!.map((b) => [b.krw_unty_mgn_rqst_f, b.nxt_key])).toEqual([['', ''], ['', 'K2'], ['1', '']]);
     });
 
     it('같은 다음키가 또 오면 그 페이지를 버리고 잘렸다고 표시한다', async () => {

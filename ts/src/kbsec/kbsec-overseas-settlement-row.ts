@@ -112,6 +112,13 @@ export interface KbsecOverseasSettlementRow {
     settledUsd: number;
     /** 통화코드 (`crncy_cd`). 축 확인용 — USD 가 아닌 행은 버린다. */
     currency: string;
+    /**
+     * 적용환율 (`aplc_exch_r`, KRW/USD).
+     *
+     * **원화 축(`krw_unty_mgn_rqst_f=1`)에서만** 0 아닌 값으로 온다(#5783 실측 — 외화 축은 전 행 0).
+     * 0 이면 모른다. 원화 축은 세금 필드를 채우지 않으므로 이 축에서 읽는 값은 fx 하나뿐이다.
+     */
+    appliedFx: number;
 }
 
 /** `trd_clsf`(매매구분) 입력 코드 — 국내와 달리 **두 자리**다. */
@@ -182,6 +189,7 @@ export function parseKbsecOverseasSettlementRow(
         taxUsd: num(raw, 'frgn_dl_tx_p4') + num(raw, 'ptp_tx_amt'),
         settledUsd: num(raw, 'frgn_stmt_amt_p4', 'stmt_amt_p4'),
         currency: String(raw.crncy_cd ?? '').trim().toUpperCase(),
+        appliedFx: num(raw, 'aplc_exch_r'),
     };
 }
 
@@ -193,6 +201,38 @@ export function parseKbsecOverseasSettlementRow(
  */
 export function kbsecOverseasSettlementCostUsd(row: KbsecOverseasSettlementRow): number {
     return row.feeUsd + row.taxUsd;
+}
+
+/**
+ * 원화 축 행(`krw_unty_mgn_rqst_f=1`)에서 읽은 적용환율을 외화 축 행에 덧댄다(#6833).
+ *
+ * `aplc_exch_r` 은 외화 축에서 전 행 0 이고 원화 축에서만 온다(#5783 실측). 원화 축은 세금
+ * 필드를 채우지 않으므로 fx 만 뽑아 쓴다. 짝짓기 키는 매칭 축과 같은 (주문일자 × 종목 × 방향)이다.
+ * 같은 키의 행이 여럿이면 큰 값을 남긴다 — 같은 축의 적용환율이 다를 이유가 없으므로
+ * 서로 다른 값이 온다면 그 묶음은 다른 매매다.
+ *
+ * 대상 행을 **제자리에서** 고친다. 덧댄 행 수를 돌려준다.
+ */
+export function kbsecAttachOverseasAppliedFx(
+    rows: KbsecOverseasSettlementRow[],
+    krwAxisRows: readonly KbsecOverseasSettlementRow[],
+): number {
+    const fx = new Map<string, number>();
+    for (const r of krwAxisRows) {
+        if (!(r.appliedFx > 0)) continue;
+        const key = `${r.orderDateUs}|${r.symbol}|${r.side ?? '?'}`;
+        const prev = fx.get(key);
+        if (prev === undefined || r.appliedFx > prev) fx.set(key, r.appliedFx);
+    }
+    let attached = 0;
+    for (const r of rows) {
+        const v = fx.get(`${r.orderDateUs}|${r.symbol}|${r.side ?? '?'}`);
+        if (v !== undefined && v > 0 && !(r.appliedFx > 0)) {
+            r.appliedFx = v;
+            attached++;
+        }
+    }
+    return attached;
 }
 
 /**

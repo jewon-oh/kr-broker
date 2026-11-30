@@ -69,12 +69,38 @@ def parse_kbsec_overseas_settlement_row(raw: Mapping[str, Any]) -> Dict[str, Any
         'taxUsd': num(raw, 'frgn_dl_tx_p4') + num(raw, 'ptp_tx_amt'),
         'settledUsd': num(raw, 'frgn_stmt_amt_p4', 'stmt_amt_p4'),
         'currency': _text(raw, 'crncy_cd').upper(),
+        'appliedFx': num(raw, 'aplc_exch_r'),
     }
 
 
 def kbsec_overseas_settlement_cost_usd(row: Mapping[str, Any]) -> float:
     """이 행의 총 매매비용(USD). 수수료 + 세금이다. `frgn_stmt_amt_p4` 가 아니다."""
     return row['feeUsd'] + row['taxUsd']
+
+
+def kbsec_attach_overseas_applied_fx(rows: List[Dict[str, Any]], krw_axis_rows: List[Dict[str, Any]]) -> int:
+    """원화 축 행(`krw_unty_mgn_rqst_f=1`)에서 읽은 적용환율을 외화 축 행에 덧댄다(#6833).
+
+    `aplc_exch_r` 은 외화 축에서 전 행 0 이고 원화 축에서만 온다(#5783 실측). 원화 축은 세금 필드를
+    채우지 않으므로 fx 만 뽑아 쓴다. 짝짓기 키는 매칭 축과 같은 (주문일자 × 종목 × 방향)이다.
+    같은 키의 행이 여럿이면 큰 값을 남긴다. 대상 행을 제자리에서 고친다. 덧댄 행 수를 돌려준다.
+    """
+    fx: Dict[str, float] = {}
+    for row in krw_axis_rows:
+        value = row['appliedFx']
+        if value <= 0:
+            continue
+        key = f"{row['orderDateUs']}|{row['symbol']}|{'?' if row['side'] is None else row['side']}"
+        prev = fx.get(key)
+        if prev is None or value > prev:
+            fx[key] = value
+    attached = 0
+    for row in rows:
+        value = fx.get(f"{row['orderDateUs']}|{row['symbol']}|{'?' if row['side'] is None else row['side']}")
+        if value is not None and value > 0 and row['appliedFx'] <= 0:
+            row['appliedFx'] = value
+            attached += 1
+    return attached
 
 
 def kbsec_resolve_overseas_settlement_rows(rows: List[Dict[str, Any]],

@@ -34,6 +34,7 @@ function row(over: Partial<KbsecOverseasSettlementRow> = {}): KbsecOverseasSettl
         symbol: 'JNJ', side: 'sell', orderDateUs: DATE_US, settlementDateUs: '20260218',
         quantity: QTY, priceUsd: PRICE, notionalUsd: NOTIONAL,
         feeUsd: FEE, taxUsd: TAX, settledUsd: NOTIONAL - FEE, currency: 'USD',
+        appliedFx: 0,
         ...over,
     };
 }
