@@ -13,11 +13,18 @@ export interface MergeableHolding {
     quantity: number;
     orderableQuantity?: number | undefined;
     averagePrice?: number | undefined;
+    purchaseAmount?: number | undefined;
+    purchaseAmountWithFee?: number | undefined;
+    purchaseAmountKrw?: number | undefined;
+    feeRate?: number | undefined;
     marketValue: number;
     name?: string | undefined;
 }
 
 const add = (a: number, b: number): number => Number(Precise.stringAdd(numberToString(a), numberToString(b)));
+
+/** 매입금액류는 더한다. 한 행이라도 모르면 합도 모른다 — 아는 행만 더하면 틀린 값이다. */
+const addKnown = (a: number | undefined, b: number | undefined): number | undefined => (a !== undefined && b !== undefined ? add(a, b) : undefined);
 
 /**
  * 종목 코드(`keyOf` 로 정규화한 뒤)가 같은 행을 합친다. 수량과 평가금액은 더하고 평단은 수량 가중 평균이다.
@@ -42,6 +49,10 @@ export function mergeHoldingRows<T extends MergeableHolding>(rows: readonly T[],
                 ? add(prev.orderableQuantity, row.orderableQuantity) : undefined,
             averagePrice: bothPriced && quantity > 0
                 ? (prev.averagePrice! * prev.quantity + row.averagePrice! * row.quantity) / quantity : undefined,
+            purchaseAmount: addKnown(prev.purchaseAmount, row.purchaseAmount),
+            purchaseAmountWithFee: addKnown(prev.purchaseAmountWithFee, row.purchaseAmountWithFee),
+            purchaseAmountKrw: addKnown(prev.purchaseAmountKrw, row.purchaseAmountKrw),
+            feeRate: prev.feeRate ?? row.feeRate,
             marketValue: prev.marketValue + row.marketValue,
             name: prev.name ?? row.name,
         });

@@ -1655,6 +1655,14 @@ interface HoldingRow {
     orderableQuantity?: number | undefined;
     quoteCurrency: 'KRW' | 'USD';
     averagePrice?: number | undefined;
+    /** 매입금액(yng_amt, 수수료 제외). 해외 보유에만 있다 */
+    purchaseAmount?: number | undefined;
+    /** 수수료 포함 매입금액(	l_byng_amt_p2) — KB 앱의 매입금과 같다. 해외 보유에만 있다 */
+    purchaseAmountWithFee?: number | undefined;
+    /** 원화 환산 매입금액(krw_exch_byng_amt, 수수료 제외 호출 기준) — 매입 당시 환율이 들어 있다. 해외 보유에만 있다 */
+    purchaseAmountKrw?: number | undefined;
+    /** 수수료율(ee_r_p10, 0.0025 = 0.25%) */
+    feeRate?: number | undefined;
     marketValue: number;
     name?: string | undefined;
 }
@@ -2890,7 +2898,8 @@ export class kbsec extends Exchange {
 
     /**
      * 통화와 보유 종목의 잔고. 현금은 통화 키(`KRW`, `USD`), 보유 종목은 `market.base` 키(종목 코드)이며 `total` 이 **수량**이다. 평균 단가·평가금액·종목명은
-     * 각 항목의 `info` 에 있다(`averagePrice`, `marketValue`, `name`, `quoteCurrency`). 미국 티커 `USD` 처럼 현금 코드와 같은 티커는 `commonStockCodes` 의
+     * 각 항목의 `info` 에 있다(`averagePrice`, `marketValue`, `name`, `quoteCurrency`). 해외 보유는 KB 앱 매입금과 같은 수수료 포함 매입금(`purchaseAmountWithFee`),
+     * 수수료 제외 매입금(`purchaseAmount`), 원화 매입금(`purchaseAmountKrw`, 매입 당시 환율이 들어 있다), 수수료율(`feeRate`)도 싣는다. 미국 티커 `USD` 처럼 현금 코드와 같은 티커는 `commonStockCodes` 의
      * 통합 코드(`ProShares Ultra Semiconductors`)가 키다. 표에 없는 티커가 현금 키와 겹치면 한쪽을 덮어쓰지 않고 `NotSupported` 를 던진다. KB증권은
      * 보유와 현금을 나눠 받는 인자가 없어서, 그런 계좌는 `commonStockCodes` 에 그 티커를 더해야 잔고를 조회할 수 있다.
      *
@@ -3002,6 +3011,10 @@ export class kbsec extends Exchange {
                 info: {
                     quoteCurrency: holding.quoteCurrency,
                     averagePrice: holding.averagePrice,
+                    purchaseAmount: holding.purchaseAmount,
+                    purchaseAmountWithFee: holding.purchaseAmountWithFee,
+                    purchaseAmountKrw: holding.purchaseAmountKrw,
+                    feeRate: holding.feeRate,
                     marketValue: holding.marketValue,
                     name: holding.name,
                 },
@@ -3192,6 +3205,11 @@ export class kbsec extends Exchange {
                     quantity,
                     quoteCurrency: 'USD',
                     averagePrice: pickNum(row, 'byng_avr_prc_p4') || undefined,
+                    // KB 앱의 매입금(수수료 포함)과 매입 당시 환율을 브로커가 직접 준다 — 추정하지 않고 그대로 싣는다.
+                    purchaseAmount: pickNum(row, 'byng_amt') || undefined,
+                    purchaseAmountWithFee: pickNum(row, 'tl_byng_amt_p2') || undefined,
+                    purchaseAmountKrw: pickNum(row, 'krw_exch_byng_amt') || undefined,
+                    feeRate: pickNum(row, 'fee_r_p10') || undefined,
                     marketValue: price > 0 ? quantity * price : 0,
                     name: pickStr(row, 'is_nm') || undefined,
                 });
