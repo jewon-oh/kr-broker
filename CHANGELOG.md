@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-09
+
+### 바뀜(호환되지 않음)
+
+- npm 패키지 이름이 `@jjwohh/kr-broker`입니다. 0.7.0부터 npm에 게시하고, GitHub 주소 대신 `npm install @jjwohh/kr-broker`로 설치합니다. `import` 경로를 `'kr-broker'`와 `'kr-broker/<하위 경로>'`에서 `'@jjwohh/kr-broker'`와 `'@jjwohh/kr-broker/<하위 경로>'`로 바꿉니다. 공개 하위 경로의 목록과 내보내는 이름은 그대로입니다. npm 꾸러미에는 빌드한 `dist/`만 들어 있고 `ts/`와 `docs/`는 빠집니다. Python 판의 이름(`kr-broker`, `kr_broker`)은 그대로입니다.
+
 ### 고침
 
 - KB증권 해외 체결 조회(`SPQM2103`)가 실패하면 토큰 무효만 빼고 모든 업무 오류를 영구 실패로 보고 그 인스턴스에서 다시 부르지 않았습니다. 주문 직후 첫 확인이 `I742`(아직 체결내역 없음)로 오면 그 프로세스의 이후 미국 주문이 전부 추정 체결이 됐습니다. 이제 `I742`는 해외 체결내역에서만 빈 결과로 읽고(HTTP 5xx 로 와도 같습니다), 영구 래치는 계정 상태를 뜻하는 `I446`(권한 없음)과 `H049`(원마켓 미신청)에만 겁니다. 그 밖의 실패는 이번 호출만 던지고 다음 호출은 KB증권을 다시 부릅니다. 조회일자 거절(`2854`)이나 페이지 상한 초과가 래치를 걸던 경우도 없어집니다. 다른 TR의 `I742`는 계속 업무 오류입니다. 보유 조회와 원마켓 증거금의 래치 판정은 그대로입니다. `isKbsecBusinessError`는 선택 인자 `trCode`를 받고, `isKbsecEmptyResult`와 `KBSEC_PERMANENT_FAILURE_CODES`를 더했습니다. TypeScript 판만 바꿨고 Python 판은 아직 같지 않습니다.
@@ -298,6 +304,7 @@
 - ccxt식 통합 자료 구조(`Market`, `Ticker`, `Order`, `Trade`, `Balances`)와 오류 계층(`ExchangeError` 계열)을 따랐고, 주문 접수 여부를 모를 때 던지는 `OrderOutcomeUnknown`을 추가했습니다.
 - 증권사 캘린더 API로 받는 휴장일, 토큰 발급 잠금, 증권사별 호출 한도를 넣었습니다.
 
-[Unreleased]: https://github.com/jewon-oh/kr-broker/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/jewon-oh/kr-broker/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/jewon-oh/kr-broker/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/jewon-oh/kr-broker/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/jewon-oh/kr-broker/releases/tag/v0.5.0

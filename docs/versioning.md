@@ -2,7 +2,7 @@
 
 `kr-broker` 라이브러리는 [유의적 버전 2.0.0](https://semver.org/lang/ko/)을 따릅니다. 현재 버전은 0.x입니다.
 
-npm에는 아직 게시하지 않았습니다. 버전별 변경은 [CHANGELOG](../CHANGELOG.md)에서 확인합니다.
+TypeScript 판은 0.7.0부터 npm에 `@jjwohh/kr-broker`로 게시합니다. Python 판은 PyPI에 게시하지 않습니다. 버전별 변경은 [CHANGELOG](../CHANGELOG.md)에서 확인합니다.
 
 ## 공개 API
 
@@ -22,16 +22,16 @@ npm에는 아직 게시하지 않았습니다. 버전별 변경은 [CHANGELOG](.
 
 | 범위 | 경로 |
 |---|---|
-| 공통 | `kr-broker/base/errors`, `kr-broker/base/types`, `kr-broker/broker-krx-code`, `kr-broker/broker-market-group`, `kr-broker/broker-time`, `kr-broker/execution-confirm`, `kr-broker/krx-sell-tax`, `kr-broker/krx-tick-size`, `kr-broker/krx-trading-hours`, `kr-broker/logger`, `kr-broker/market-calendar`, `kr-broker/options`, `kr-broker/token-refresh-lock`, `kr-broker/trading-hours`, `kr-broker/us-market-hours` |
-| 한국투자증권 | `kr-broker/kis`, `kr-broker/kis/kis-candle-service`, `kr-broker/kis/kis-error-codes`, `kr-broker/kis/kis-master-data`, `kr-broker/kis/kis-overseas-master`, `kr-broker/kis/kis-price-ws`, `kr-broker/kis/kis-rate-limiter`, `kr-broker/kis/kis-realtime-parser`, `kr-broker/kis/kis-stock-master`, `kr-broker/kis/kis-types`, `kr-broker/kis/kr-market`, `kr-broker/kis/yahoo-finance-candles` |
-| 토스증권 | `kr-broker/toss`, `kr-broker/toss/toss-auth`, `kr-broker/toss/toss-errors`, `kr-broker/toss/toss-trading-hours`, `kr-broker/toss/toss-types` |
-| KB증권 | `kr-broker/kbsec`, `kr-broker/kbsec/kbsec-auth`, `kr-broker/kbsec/kbsec-chart`, `kr-broker/kbsec/kbsec-envelope`, `kr-broker/kbsec/kbsec-error-codes`, `kr-broker/kbsec/kbsec-fee`, `kr-broker/kbsec/kbsec-order-body`, `kr-broker/kbsec/kbsec-overseas-settlement-match`, `kr-broker/kbsec/kbsec-overseas-settlement-row`, `kr-broker/kbsec/kbsec-settlement-match`, `kr-broker/kbsec/kbsec-settlement-row`, `kr-broker/kbsec/kbsec-tr-inputs`, `kr-broker/kbsec/kbsec-types` |
+| 공통 | `@jjwohh/kr-broker/base/errors`, `@jjwohh/kr-broker/base/types`, `@jjwohh/kr-broker/broker-krx-code`, `@jjwohh/kr-broker/broker-market-group`, `@jjwohh/kr-broker/broker-time`, `@jjwohh/kr-broker/execution-confirm`, `@jjwohh/kr-broker/krx-sell-tax`, `@jjwohh/kr-broker/krx-tick-size`, `@jjwohh/kr-broker/krx-trading-hours`, `@jjwohh/kr-broker/logger`, `@jjwohh/kr-broker/market-calendar`, `@jjwohh/kr-broker/options`, `@jjwohh/kr-broker/token-refresh-lock`, `@jjwohh/kr-broker/trading-hours`, `@jjwohh/kr-broker/us-market-hours` |
+| 한국투자증권 | `@jjwohh/kr-broker/kis`, `@jjwohh/kr-broker/kis/kis-candle-service`, `@jjwohh/kr-broker/kis/kis-error-codes`, `@jjwohh/kr-broker/kis/kis-master-data`, `@jjwohh/kr-broker/kis/kis-overseas-master`, `@jjwohh/kr-broker/kis/kis-price-ws`, `@jjwohh/kr-broker/kis/kis-rate-limiter`, `@jjwohh/kr-broker/kis/kis-realtime-parser`, `@jjwohh/kr-broker/kis/kis-stock-master`, `@jjwohh/kr-broker/kis/kis-types`, `@jjwohh/kr-broker/kis/kr-market`, `@jjwohh/kr-broker/kis/yahoo-finance-candles` |
+| 토스증권 | `@jjwohh/kr-broker/toss`, `@jjwohh/kr-broker/toss/toss-auth`, `@jjwohh/kr-broker/toss/toss-errors`, `@jjwohh/kr-broker/toss/toss-trading-hours`, `@jjwohh/kr-broker/toss/toss-types` |
+| KB증권 | `@jjwohh/kr-broker/kbsec`, `@jjwohh/kr-broker/kbsec/kbsec-auth`, `@jjwohh/kr-broker/kbsec/kbsec-chart`, `@jjwohh/kr-broker/kbsec/kbsec-envelope`, `@jjwohh/kr-broker/kbsec/kbsec-error-codes`, `@jjwohh/kr-broker/kbsec/kbsec-fee`, `@jjwohh/kr-broker/kbsec/kbsec-order-body`, `@jjwohh/kr-broker/kbsec/kbsec-overseas-settlement-match`, `@jjwohh/kr-broker/kbsec/kbsec-overseas-settlement-row`, `@jjwohh/kr-broker/kbsec/kbsec-settlement-match`, `@jjwohh/kr-broker/kbsec/kbsec-settlement-row`, `@jjwohh/kr-broker/kbsec/kbsec-tr-inputs`, `@jjwohh/kr-broker/kbsec/kbsec-types` |
 
-`kr-broker/logger`로는 라이브러리의 유일한 전역 설정인 로거를 바꿉니다. `kr-broker/token-refresh-lock`의 `refreshTokenWithLock`은 `options.tokenStore`를 직접 구현할 때, 그 저장소가 여러 프로세스 사이의 잠금 규칙에 맞는지 확인하는 데 씁니다.
+`@jjwohh/kr-broker/logger`로는 라이브러리의 유일한 전역 설정인 로거를 바꿉니다. `@jjwohh/kr-broker/token-refresh-lock`의 `refreshTokenWithLock`은 `options.tokenStore`를 직접 구현할 때, 그 저장소가 여러 프로세스 사이의 잠금 규칙에 맞는지 확인하는 데 씁니다.
 
-증권사 클래스 밖에서 쓰도록 남긴 공개 도우미가 셋 있습니다. `kr-broker/kis/kis-types`의 `getKisEffectiveFeeRate`와 `kr-broker/kbsec/kbsec-fee`의 `kbsecEstimatedFee`는 매도 거래세까지 더한 실효 수수료율을 구합니다. `fetchTradingFee`는 거래세를 싣는 자리가 증권사마다 달라서, 두 증권사의 실효율을 같은 방식으로 얻으려면 이 도우미를 씁니다. `kr-broker/broker-time`의 `timeframeToMs`는 읽지 못한 타임프레임에 `NaN`을 돌려줍니다. 진입점의 `parseTimeframe`은 모르는 단위에 `NotSupported`를 던집니다.
+증권사 클래스 밖에서 쓰도록 남긴 공개 도우미가 셋 있습니다. `@jjwohh/kr-broker/kis/kis-types`의 `getKisEffectiveFeeRate`와 `@jjwohh/kr-broker/kbsec/kbsec-fee`의 `kbsecEstimatedFee`는 매도 거래세까지 더한 실효 수수료율을 구합니다. `fetchTradingFee`는 거래세를 싣는 자리가 증권사마다 달라서, 두 증권사의 실효율을 같은 방식으로 얻으려면 이 도우미를 씁니다. `@jjwohh/kr-broker/broker-time`의 `timeframeToMs`는 읽지 못한 타임프레임에 `NaN`을 돌려줍니다. 진입점의 `parseTimeframe`은 모르는 단위에 `NotSupported`를 던집니다.
 
-`kr-broker/testing`은 테스트 전용 경로입니다. 모듈 전역 상태를 비우거나 읽거나 채우는 훅을 모았습니다. KB증권 토큰 차단기와 체결 경고의 훅(`__resetKbsecTokenBreaker`, `kbsecTokenBreakerState`, `__resetFillSideWarn`)과 휴장일 캘린더를 채우고 비우는 훅(`applyMarketCalendar`, `resetMarketCalendar`)이 있습니다. Python 판은 `kr_broker.testing`에서 캘린더 훅(`apply_market_calendar`, `reset_market_calendar`)과 KB증권 토큰 차단기 훅(`reset_kbsec_token_breaker`)을 가져옵니다. 이 경로는 호환을 약속하지 않으므로 운영 코드에서 가져오지 않습니다.
+`@jjwohh/kr-broker/testing`은 테스트 전용 경로입니다. 모듈 전역 상태를 비우거나 읽거나 채우는 훅을 모았습니다. KB증권 토큰 차단기와 체결 경고의 훅(`__resetKbsecTokenBreaker`, `kbsecTokenBreakerState`, `__resetFillSideWarn`)과 휴장일 캘린더를 채우고 비우는 훅(`applyMarketCalendar`, `resetMarketCalendar`)이 있습니다. Python 판은 `kr_broker.testing`에서 캘린더 훅(`apply_market_calendar`, `reset_market_calendar`)과 KB증권 토큰 차단기 훅(`reset_kbsec_token_breaker`)을 가져옵니다. 이 경로는 호환을 약속하지 않으므로 운영 코드에서 가져오지 않습니다.
 
 ## 0.x의 규칙
 
@@ -50,6 +50,7 @@ npm에는 아직 게시하지 않았습니다. 버전별 변경은 [CHANGELOG](.
 
 - 버전마다 `v<버전>` 태그를 만들고, GitHub Release에 CHANGELOG의 해당 절을 옮깁니다. 만든 태그는 옮기거나 지우지 않습니다.
 - 태그를 만들기 전에 버전 번호 세 곳(`package.json`, `python/pyproject.toml`, `python/kr_broker/__init__.py`)과 README, `python/README.md`의 설치 예시를 새 태그로 바꿉니다.
+- `v<버전>` 태그를 push 하면 `.github/workflows/release.yml`이 npm에 게시합니다(Trusted Publishing, provenance). 태그는 `package.json`의 버전과 같아야 합니다. 처음 설정하는 절차는 README의 npm 게시 절에 있습니다.
 
 ## 증권사 API 변경 대응
 

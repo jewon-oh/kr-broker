@@ -52,7 +52,7 @@ export const CALENDAR_RETRY_MS = 10 * 60_000;
  * 증권사 API 가 알려 준 날짜별 개장 여부를 넣는다. 같은 날짜가 이미 있으면 새 값으로 덮어쓴다.
  * 형식이 틀린 날짜와 주말은 버린다(주말은 캘린더 없이도 닫혀 있다).
  *
- * @deprecated 테스트 전용이다. `kr-broker/testing` 에서 가져온다. 다음 판에서 이 경로에서 뺀다.
+ * @deprecated 테스트 전용이다. `@jjwohh/kr-broker/testing` 에서 가져온다. 다음 판에서 이 경로에서 뺀다.
  */
 export function applyMarketCalendar(market: StockMarketGroup, days: readonly CalendarDay[]): void {
     applyCalendarDays(market, days);
@@ -159,7 +159,7 @@ export function refreshMarketCalendar(
 /**
  * 캘린더와 갱신 상태를 비운다.
  *
- * @deprecated 테스트 전용이다. `kr-broker/testing` 에서 가져온다. 다음 판에서 이 경로에서 뺀다.
+ * @deprecated 테스트 전용이다. `@jjwohh/kr-broker/testing` 에서 가져온다. 다음 판에서 이 경로에서 뺀다.
  */
 export function resetMarketCalendar(): void {
     resetCalendarState();

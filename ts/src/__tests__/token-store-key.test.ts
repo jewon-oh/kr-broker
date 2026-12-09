@@ -50,7 +50,7 @@ describe('토스 인증과 공유 저장소', () => {
     });
 });
 
-describe('kr-broker/testing 의 tokenStoreKey', () => {
+describe('@jjwohh/kr-broker/testing 의 tokenStoreKey', () => {
     it('토스 인증이 저장소에 쓴 키와 같다', async () => {
         const raw = makeStore();
         const auth = new TossAuth('toss-client-testing', async () => ({ accessToken: 'token-T', expiresInSeconds: 86400 }), () => raw);

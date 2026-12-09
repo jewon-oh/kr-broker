@@ -2,7 +2,7 @@
  * 버전 정책(`docs/versioning.md`)의 공개 하위 경로 표가 `package.json` 의 `exports` 와 같은지 본다.
  *
  * 표에 없는 경로는 호환을 약속하지 않는다. `exports` 에 경로를 더하거나 빼고 표를 고치지 않으면 이 테스트가 실패한다.
- * 테스트 전용 경로(`kr-broker/testing`)는 `exports` 에 있지만 표에 넣지 않는다.
+ * 테스트 전용 경로(`@jjwohh/kr-broker/testing`)는 `exports` 에 있지만 표에 넣지 않는다.
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -16,7 +16,7 @@ function documentedSubpaths(): string[] {
     const section = doc.split('\n### 공개 하위 경로\n')[1]?.split(/\n#{2,3} /)[0] ?? '';
     return section.split('\n')
         .filter(line => line.startsWith('|'))
-        .flatMap(line => [...line.matchAll(/`kr-broker\/([^`]+)`/g)].map(m => `./${m[1]}`));
+        .flatMap(line => [...line.matchAll(/`@jjwohh\/kr-broker\/([^`]+)`/g)].map(m => `./${m[1]}`));
 }
 
 describe('공개 하위 경로', () => {
