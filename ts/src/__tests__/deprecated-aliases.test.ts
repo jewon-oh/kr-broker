@@ -33,7 +33,7 @@ describe('옛 이름 별칭', () => {
         expectTypeOf<KbsecInvestorTradingRecord>().toEqualTypeOf<InvestorTradingRecord>();
     });
 
-    it('kr-broker/market-calendar 에 남긴 캘린더 훅은 kr-broker/testing 의 훅과 같은 캘린더를 바꾼다', () => {
+    it('@jjwohh/kr-broker/market-calendar 에 남긴 캘린더 훅은 @jjwohh/kr-broker/testing 의 훅과 같은 캘린더를 바꾼다', () => {
         expectTypeOf(applyMarketCalendarOldPath).toEqualTypeOf(applyMarketCalendar);
         expectTypeOf(resetMarketCalendarOldPath).toEqualTypeOf(resetMarketCalendar);
 

@@ -2,7 +2,7 @@
  * @fileoverview 패키지 진입점. ccxt 처럼 증권사 클래스(`kis`·`toss`·`kbsec`)와 그 부모(`Exchange`), 오류 계층, 자료 구조를 내보낸다.
  *
  * ```ts
- * import { kis } from 'kr-broker';
+ * import { kis } from '@jjwohh/kr-broker';
  * const broker = new kis({ apiKey, secret, uid: '12345678-01' });
  * await broker.loadMarkets();
  * const ticker = await broker.fetchTicker('005930/KRW');
@@ -10,8 +10,8 @@
  *
  * 설정은 전부 인스턴스가 받는다(`options`). 라이브러리 수준의 설정은 로거(`setLogger`) 하나뿐이고, 기본은 아무것도 출력하지 않는다.
  *
- * 휴장일 캘린더는 읽는 함수만 내보낸다. 프로세스 전체의 캘린더를 받는 함수(`refreshMarketCalendar`)는 `kr-broker/market-calendar` 에,
- * 채우고 비우는 테스트 훅(`applyMarketCalendar`, `resetMarketCalendar`)은 `kr-broker/testing` 에 있다.
+ * 휴장일 캘린더는 읽는 함수만 내보낸다. 프로세스 전체의 캘린더를 받는 함수(`refreshMarketCalendar`)는 `@jjwohh/kr-broker/market-calendar` 에,
+ * 채우고 비우는 테스트 훅(`applyMarketCalendar`, `resetMarketCalendar`)은 `@jjwohh/kr-broker/testing` 에 있다.
  */
 
 import { Exchange } from './base';
