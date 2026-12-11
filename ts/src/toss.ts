@@ -126,6 +126,7 @@ import { assertWholeRemainingEdit, editOrderTotal, type EditOrderOriginal } from
 import { TossAuth, type TossIssuedToken } from './toss/toss-auth';
 import { OrderNotSent, TossRateLimited, TossTokenRejected } from './toss/toss-errors';
 import { TossPriceWs, type TossPriceWsOptions, type TossWsSub } from './toss/toss-price-ws';
+import { bodyForError } from './base/Exchange';
 import { WatchHub } from './base/watch-hub';
 import { pickCommissionRate } from './toss/toss-fee';
 import {
@@ -832,9 +833,9 @@ export class toss extends Exchange {
         const options = { detail: code, brokerCode: code };
         const isTokenRequest = url.endsWith('/oauth2/token');
         const feedback = isTokenRequest
-            ? `토스 토큰 발급 실패: ${statusCode} ${responseBody}`
+            ? `토스 토큰 발급 실패: ${statusCode} ${bodyForError(responseBody)}`
             : statusCode >= 400
-                ? `토스 API 오류: ${statusCode} ${responseBody}`
+                ? `토스 API 오류: ${statusCode} ${bodyForError(responseBody)}`
                 : `토스 API 비즈니스 오류 [${code}]: ${description ?? ''}`;
 
         if (statusCode === 401) {

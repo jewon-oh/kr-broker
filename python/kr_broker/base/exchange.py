@@ -60,6 +60,29 @@ _REDACTED = '***'
 _FORM_BODY = re.compile(r'[^=&\s]+=[^&]*(&[^=&\s]+=[^&]*)*')
 
 
+# 오류 메시지에 싣는 응답 본문의 최대 길이. TS 판 `ERROR_BODY_LIMIT` 와 같다.
+_ERROR_BODY_LIMIT = 500
+
+
+def url_for_error(url: str) -> str:
+    """오류 메시지에 넣을 주소. 쿼리(계좌번호 같은 조회 조건)와 조각을 뺀 경로만 남긴다. 오류는 로그와 오류 수집 도구로 흘러가기 쉽다."""
+    end = len(url)
+    for mark in ('?', '#'):
+        index = url.find(mark)
+        if 0 <= index < end:
+            end = index
+    return url[:end]
+
+
+def body_for_error(body: Str) -> str:
+    """오류 메시지에 넣을 응답 본문. JSON 과 폼 본문은 verbose 로그처럼 비밀 필드를 가리고, 길면 자른다.
+    그 밖의 평문(게이트웨이 오류 페이지, 증권사 안내문)은 원인을 읽을 수 있게 그대로 두고 길이만 자른다."""
+    trimmed = (body or '').strip()
+    structured = trimmed[:1] in ('{', '[') or bool(_FORM_BODY.fullmatch(trimmed))
+    redacted = (redact_body_for_log(body) or '') if structured else (body or '')
+    return f'{redacted[:_ERROR_BODY_LIMIT]}…({len(redacted)}자)' if len(redacted) > _ERROR_BODY_LIMIT else redacted
+
+
 def redact_headers_for_log(headers: Optional[Dict[str, str]]) -> Optional[Dict[str, str]]:
     """로그에 남길 헤더. 비밀 헤더의 값을 가린다."""
     if headers is None:
@@ -574,13 +597,13 @@ class Exchange:
             return session.request(method, url, headers=headers, data=None if body is None else body.encode('utf-8'),
                                    timeout=timeout_ms / 1000, allow_redirects=False)
         except requests.exceptions.Timeout as e:
-            raise RequestTimeout(f'{self.id} {method} {url} 요청이 {int(timeout_ms)}ms 안에 끝나지 않았다') from e
+            raise RequestTimeout(f'{self.id} {method} {url_for_error(url)} 요청이 {int(timeout_ms)}ms 안에 끝나지 않았다') from e
         except (requests.exceptions.InvalidHeader, requests.exceptions.InvalidURL, requests.exceptions.MissingSchema,
                 requests.exceptions.InvalidSchema, requests.exceptions.URLRequired) as e:
             # 보내기 전에 실패했으므로 접수 미상이 아니다.
-            raise BadRequest(f'{self.id} {method} {url} 요청을 만들 수 없다: {e}') from e
+            raise BadRequest(f'{self.id} {method} {url_for_error(url)} 요청을 만들 수 없다: {e}') from e
         except requests.exceptions.RequestException as e:
-            raise NetworkError(f'{self.id} {method} {url} 연결에 실패했다: {e}') from e
+            raise NetworkError(f'{self.id} {method} {url_for_error(url)} 연결에 실패했다: {e}') from e
 
     def handle_rest_response(self, response: Any, url: str, method: str = 'GET', request_headers: Optional[Dict[str, str]] = None,
                              request_body: Str = None) -> Any:
@@ -608,11 +631,21 @@ class Exchange:
         """증권사 응답의 오류 봉투를 오류 클래스로 던진다. `None` 을 돌려주면 HTTP 상태 표가 이어서 본다. 기본 구현은 아무것도 하지 않는다."""
         return None
 
+    def _merge_order_params(self, method: str, request: Dict[str, Any], params: Optional[Dict[str, Any]],
+                            overridable: Tuple[str, ...] = ()) -> Dict[str, Any]:
+        """주문·정정·취소 요청에 `params` 를 합친다. 라이브러리가 인자로 채운 필드(종목, 수량, 가격, 계좌, TR, 정정·취소 구분)를 다른 값으로
+        바꾸려 하면 요청 전에 `BadRequest` 다. 그대로 두면 돌려주는 주문과 실제로 나간 주문이 어긋난다. 같은 값이거나 새 필드면 합친다.
+        `overridable` 은 통합 인자로 고를 수 없어 `params` 로 바꾸게 열어 둔 필드(주문 유형, 거래소 라우팅)다. TS 판 `mergeOrderParams` 와 같다."""
+        for key, value in (params or {}).items():
+            if key in request and value != request[key] and key not in overridable:
+                raise BadRequest(f'{self.id} {method}() 의 params.{key} 는 받지 않는다. 인자로 정하는 필드다')
+        return self.extend(request, params or {})
+
     def handle_http_status_code(self, code: int, reason: str, url: str, method: str, body: str) -> None:
         """상태 표(`httpExceptions`)의 오류를 던진다. 표에 없는 3xx(따르지 않은 리다이렉트)와 5xx 는 `ExchangeNotAvailable` 이다."""
         error_class = self.httpExceptions.get(str(code)) or (ExchangeNotAvailable if code >= 500 or 300 <= code < 400 else None)
         if error_class is not None:
-            raise self.http_status_error(code, error_class, f'{self.id} {method} {url} {code} {reason} {body}')
+            raise self.http_status_error(code, error_class, f'{self.id} {method} {url_for_error(url)} {code} {reason} {body_for_error(body)}')
 
     @staticmethod
     def parse_json(text: str) -> Any:

@@ -51,6 +51,7 @@ from kr_broker.async_support.execution_confirm import confirm_execution_detailed
 from kr_broker.async_support.extended_session_limit import build_extended_session_limit
 from kr_broker.base import functions as fn
 from kr_broker.base.decimal_to_precision import DECIMAL_PLACES, NO_PADDING, ROUND, TICK_SIZE, TRUNCATE, decimal_to_precision
+from kr_broker.base.exchange import body_for_error
 from kr_broker.base.errors import (
     AccountNotEnabled, ArgumentsRequired, AuthenticationError, BadRequest, BadResponse, BadSymbol, DuplicateOrderId, ExchangeError,
     ExchangeNotAvailable, InsufficientFunds, InvalidOrder, ManualInteractionNeeded, MarketClosed, NotSupported, NullResponse,
@@ -664,9 +665,9 @@ class toss(Exchange, ImplicitAPI):
         description = self.safe_string(response, 'error_description') if isinstance(error_value, str) else self.safe_string(error_value, 'message')
         is_token_request = url.endswith('/oauth2/token')
         if is_token_request:
-            feedback = f'토스 토큰 발급 실패: {code} {body}'
+            feedback = f'토스 토큰 발급 실패: {code} {body_for_error(body)}'
         elif code >= 400:
-            feedback = f'토스 API 오류: {code} {body}'
+            feedback = f'토스 API 오류: {code} {body_for_error(body)}'
         else:
             feedback = f'토스 API 비즈니스 오류 [{error_code}]: {description or ""}'
         if code == 401:

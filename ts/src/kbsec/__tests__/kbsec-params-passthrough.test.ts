@@ -7,6 +7,7 @@ const { mockFetch } = vi.hoisted(() => ({ mockFetch: vi.fn() }));
 global.fetch = mockFetch as unknown as typeof fetch;
 
 import { kbsec } from '../../kbsec';
+import { BadRequest } from '../../base/errors';
 import { KBSEC_TR } from '../kbsec-types';
 import { __resetKbsecTokenBreaker } from '../../testing';
 import { CREDS, routeTr, trBody } from './support/kbsec-fetch';
@@ -66,6 +67,16 @@ describe('params 를 요청에 합친다', () => {
 
         expect(trBody(mockFetch, KBSEC_TR.CANCEL_KR).dataBody).toMatchObject({ crct_clsf: '2', orgn_ordr_no: 'O1', extra: 'x' });
         expect(trBody(mockFetch, KBSEC_TR.AMEND_CANCEL_US).dataBody).toMatchObject({ crct_cncl_clsf: '2', orgn_ordr_no: 'O2', extra: 'y' });
+    });
+
+    // 라이브러리가 인자로 채운 필드를 `params` 가 다른 값으로 덮으면 돌려주는 주문과 실제 요청이 어긋난다. 요청 전에 막는다.
+    it('cancelOrder 는 원주문 번호나 취소 구분을 바꾸는 params 를 받지 않는다', async () => {
+        routeTr(mockFetch, { [KBSEC_TR.CANCEL_KR]: { ordr_no: 'C1' }, [KBSEC_TR.AMEND_CANCEL_US]: { ordr_no: 'C2' } });
+        const ex = newExchange();
+
+        await expect(ex.cancelOrder('O1', '005930/KRW', { orgn_ordr_no: 'OTHER' })).rejects.toThrow(BadRequest);
+        await expect(ex.cancelOrder('O1', '005930/KRW', { crct_clsf: '1' })).rejects.toThrow(BadRequest);
+        await expect(ex.cancelOrder('O2', 'AAPL/USD', { crct_cncl_clsf: '1' })).rejects.toThrow(BadRequest);
     });
 
     it('fetchOpenOrders', async () => {

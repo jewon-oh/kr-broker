@@ -207,7 +207,7 @@ async function main(): Promise<void> {
 main().catch(console.error);
 ```
 
-`createOrder(symbol, type, side, amount, price?, params?)`로 주문합니다. `type`은 `'limit'`과 `'market'`, `side`는 `'buy'`와 `'sell'`입니다. 증권사 고유 옵션은 `params`로 전달합니다. 한국투자증권은 정수 주 단위라서 소수 수량을 내림합니다.
+`createOrder(symbol, type, side, amount, price?, params?)`로 주문합니다. `type`은 `'limit'`과 `'market'`, `side`는 `'buy'`와 `'sell'`입니다. 증권사 고유 옵션은 `params`로 전달합니다. 라이브러리가 인자로 채우는 필드(종목, 수량, 가격, 계좌, TR, 정정·취소 구분)를 `params`로 다른 값으로 바꾸면 요청 전에 `BadRequest`입니다. 돌려주는 주문과 실제로 나간 주문이 어긋나기 때문입니다. 주문 유형(한국투자증권 `ORD_DVSN`, KB증권 `ordr_ccd` 등)과 거래소 라우팅은 바꿀 수 있습니다. 한국투자증권은 정수 주 단위라서 소수 수량을 내림합니다.
 
 ### 오류
 
@@ -425,7 +425,7 @@ python -m pytest
 
 ## npm 게시(관리자용)
 
-`v<버전>` 태그를 push 하면 `.github/workflows/release.yml`이 타입 검사·테스트·빌드 뒤 `npm publish --provenance --access public`으로 게시합니다. 인증은 npm Trusted Publishing(OIDC)이라 저장소에 npm 토큰을 두지 않습니다. 태그와 `package.json`의 버전이 다르면 게시하지 않고, 이미 npm에 있는 버전이면 게시를 건너뜁니다. 하이픈이 든 버전(`0.8.0-rc.1`)은 `latest`가 아니라 `next`로 게시합니다.
+`v<버전>` 태그를 push 하면 `.github/workflows/release.yml`이 타입 검사·테스트·빌드 뒤 `npm publish --provenance --access public`으로 게시합니다. 빌드와 검사는 OIDC 권한이 없는 잡에서 돌고 tarball 만 넘기며, 게시 잡만 OIDC 토큰을 받습니다. 인증은 npm Trusted Publishing(OIDC)이라 저장소에 npm 토큰을 두지 않습니다. 태그와 `package.json`의 버전이 다르면 게시하지 않고, 이미 npm에 있는 버전이면 게시를 건너뜁니다. 하이픈이 든 버전(`0.8.0-rc.1`)은 `latest`가 아니라 `next`로 게시합니다.
 
 Trusted Publisher는 npm에 이미 있는 패키지의 설정에서만 걸 수 있습니다. 그래서 첫 게시는 관리자가 손으로 하고, 그 뒤부터 워크플로가 게시합니다. 처음 한 번은 아래 순서를 따릅니다(Windows PowerShell 기준).
 

@@ -4,7 +4,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { parseKisRealtimeFrame, toStreamSymbol, isPingPong } from '../kis-realtime-parser';
+import { parseKisRealtimeFrame, parseKisRealtimePayload, toStreamSymbol, isPingPong } from '../kis-realtime-parser';
 
 describe('toStreamSymbol', () => {
     // 해외 quote 가 `USDT` → **`USD`** 로 바뀌었다.
@@ -40,6 +40,16 @@ describe('parseKisRealtimeFrame — 체결', () => {
     it('현재가 0/빈값 record 는 제외', () => {
         const frame = '0|H0STCNT0|001|005930^093000^^5^100^2.5';
         expect(parseKisRealtimeFrame(frame)).toEqual([]);
+    });
+
+    // 건수는 서버가 주는 값이다. 터무니없는 건수가 이벤트 루프를 붙잡으면 안 된다.
+    it.each(['Infinity', '1e9', '1000000000', '7'])('건수 %s 가 값 수보다 많으면 프레임을 버린다', (count) => {
+        expect(parseKisRealtimePayload('H0STCNT0', count, '005930^093000^79000^5^100^2.5')).toEqual([]);
+    });
+
+    it.each(['', 'abc', '-3', '1.5'])('건수 %s 처럼 양의 정수가 아니면 1건으로 읽는다', (count) => {
+        expect(parseKisRealtimePayload('H0STCNT0', count, '005930^093000^79000^5^100^2.5'))
+            .toEqual([{ kind: 'trade', symbol: '005930', last: 79000, changePct: 2.5 }]);
     });
 });
 
