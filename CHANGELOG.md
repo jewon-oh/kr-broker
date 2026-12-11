@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### 추가
+
+- 다음 버전부터 Python 판을 PyPI에 `kr-broker`로 게시합니다. npm과 같은 `v<버전>` 태그로 GitHub Actions가 게시하고, 인증은 PyPI Trusted Publishing(OIDC)입니다. 첫 게시 전까지는 지금처럼 GitHub 주소로 설치합니다.
+
 ### 바뀜(호환되지 않음)
 
 - 한국투자증권과 KB증권의 주문·정정·취소에서, 라이브러리가 인자로 채우는 필드(종목, 수량, 가격, 계좌, TR, 정정·취소 구분, 원주문 번호)를 `params`로 다른 값으로 바꾸면 요청 전에 `BadRequest`를 던집니다. 예전에는 `params`가 본문에 마지막으로 합쳐져 이 필드들까지 덮였고, 돌려주는 주문과 실제로 나간 주문이 어긋날 수 있었습니다. 토스증권은 이미 막고 있었습니다. 같은 값이거나 새 필드면 예전처럼 합칩니다. 주문 유형과 거래소 라우팅(한국투자증권 `ORD_DVSN`·`EXCG_ID_DVSN_CD`·`SLL_TYPE`, KB증권 `ordr_ccd`·`mkt_tm_clsf`·`sor_ordr_ccd`·`frgn_ordr_typ_cd`)은 통합 인자로 고를 수 없어 계속 바꿀 수 있습니다. Python 판도 같습니다.
