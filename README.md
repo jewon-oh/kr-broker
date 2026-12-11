@@ -423,7 +423,7 @@ python -m pytest
 
 기여는 [기여 안내](CONTRIBUTING.md), 보안 신고는 [보안 정책](SECURITY.md), 그 밖의 안내는 [문서](docs/README.md)를 보십시오.
 
-## npm 게시(관리자용)
+## npm·PyPI 게시(관리자용)
 
 `v<버전>` 태그를 push 하면 `.github/workflows/release.yml`이 타입 검사·테스트·빌드 뒤 `npm publish --provenance --access public`으로 게시합니다. 빌드와 검사는 OIDC 권한이 없는 잡에서 돌고 tarball 만 넘기며, 게시 잡만 OIDC 토큰을 받습니다. 인증은 npm Trusted Publishing(OIDC)이라 저장소에 npm 토큰을 두지 않습니다. 태그와 `package.json`의 버전이 다르면 게시하지 않고, 이미 npm에 있는 버전이면 게시를 건너뜁니다. 하이픈이 든 버전(`0.8.0-rc.1`)은 `latest`가 아니라 `next`로 게시합니다.
 
@@ -482,6 +482,12 @@ Trusted Publisher는 npm에 이미 있는 패키지의 설정에서만 걸 수 �
 npm은 새 Trusted Publisher 설정이 만들어진 뒤 2일 안에 그 설정으로 성공한 게시가 없으면 설정을 만료시킵니다. 6단계 뒤 2일 안에 다음 버전을 내지 않으면, 만료된 설정을 지우고 다음 버전을 내기 직전에 다시 만듭니다.
 
 다음 버전부터는 [버전 정책](docs/versioning.md)의 릴리스 절차대로 버전 번호를 올린 PR을 병합하고 `v<버전>` 태그만 push 합니다.
+
+### PyPI 게시
+
+같은 태그로 `release.yml`이 Python 판을 PyPI의 `kr-broker`로 게시합니다. 태그와 `python/pyproject.toml`의 버전이 다르면 게시하지 않고, 이미 PyPI에 있는 버전이면 건너뜁니다. 빌드는 OIDC 권한이 없는 잡에서 하고, 게시 잡만 GitHub 환경 `pypi`에서 OIDC 토큰을 받습니다. `pypi` 환경은 `v*` 태그에서만 배포를 허용합니다.
+
+PyPI의 Trusted Publisher는 2026-12-12에 «대기 중» 게시자로 등록했습니다(소유자 `jewon-oh`, 저장소 `kr-broker`, 워크플로 `release.yml`, 환경 `pypi`). 대기 중 게시자는 이름을 예약하지 않으므로, 첫 게시 전에는 다른 사람이 `kr-broker`를 먼저 만들 수 있습니다. 첫 게시가 성공하면 일반 게시자로 바뀝니다. 그 뒤 설치 안내의 `git+` 주소를 `pip install kr-broker`로 바꿉니다.
 
 ## 면책
 
