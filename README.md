@@ -425,7 +425,7 @@ python -m pytest
 
 ## npm 게시(관리자용)
 
-`v<버전>` 태그를 push 하면 `.github/workflows/release.yml`이 타입 검사·테스트·빌드 뒤 `npm publish --provenance --access public`으로 게시합니다. 인증은 npm Trusted Publishing(OIDC)이라 저장소에 npm 토큰을 두지 않습니다. 태그와 `package.json`의 버전이 다르면 게시하지 않고, 이미 npm에 있는 버전이면 게시를 건너뜁니다. 하이픈이 든 버전(`0.8.0-rc.1`)은 `latest`가 아니라 `next`로 게시합니다.
+`v<버전>` 태그를 push 하면 `.github/workflows/release.yml`이 타입 검사·테스트·빌드 뒤 `npm publish --provenance --access public`으로 게시합니다. 빌드와 검사는 OIDC 권한이 없는 잡에서 돌고 tarball 만 넘기며, 게시 잡만 OIDC 토큰을 받습니다. 인증은 npm Trusted Publishing(OIDC)이라 저장소에 npm 토큰을 두지 않습니다. 태그와 `package.json`의 버전이 다르면 게시하지 않고, 이미 npm에 있는 버전이면 게시를 건너뜁니다. 하이픈이 든 버전(`0.8.0-rc.1`)은 `latest`가 아니라 `next`로 게시합니다.
 
 Trusted Publisher는 npm에 이미 있는 패키지의 설정에서만 걸 수 있습니다. 그래서 첫 게시는 관리자가 손으로 하고, 그 뒤부터 워크플로가 게시합니다. 처음 한 번은 아래 순서를 따릅니다(Windows PowerShell 기준).
 
