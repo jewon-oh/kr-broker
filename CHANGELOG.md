@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-12
+
 ### 추가
 
 - Python 판에 주문 전 토큰 준비 마감(`orderTokenDeadline`, 기본 15초)과 `OrderTokenNotReady`를 더했습니다. TypeScript 판과 같이 토큰 저장소 장애로 토큰 준비가 마감을 넘기면 주문을 보내지 않습니다. 토스증권과 KB증권이 토큰 거절 뒤 다시 보낼 때도 두 시도가 한 마감을 나눠 씁니다. 비동기 판은 마감에서 바로 던지고, 동기 판은 토큰 준비를 끊을 수 없어 준비가 끝난 뒤 마감을 넘겼으면 던집니다.
@@ -359,7 +361,8 @@
 - ccxt식 통합 자료 구조(`Market`, `Ticker`, `Order`, `Trade`, `Balances`)와 오류 계층(`ExchangeError` 계열)을 따랐고, 주문 접수 여부를 모를 때 던지는 `OrderOutcomeUnknown`을 추가했습니다.
 - 증권사 캘린더 API로 받는 휴장일, 토큰 발급 잠금, 증권사별 호출 한도를 넣었습니다.
 
-[Unreleased]: https://github.com/jewon-oh/kr-broker/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/jewon-oh/kr-broker/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/jewon-oh/kr-broker/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/jewon-oh/kr-broker/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/jewon-oh/kr-broker/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/jewon-oh/kr-broker/compare/v0.7.0...v0.7.1
