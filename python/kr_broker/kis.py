@@ -1095,7 +1095,10 @@ class kis(Exchange, ImplicitAPI):
 
     def fetch_markets(self, params: Optional[Dict[str, Any]] = None) -> List[MarketInterface]:
         """종목 마스터 데이터(`options['masterData']`)로 종목 목록을 만든다. 국내(코스피·코스닥)와 미국(나스닥·뉴욕·아멕스)이 들어 있다.
-        `params['market']` 으로 `'domestic'` 이나 `'overseas'` 만 받을 수 있다."""
+        `params['market']` 으로 `'domestic'` 이나 `'overseas'` 만 받을 수 있다. 마스터 데이터는 스스로 받지 않는다. 넘기지 않았으면 경고를 남기고
+        보충 ETF 몇 종목만 돌려준다."""
+        if self.options.get('masterData') is None:
+            logger.warning('[kis] options.masterData 가 없어 fetchMarkets 는 보충 ETF 만 돌려준다. 종목 목록이 필요하면 종목 마스터 데이터를 넘긴다')
         which = self.safe_string(params, 'market', 'all')
         master = self._master()
         rows: List[Dict[str, Any]] = []
@@ -2151,7 +2154,11 @@ class kis(Exchange, ImplicitAPI):
         같을 때만 잔량 전부를 새 가격으로 정정한다. 수량을 바꾸는 조합은 정정 요청 없이 `NotSupported` 다. 주지 않으면 확인 없이 잔량 전부를
         정정한다(국내 `QTY_ALL_ORD_YN: 'Y'`). 국내 일부정정(`'N'`)은 `params['partial']` 이 참일 때만 보내고, 이때 `amount` 는 옮길 수량이다.
         반환 주문의 `amount` 는 정정 뒤 총수량(일부정정이면 옮긴 수량)이고, 확인하지 않은 값은 싣지 않는다.
-        국내는 KRX 정규장과 NXT 확장세션이 모두 닫혀 있으면, 미국은 정규장 밖이면 `MarketClosed` 다."""
+        국내는 KRX 정규장과 NXT 확장세션이 모두 닫혀 있으면, 미국은 정규장 밖이면 `MarketClosed` 다.
+        조건 인자(`triggerPrice`, `stopPrice` 등)는 `create_order` 처럼 요청 없이 `NotSupported` 다. 본문에 합치면 조건 없이 가격만 바뀐다."""
+        for key in CONDITIONAL_ORDER_PARAMS:
+            if self.safe_value(params, key) is not None:
+                raise NotSupported(f'{self.id} editOrder() 는 조건 인자 {key} 를 받지 않는다. 정정은 가격만 바꾼다')
         amount, price = fn.decimal_to_float(amount), fn.decimal_to_float(price)
         if price is None:
             raise ArgumentsRequired(f'{self.id} editOrder() requires a price argument')
@@ -2193,7 +2200,8 @@ class kis(Exchange, ImplicitAPI):
     def _edit_overseas_order(self, id: str, instrument: KisInstrument, price: float, amount: Num, partial: bool,
                              params: Optional[Dict[str, Any]]) -> Order:
         """해외 정정. 정정 수량(`ORD_QTY`)에는 미체결 조회로 찾은 잔량을 싣고, `amount` 를 주면 국내처럼 원주문의 총수량과 대조한다.
-        `params['amount']` 를 주면 조회와 대조 없이 그 값을 정정 수량으로 싣는다. 모의투자는 미국 미체결 조회가 없어 `params['amount']` 가 필요하고
+        `params['amount']` 를 주면 조회와 대조 없이 그 값을 정정 수량으로 싣는다. 둘을 함께 주면 `amount` 를 대조하지 못하므로 요청 없이
+        `BadRequest` 다. 모의투자는 미국 미체결 조회가 없어 `params['amount']` 가 필요하고
         `amount` 는 대조할 수 없어 `NotSupported` 다. 일부정정(`params['partial']`)은 받지 않는다. 공식 예제처럼 정정 요청에 실제 수량과 단가를 싣는다."""
         exchange = instrument.order_exchange
         if exchange is None:
@@ -2201,6 +2209,9 @@ class kis(Exchange, ImplicitAPI):
         if partial:
             raise NotSupported(f'{self.id} editOrder() 의 일부정정(params.partial)은 미국 주문에서 지원하지 않는다')
         quantity = self.safe_string(params, 'amount')
+        if quantity is not None and amount is not None:
+            raise BadRequest(f'{self.id} editOrder() 에 amount 와 params.amount 를 함께 줄 수 없다. amount(정정 뒤 총수량)는 원주문과 대조하고, '
+                             'params.amount(정정 수량)는 대조 없이 그대로 싣는다. 하나만 준다')
         if quantity is None and self.isSandboxModeEnabled:
             if amount is not None:
                 raise NotSupported(f'{self.id} 모의투자는 미국 미체결 조회가 없어 editOrder() 의 amount 를 원주문과 대조할 수 없다. params.amount(정정 수량)로 준다')

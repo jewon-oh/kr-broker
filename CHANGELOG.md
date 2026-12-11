@@ -4,6 +4,23 @@
 
 ## [Unreleased]
 
+### 추가
+
+- Python 판에 주문 전 토큰 준비 마감(`orderTokenDeadline`, 기본 15초)과 `OrderTokenNotReady`를 더했습니다. TypeScript 판과 같이 토큰 저장소 장애로 토큰 준비가 마감을 넘기면 주문을 보내지 않습니다. 토스증권과 KB증권이 토큰 거절 뒤 다시 보낼 때도 두 시도가 한 마감을 나눠 씁니다. 비동기 판은 마감에서 바로 던지고, 동기 판은 토큰 준비를 끊을 수 없어 준비가 끝난 뒤 마감을 넘겼으면 던집니다.
+
+### 바뀜
+
+- 한국투자증권 `fetchMarkets`는 `options.masterData` 없이 부르면 경고 로그를 남깁니다. 결과는 예전처럼 보충 ETF 몇 종목뿐입니다. Python 판도 같습니다.
+
+### 바뀜(호환되지 않음)
+
+- `editOrder`의 `params`에 조건 인자(`triggerPrice`, `stopPrice`, `stopLossPrice`, `takeProfitPrice`, `stopLoss`, `takeProfit`)를 주면 세 증권사 모두 요청 전에 `NotSupported`를 던집니다. 예전에는 한국투자증권이 이 키를 정정 본문에 합쳐 조건 없이 가격만 바꾼 정정이 나갈 수 있었고, KB증권은 버렸습니다. 토스증권은 `params.trigger` 없이 준 `triggerPrice`를 본문에 합쳤습니다. 조건주문 정정은 예전처럼 `params.trigger: true`로 냅니다. Python 판도 같습니다.
+- 한국투자증권 미국 `editOrder`에 `amount`와 `params.amount`를 함께 주면 요청 전에 `BadRequest`를 던집니다. 예전에는 `params.amount`를 대조 없이 보내고 `amount`를 말없이 버렸습니다. 하나만 줍니다. Python 판도 같습니다.
+
+### 고침
+
+- KB증권 `editOrder`가 `params`를 읽지 않고 버렸습니다(`partial` 제외). 0.8.0 변경 이력은 정정에서도 `params`로 계산 필드를 바꾸면 `BadRequest`라고 적었지만 정정에는 적용되지 않았습니다. 이제 취소처럼 본문에 합치고, 라이브러리가 채운 필드를 다른 값으로 바꾸려 하면 요청 전에 `BadRequest`를 던집니다. Python 판도 같습니다.
+
 ## [0.8.1] - 2026-12-12
 
 ### 고침

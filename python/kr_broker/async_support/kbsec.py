@@ -619,7 +619,8 @@ class kbsec(Exchange, ImplicitAPI):
                headers: Optional[Dict[str, str]] = None, body: Str = None, config: Optional[Dict[str, Any]] = None) -> Any:
         """토큰이 무효인 응답(401, `I445`)을 받으면 토큰을 회전하고 한 번만 다시 보낸다. 그 뒤에도 토큰 실패면 차단기에 센다.
         I445 는 증권사가 처리하기 전에 거절한 것이라 주문 TR 도 다시 보낸다."""
-        return await self._fetch_with_token_recovery(path, api, method, params, headers, body, config, True)
+        # 주문이면 첫 시도와 재시도가 한 토큰 준비 마감을 나눠 쓴다. I445 뒤의 회전이 길어져 주문이 뒤늦게 나가지 않게 한다.
+        return await self._fetch_with_token_recovery(path, api, method, params, headers, body, self._with_order_token_until(config), True)
 
     async def _fetch_with_token_recovery(self, path: str, api: ApiName, method: str, params: Optional[Dict[str, Any]],
                                    headers: Optional[Dict[str, str]], body: Str, config: Optional[Dict[str, Any]],
@@ -650,7 +651,11 @@ class kbsec(Exchange, ImplicitAPI):
         # 회전은 `except` 밖에서 한다. 안에서 하면 회전이나 재시도의 오류에 첫 토큰 실패가 원인 사슬로 붙는다.
         # 무효화가 끝나기 전에 다시 보내면 방금 무효로 판정한 토큰을 캐시에서 다시 읽으므로 회전을 끝까지 기다린다.
         failed_token = re.sub(r'^bearer ', '', request_headers.get('Authorization') or '', flags=re.IGNORECASE)
-        await self._get_auth().rotate_after_token_failure(failed_token)
+        if (config or {}).get('order') is True:
+            await self._within_order_token_deadline(self._get_auth().rotate_after_token_failure(failed_token), f'{method} {path}',
+                                                   (config or {}).get('orderTokenUntil'))
+        else:
+            await self._get_auth().rotate_after_token_failure(failed_token)
         return await self._fetch_with_token_recovery(path, api, method, params, headers, body, config, False)
 
     def handle_errors(self, code: int, reason: str, url: str, method: str, headers: Dict[str, str], body: str, response: Any,
@@ -1518,7 +1523,7 @@ class kbsec(Exchange, ImplicitAPI):
         return market_session_block_reason('kbsec', base, self.milliseconds(), master_data_of(self.options), side, block_auction_buys)
 
     def _merge_kbsec_order_params(self, method: str, request: Dict[str, Any], params: Optional[Dict[str, Any]]) -> Dict[str, Any]:
-        """주문·취소 요청에 `params` 를 합친다. 주문 유형, 시장시간, 라우팅(`KBSEC_ORDER_OVERRIDABLE`)만 바꿀 수 있다."""
+        """주문·정정·취소 요청에 `params` 를 합친다. 주문 유형, 시장시간, 라우팅(`KBSEC_ORDER_OVERRIDABLE`)만 바꿀 수 있다."""
         return self._merge_order_params(method, request, params, KBSEC_ORDER_OVERRIDABLE)
 
     async def create_order(self, symbol: str, type: str, side: str, amount: float, price: Num = None,
@@ -1826,17 +1831,24 @@ class kbsec(Exchange, ImplicitAPI):
         - `price` 가 필요하다. 빼면 요청 없이 `ArgumentsRequired` 다(빼고 보내면 단가 `0` 이 나간다).
         - 장 시간 밖이면 원주문 조회와 정정 요청을 보내지 않고 `MarketClosed` 다. `create_order` 와 같은 시간표이고, 정정은 신규 진입이 아니라서
           `blockAuctionBuys` 의 동시호가 매수 차단은 걸지 않는다.
+        - `params` 는 취소처럼 본문에 합친다(`partial` 은 빼고). 라이브러리가 채운 필드를 다른 값으로 바꾸려 하면 `BadRequest` 이고, 조건 인자
+          (`triggerPrice`, `stopPrice` 등)는 `create_order` 처럼 요청 없이 `NotSupported` 다.
         """
         params = {} if params is None else params
         amount, price = cast(Optional[float], fn.decimal_to_float(amount)), cast(Optional[float], fn.decimal_to_float(price))
         market = self.market(symbol)
         base = market['id'] or ''
+        # 조건 인자는 어떤 요청보다 먼저 거른다. 본문에 합치면 조건 없이 가격만 바뀐다.
+        for key in UNSUPPORTED_CONDITIONAL_PARAMS:
+            if self.safe_value(params, key) is not None:
+                raise NotSupported(f'{self.id} editOrder() does not support {key} (conditional orders): 조건 인자는 받지 않는다. 정정은 가격만 바꾼다')
         # 정정은 단가를 바꾸는 주문이다. 가격을 빼면 단가 '0' 이 나가므로 원주문 라우팅 조회를 포함해 어떤 요청보다 먼저 막는다.
         if price is None:
             raise ArgumentsRequired(f'{self.id} editOrder() requires a price argument')
         is_partial = params.get('partial') is True
         if is_partial and amount is None:
             raise ArgumentsRequired(f'{self.id} editOrder() 의 일부정정(params.partial)에는 옮길 수량 amount 가 필요하다')
+        extra = self.omit(params, 'partial')
         if self._is_us(market):
             if is_partial:
                 raise NotSupported(f'{self.id} editOrder() 의 일부정정(params.partial)은 해외 주문에서 지원하지 않는다(해외 정정은 가격만 바꾼다)')
@@ -1845,13 +1857,13 @@ class kbsec(Exchange, ImplicitAPI):
                 raise NotSupported(f'{self.id} editOrder() 는 해외 주문의 amount 를 받지 않는다. 원주문의 체결 수량을 믿을 만한 조회로 확인할 수 없다. '
                                    'amount 를 빼면 잔량 전부의 가격만 정정하고, 수량을 바꾸려면 취소한 뒤 다시 주문한다')
             await self._assert_edit_session_open(symbol, base, False)
-            response = await self._call_tr(KBSEC_TR['AMEND_CANCEL_US'], {
+            response = await self._call_tr(KBSEC_TR['AMEND_CANCEL_US'], self._merge_kbsec_order_params('edit_order', {
                 'is_cd': base,
                 'orgn_ordr_no': id,
                 # 해외 TR(SKAM2102)의 구분 필드는 `crct_cncl_clsf` 다(국내의 `crct_clsf` 가 아니다). 스펙 밖 키는 구분이 빈 값으로 나간다.
                 'crct_cncl_clsf': '1',
                 'frgn_ordr_prc_p4': kbsec_num(price, 4),
-            })
+            }, extra))
             return self._edited_order(response, market, price, None)
         self._assert_krx_tick_aligned(market, price, 'editOrder')
         await self._assert_edit_session_open(symbol, base, True)
@@ -1862,9 +1874,9 @@ class kbsec(Exchange, ImplicitAPI):
             sor = pick_str(original.get('info') or {}, 'sor_ordr_ccd') or await self._default_order_sor(symbol)
         else:
             sor = await self._resolve_order_sor(id, symbol)
-        response = await self._call_tr(KBSEC_TR['AMEND_KR'], build_kr_order_body(
+        response = await self._call_tr(KBSEC_TR['AMEND_KR'], self._merge_kbsec_order_params('edit_order', build_kr_order_body(
             base, KBSEC_ORDER_SIDE_KR['AMEND'], amount=amount if is_partial else 0, price=price, sor=sor,
-            override={'crct_clsf': '1' if is_partial else '2', 'orgn_ordr_no': id}))
+            override={'crct_clsf': '1' if is_partial else '2', 'orgn_ordr_no': id}), extra))
         new_id = pick_str(response, 'ordr_no', 'odno')
         logger.info('[kbsec] 정정주문 — 주문번호가 바뀌었다: orderId=%s newOrderId=%s symbol=%s price=%s sor=%s partial=%s', id, new_id, symbol, price, sor,
                     is_partial)

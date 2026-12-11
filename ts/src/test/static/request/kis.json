@@ -9949,6 +9949,47 @@
             }
         },
         {
+            "description": "editOrder 미국에 amount 와 params.amount 를 함께 주면 amount 를 대조할 수 없어 요청 없이 BadRequest 다",
+            "now": 1774450800000,
+            "method": "editOrder",
+            "args": [
+                "ORD-0101",
+                "AAPL/USD",
+                "limit",
+                "buy",
+                2,
+                171,
+                {
+                    "amount": "2"
+                }
+            ],
+            "http": [],
+            "error": {
+                "class": "BadRequest",
+                "brokerCode": null
+            }
+        },
+        {
+            "description": "editOrder 에 조건 인자(stopPrice)를 주면 본문에 합치지 않고 요청 없이 NotSupported 다",
+            "method": "editOrder",
+            "args": [
+                "ORD-0001",
+                "005930/KRW",
+                "limit",
+                "buy",
+                null,
+                70500,
+                {
+                    "stopPrice": 70000
+                }
+            ],
+            "http": [],
+            "error": {
+                "class": "NotSupported",
+                "brokerCode": null
+            }
+        },
+        {
             "description": "cancelOrder 국내는 남은 수량 전체를 취소하고 orderOrgNo 를 원주문 조직번호로 싣는다",
             "now": 1774400400000,
             "method": "cancelOrder",

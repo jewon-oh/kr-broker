@@ -623,12 +623,18 @@ class toss(Exchange, ImplicitAPI):
     def fetch2(self, path: str, api: ApiName = 'public', method: str = 'GET', params: Optional[Dict[str, Any]] = None,
                headers: Optional[Dict[str, str]] = None, body: Str = None, config: Optional[Dict[str, Any]] = None) -> Any:
         """토큰이 거절되면(401) 그 토큰만 무효로 만들고 한 번 다시 보낸다. 401 은 처리 전에 거절된 것이라 주문도 다시 보내도 안전하다."""
+        # 주문이면 두 시도가 한 토큰 준비 마감을 나눠 쓴다. 401 뒤의 무효화와 재발급이 길어져 주문이 뒤늦게 나가지 않게 한다.
+        order_config = self._with_order_token_until(config)
         try:
-            return self._fetch_once(path, api, method, params, headers, body, config)
+            return self._fetch_once(path, api, method, params, headers, body, order_config)
         except TossTokenRejected as error:
             logger.warning('[toss] 401 을 받아 토큰을 무효화하고 한 번 다시 시도한다: %s', path)
-            self.token_auth().invalidate(error.failed_token)
-            return self._fetch_once(path, api, method, params, headers, body, config)
+            if order_config.get('order') is True:
+                self._within_order_token_deadline(self.token_auth().invalidate(error.failed_token), f'{method} {path}',
+                                                       order_config.get('orderTokenUntil'))
+            else:
+                self.token_auth().invalidate(error.failed_token)
+            return self._fetch_once(path, api, method, params, headers, body, order_config)
 
     def _fetch_once(self, path: str, api: ApiName, method: str, params: Optional[Dict[str, Any]], headers: Optional[Dict[str, str]],
                     body: Str, config: Optional[Dict[str, Any]]) -> Any:
@@ -1416,7 +1422,8 @@ class toss(Exchange, ImplicitAPI):
         `NotSupported` 다. 일부정정(`params['partial']`)은 받지 않는다. 주문 상세 조회가 실패하면 던진다(미국에서 `amount` 가 없으면 조회는
         고액주문 확인에만 쓰므로 실패해도 정정한다). 정정하면 새 주문번호가 나온다. 장 시간 밖이면 원주문 조회와 정정 요청 없이 `MarketClosed` 다.
         판정은 `create_order` 와 같고, 정정은 신규 진입이 아니라서 동시호가 매수 차단은 걸지 않는다. `params['trigger']` 가 `True` 면 조건주문 정정이고,
-        조건 전체를 등록과 같은 인자로 다시 선언한다. 등록처럼 장 시간 게이트는 거치지 않는다."""
+        조건 전체를 등록과 같은 인자로 다시 선언한다. 등록처럼 장 시간 게이트는 거치지 않는다. `params['trigger']` 없이 조건 인자(`triggerPrice`,
+        `stopPrice` 등)를 주면 일반 정정에 합치지 않고 요청 없이 `NotSupported` 다."""
         params = {} if params is None else params
         amount, price = fn.decimal_to_float(amount), fn.decimal_to_float(price)
         if self.safe_bool_2(params, 'trigger', 'stop', False) is True:
@@ -1425,6 +1432,9 @@ class toss(Exchange, ImplicitAPI):
             return self._modify_conditional_order(id, self.market(symbol), type, side, amount, price, params)
         if type not in ('limit', 'market'):
             raise InvalidOrder(f"{self.id} editOrder() type must be 'limit' or 'market'")
+        # 일반 정정에 `triggerPrice` 를 합치면 조건 없이 가격만 바뀐다. 조건주문 정정은 `params['trigger']` 로 부른다.
+        if self.safe_value(params, 'triggerPrice') is not None:
+            raise NotSupported(f'{self.id} editOrder() 는 params.trigger 없이 triggerPrice 를 받지 않는다. 조건주문을 정정하려면 params.trigger: true 를 준다')
         self._assert_no_conditional_params('editOrder', params)
         self._assert_no_computed_params('editOrder', params, EDIT_COMPUTED_FIELDS)
         market = self.market(symbol)

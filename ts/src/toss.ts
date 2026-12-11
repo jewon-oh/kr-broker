@@ -1822,6 +1822,7 @@ export class toss extends Exchange {
      *
      * `params.trigger: true` 는 조건주문 정정이다(`modifyConditionalOrder` 로 넘긴다). 조건주문은 등록과 같은 인자
      * (`triggerPrice`·`expireDate` 등 `params`)로 조건 전체를 다시 선언한다 — 부분 필드만 바꿀 수 없다. 등록처럼 장 시간 게이트는 거치지 않는다.
+     * `params.trigger` 없이 조건 인자(`triggerPrice`, `stopPrice` 등)를 주면 일반 정정에 합치지 않고 요청 없이 `NotSupported` 다.
      */
     override async editOrder(
         id: string, symbol: string, type: OrderType, side: OrderSide, amount: Num = undefined, price: Num = undefined, params: Dict = {},
@@ -1831,6 +1832,10 @@ export class toss extends Exchange {
             return this.modifyConditionalOrder(id, this.market(symbol), type, side, amount, price, params);
         }
         if (type !== 'limit' && type !== 'market') throw new InvalidOrder(`${this.id} editOrder() type must be 'limit' or 'market'`);
+        // 일반 정정에 `triggerPrice` 를 합치면 조건 없이 가격만 바뀐다. 조건주문 정정은 `params.trigger` 로 부른다.
+        if (this.safeValue(params, 'triggerPrice') !== undefined) {
+            throw new NotSupported(`${this.id} editOrder() 는 params.trigger 없이 triggerPrice 를 받지 않는다. 조건주문을 정정하려면 params.trigger: true 를 준다`);
+        }
         this.assertNoConditionalParams('editOrder', params);
         this.assertNoComputedParams('editOrder', params, EDIT_COMPUTED_FIELDS);
         const market = this.market(symbol);

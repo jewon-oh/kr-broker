@@ -5384,6 +5384,26 @@
             }
         },
         {
+            "description": "editOrder 에 params.trigger 없이 triggerPrice 를 주면 일반 정정에 합치지 않고 요청 없이 NotSupported 다",
+            "method": "editOrder",
+            "args": [
+                "ORD-0028",
+                "AAPL",
+                "limit",
+                "buy",
+                null,
+                229.5,
+                {
+                    "triggerPrice": 220
+                }
+            ],
+            "http": [],
+            "error": {
+                "class": "NotSupported",
+                "brokerCode": null
+            }
+        },
+        {
             "description": "cancelOrder 는 취소를 접수한 뒤 원주문 상세를 조회해 CANCELED 면 canceled 를 돌려준다. 취소 응답(새 주문번호)과 조회한 원주문은 info 에 있다",
             "method": "cancelOrder",
             "args": ["ORD-0014", "005930"],

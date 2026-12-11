@@ -25,7 +25,8 @@ TypeScript 판(`ts/src/base/errors.ts`)과 클래스 이름과 계층이 같다:
        │  ├─ DDoSProtection
        │  ├─ RateLimitExceeded
        │  ├─ ExchangeNotAvailable
-       │  │  └─ OnMaintenance
+       │  │  ├─ OnMaintenance
+       │  │  └─ OrderTokenNotReady   토큰을 마감 안에 준비하지 못해 주문을 보내지 않았다
        │  └─ RequestTimeout
        │     └─ OrderOutcomeUnknown  주문이 접수됐는지 모른다
        └─ BadResponse
@@ -42,6 +43,7 @@ __all__ = [
     'ArgumentsRequired', 'BadRequest', 'BadSymbol', 'ExchangeClosedByUser', 'OperationRejected', 'NoChange', 'ManualInteractionNeeded', 'MarketClosed',
     'InsufficientFunds', 'InvalidOrder', 'OrderNotFound', 'DuplicateOrderId', 'NotSupported', 'OperationFailed', 'NetworkError',
     'DDoSProtection', 'RateLimitExceeded', 'ExchangeNotAvailable', 'OnMaintenance', 'RequestTimeout', 'OrderOutcomeUnknown',
+    'OrderTokenNotReady',
     'BadResponse', 'NullResponse', 'TossTokenRejected', 'TossRateLimited', 'OrderNotSent',
 ]
 
@@ -163,6 +165,18 @@ class ExchangeNotAvailable(NetworkError):
 
 class OnMaintenance(ExchangeNotAvailable):
     pass
+
+
+class OrderTokenNotReady(ExchangeNotAvailable):
+    """주문을 보내기 전에 인증 토큰을 마감(`Exchange.orderTokenDeadline`) 안에 준비하지 못해 **주문 요청을 증권사에 보내지 않았다.**
+
+    `OrderOutcomeUnknown` 과 반대로 결과가 불명이 아니다. 요청이 나가지 않았음이 확정이라 같은 주문을 다시 내도 중복이 아니다.
+    토큰 저장소 장애와 토큰 만료가 겹쳐 준비가 길어질 때, 호출한 쪽이 이미 포기한 주문이 뒤늦게 나가지 않게 한다.
+    `retryable` 은 `True` 이고 `detail` 은 `order-token-not-ready` 다."""
+
+    def __init__(self, message: str = '', *, detail: Optional[str] = 'order-token-not-ready', retryable: Optional[bool] = True,
+                 broker_code: Optional[str] = None) -> None:
+        super().__init__(message, detail=detail, retryable=retryable, broker_code=broker_code)
 
 
 class RequestTimeout(NetworkError):

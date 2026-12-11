@@ -116,7 +116,7 @@ KRX 15:20~15:30은 종가 단일가 매매 시간이고, 이 시간에도 호가
 
 `OrderOutcomeUnknown`과 반대로 요청이 나가지 않았음이 확정입니다. `retryable`은 `true`이고 `detail`은 `order-token-not-ready`입니다. 접수 여부를 확인할 필요 없이 같은 주문을 다시 내도 중복이 아닙니다. 밀린 토큰 준비는 백그라운드에서 끝나므로 다음 호출은 준비된 토큰을 쓸 수 있습니다.
 
-이 마감은 TypeScript 판에만 있습니다. Python 판에는 `OrderTokenNotReady`가 없어, 토큰 준비가 늦어지면 그만큼 늦게 주문이 나갑니다.
+Python 판도 같은 마감을 둡니다. 비동기 판(`kr_broker.async_support`)은 마감에서 바로 던집니다. 동기 판은 토큰 준비를 중간에 끊을 수 없어 준비가 끝날 때까지 기다리지만, 끝난 시각이 마감을 넘었으면 주문을 보내지 않고 `OrderTokenNotReady`를 던집니다.
 
 ### 접수 여부 확인 방법
 

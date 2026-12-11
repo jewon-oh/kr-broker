@@ -8787,6 +8787,156 @@
             }
         },
         {
+            "description": "editOrder 는 취소처럼 처리하지 않은 params 키를 정정 본문에 합친다(스펙 밖 키는 끝에 붙는다)",
+            "config": {
+                "options": {
+                    "masterData": {
+                        "kospi": [
+                            {
+                                "code": "005930",
+                                "name": "삼성전자",
+                                "market": "KOSPI",
+                                "securityType": "STOCK"
+                            }
+                        ],
+                        "kosdaq": [],
+                        "nasdaq": [
+                            {
+                                "code": "AAPL",
+                                "name": "APPLE INC",
+                                "nameKr": "애플",
+                                "market": "NAS",
+                                "currency": "USD"
+                            }
+                        ],
+                        "nyse": [],
+                        "amex": []
+                    }
+                }
+            },
+            "now": 1790085600000,
+            "method": "editOrder",
+            "args": [
+                "0000000047",
+                "AAPL/USD",
+                "limit",
+                "buy",
+                null,
+                151.25,
+                {
+                    "kbsecExtraField": "x"
+                }
+            ],
+            "http": [
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/skam2102",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"frgn_krx_ccd\":\"\",\"crct_cncl_clsf\":\"1\",\"is_cd\":\"AAPL\",\"orgn_ordr_no\":\"0000000047\",\"frgn_ordr_prc_p4\":\"151.2500\",\"set_ordr_no\":\"\",\"bskt_ordr_no\":\"\",\"cutn_mtr_cnfr_f\":\"\",\"aplc_exch_r\":\"\",\"start_tm\":\"\",\"end_tm\":\"\",\"frgn_ordr_typ_cd\":\"\",\"spclz_ordr_ccd\":\"\",\"frgn_stp_prc_p4\":\"\",\"kbsecExtraField\":\"x\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0000",
+                                "processMessage": "정상처리되었습니다."
+                            },
+                            "dataBody": {
+                                "ordr_no": "0000000056"
+                            }
+                        }
+                    }
+                }
+            ],
+            "output": {
+                "id": "0000000056",
+                "timestamp": 1790085600000,
+                "symbol": "AAPL/USD",
+                "type": "limit",
+                "price": 151.25,
+                "status": "open",
+                "trades": [],
+                "info": {
+                    "ordr_no": "0000000056"
+                },
+                "fees": [],
+                "datetime": "2026-09-22T14:00:00.000Z"
+            }
+        },
+        {
+            "description": "editOrder 에 라이브러리가 채우는 정정 필드(frgn_ordr_prc_p4)를 다른 값으로 주면 요청 없이 BadRequest 다",
+            "config": {
+                "options": {
+                    "masterData": {
+                        "kospi": [
+                            {
+                                "code": "005930",
+                                "name": "삼성전자",
+                                "market": "KOSPI",
+                                "securityType": "STOCK"
+                            }
+                        ],
+                        "kosdaq": [],
+                        "nasdaq": [
+                            {
+                                "code": "AAPL",
+                                "name": "APPLE INC",
+                                "nameKr": "애플",
+                                "market": "NAS",
+                                "currency": "USD"
+                            }
+                        ],
+                        "nyse": [],
+                        "amex": []
+                    }
+                }
+            },
+            "now": 1790085600000,
+            "method": "editOrder",
+            "args": [
+                "0000000047",
+                "AAPL/USD",
+                "limit",
+                "buy",
+                null,
+                151.25,
+                {
+                    "frgn_ordr_prc_p4": "150.0000"
+                }
+            ],
+            "http": [],
+            "error": {
+                "class": "BadRequest",
+                "brokerCode": null
+            }
+        },
+        {
+            "description": "editOrder 에 조건 인자(stopPrice)를 주면 본문에 합치지 않고 요청 없이 NotSupported 다",
+            "method": "editOrder",
+            "args": [
+                "0000000044",
+                "005930/KRW",
+                "limit",
+                "buy",
+                null,
+                70100,
+                {
+                    "stopPrice": 70000
+                }
+            ],
+            "http": [],
+            "error": {
+                "class": "NotSupported",
+                "brokerCode": null
+            }
+        },
+        {
             "description": "cancelOrder 국내는 미체결 목록에서 원주문의 라우팅을 읽어 SSAM1806 에 전부취소(2)로 낸다",
             "now": 1790038800000,
             "method": "cancelOrder",

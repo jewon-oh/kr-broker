@@ -4236,9 +4236,13 @@ export class kis extends Exchange {
 
     /**
      * 종목 마스터 데이터(`options.masterData`)로 종목 목록을 만든다. 국내(KOSPI·KOSDAQ)와 미국(나스닥·뉴욕·아멕스)이 들어 있다.
-     * `params.market` 으로 `'domestic'` 이나 `'overseas'` 만 받을 수 있다.
+     * `params.market` 으로 `'domestic'` 이나 `'overseas'` 만 받을 수 있다. 마스터 데이터는 스스로 받지 않는다. 넘기지 않았으면 경고를 남기고
+     * 보충 ETF 몇 종목만 돌려준다.
      */
     override async fetchMarkets(params: Dict = {}): Promise<MarketInterface[]> {
+        if (this.options.masterData == null) {
+            logger.warn('[kis] options.masterData 가 없어 fetchMarkets 는 보충 ETF 만 돌려준다. 종목 목록이 필요하면 종목 마스터 데이터를 넘긴다');
+        }
         const which = this.safeString(params, 'market', 'all');
         const rows: Dict[] = [];
         if (which !== 'overseas') rows.push(...searchKRXStocks(this.master(), undefined, Math.max(getStockMasterCount(this.master()), 1)));
@@ -10086,10 +10090,16 @@ export class kis extends Exchange {
      * 이때 `amount` 는 옮길 수량이다(나머지가 옛 가격에 남는다는 것은 공식 예제의 인자 설명에 기댄 추정이다). 반환 주문의 `amount` 는 정정 뒤 총수량이고,
      * 일부정정이면 옮긴 수량이다. 확인하지 않은 값은 싣지 않는다.
      * 국내는 KRX 정규장과 NXT 확장세션이 모두 닫혀 있으면, 미국은 정규장 밖이면 `MarketClosed` 다.
+     * 조건 인자(`triggerPrice`, `stopPrice` 등)는 `createOrder` 처럼 요청 없이 `NotSupported` 다. 본문에 합치면 조건 없이 가격만 바뀐다.
      */
     override async editOrder(
         id: string, symbol: string, _type: OrderType, _side: OrderSide, amount: Num = undefined, price: Num = undefined, params: Dict = {},
     ): Promise<Order> {
+        for (const key of CONDITIONAL_ORDER_PARAMS) {
+            if (this.safeValue(params, key) !== undefined) {
+                throw new NotSupported(`${this.id} editOrder() 는 조건 인자 ${key} 를 받지 않는다. 정정은 가격만 바꾼다`);
+            }
+        }
         if (price === undefined || price === null) {
             throw new ArgumentsRequired(`${this.id} editOrder() requires a price argument`);
         }
@@ -10128,8 +10138,8 @@ export class kis extends Exchange {
 
     /**
      * 해외 정정. 정정 수량(`ORD_QTY`)에는 미체결 조회로 찾은 잔량을 싣고, `amount` 를 주면 국내처럼 원주문의 총수량과 대조한다. `params.amount` 를
-     * 주면 조회와 대조 없이 그 값을 정정 수량으로 싣는다(취소와 같은 정책). 모의투자는 미국 미체결 조회가 없어 `params.amount` 가 필요하고,
-     * `amount` 는 대조할 수 없어 `NotSupported` 다. 해외 정정 수량의 뜻은 확인하지 못해 일부정정(`params.partial`)은 받지 않는다.
+     * 주면 조회와 대조 없이 그 값을 정정 수량으로 싣는다(취소와 같은 정책). 둘을 함께 주면 `amount` 를 대조하지 못하므로 요청 없이 `BadRequest` 다.
+     * 모의투자는 미국 미체결 조회가 없어 `params.amount` 가 필요하고, `amount` 는 대조할 수 없어 `NotSupported` 다. 해외 정정 수량의 뜻은 확인하지 못해 일부정정(`params.partial`)은 받지 않는다.
      * 공식 예제는 정정 요청에 실제 수량과 실제 단가를 그대로 싣는다(취소처럼 `'0'`을 넣지 않는다).
      */
     private async editOverseasOrder(id: string, instrument: KisInstrument, price: number, amount: Num, partial: boolean, params: Dict): Promise<Order> {
@@ -10137,6 +10147,10 @@ export class kis extends Exchange {
         if (exchange === undefined) throw new BadSymbol(`해외 마스터에 없는 ticker: ${instrument.symbol}`);
         if (partial) throw new NotSupported(`${this.id} editOrder() 의 일부정정(params.partial)은 미국 주문에서 지원하지 않는다`);
         let quantity = this.safeString(params, 'amount');
+        if (quantity !== undefined && amount !== undefined) {
+            throw new BadRequest(`${this.id} editOrder() 에 amount 와 params.amount 를 함께 줄 수 없다. amount(정정 뒤 총수량)는 원주문과 대조하고, `
+                + 'params.amount(정정 수량)는 대조 없이 그대로 싣는다. 하나만 준다');
+        }
         if (quantity === undefined && this.isSandboxModeEnabled) {
             if (amount !== undefined) {
                 throw new NotSupported(`${this.id} 모의투자는 미국 미체결 조회가 없어 editOrder() 의 amount 를 원주문과 대조할 수 없다. params.amount(정정 수량)로 준다`);

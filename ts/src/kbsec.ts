@@ -4520,7 +4520,7 @@ export class kbsec extends Exchange {
         return price;
     }
 
-    /** 주문·취소 요청에 `params` 를 합친다. 주문 유형, 시장시간, 라우팅(`KBSEC_ORDER_OVERRIDABLE`)만 바꿀 수 있다. */
+    /** 주문·정정·취소 요청에 `params` 를 합친다. 주문 유형, 시장시간, 라우팅(`KBSEC_ORDER_OVERRIDABLE`)만 바꿀 수 있다. */
     private mergeKbsecOrderParams(method: string, request: Dict, params: Dict): Dict {
         return this.mergeOrderParams(method, request, params, KBSEC_ORDER_OVERRIDABLE);
     }
@@ -4851,18 +4851,27 @@ export class kbsec extends Exchange {
      * - **`price` 가 필요하다.** 국내·해외 모두 정정은 단가를 바꾸는 주문이라, 빼면 요청 없이 `ArgumentsRequired` 다(빼고 보내면 단가 `0` 이 나간다).
      * - **장 시간 밖이면 원주문 조회와 정정 요청을 보내지 않고 `MarketClosed` 다.** `createOrder` 와 같은 시간표(국내 KRX 정규장, 미국 정규장)다.
      *   정정은 신규 진입이 아니라서 `blockAuctionBuys` 의 동시호가 매수 차단은 걸지 않는다.
+     * - `params` 는 취소처럼 본문에 합친다(`partial` 은 빼고). 라이브러리가 채운 필드를 다른 값으로 바꾸려 하면 `BadRequest` 이고, 조건 인자(`triggerPrice`,
+     *   `stopPrice` 등)는 `createOrder` 처럼 요청 없이 `NotSupported` 다.
      */
     override async editOrder(
         id: string, symbol: string, _type: OrderType, _side: OrderSide, amount: Num = undefined, price: Num = undefined, params: Dict = {},
     ): Promise<Order> {
         const market = this.market(symbol);
         const base = market.id as string;
+        // 조건 인자는 어떤 요청보다 먼저 거른다. 본문에 합치면 조건 없이 가격만 바뀐다.
+        for (const key of UNSUPPORTED_CONDITIONAL_PARAMS) {
+            if (this.safeValue(params, key) !== undefined) {
+                throw new NotSupported(`${this.id} editOrder() does not support ${key} (conditional orders): 조건 인자는 받지 않는다. 정정은 가격만 바꾼다`);
+            }
+        }
         // 정정은 단가를 바꾸는 주문이다. 가격을 빼면 단가 '0' 이 나가므로 원주문 라우팅 조회를 포함해 어떤 요청보다 먼저 막는다.
         if (price === undefined || price === null) {
             throw new ArgumentsRequired(`${this.id} editOrder() requires a price argument`);
         }
         const isPartial = params.partial === true;
         if (isPartial && amount === undefined) throw new ArgumentsRequired(`${this.id} editOrder() 의 일부정정(params.partial)에는 옮길 수량 amount 가 필요하다`);
+        const extra = omit(params, ['partial']);
         if (this.isUs(market)) {
             if (isPartial) throw new NotSupported(`${this.id} editOrder() 의 일부정정(params.partial)은 해외 주문에서 지원하지 않는다(해외 정정은 가격만 바꾼다)`);
             // 해외 원주문의 체결 수량은 체결내역과 체결현황을 맞춰 추정해야 한다. 체결 반영이 늦으면 잔량을 크게 잡으므로 amount 를 대조하지 않고 막는다.
@@ -4871,13 +4880,13 @@ export class kbsec extends Exchange {
                     + 'amount 를 빼면 잔량 전부의 가격만 정정하고, 수량을 바꾸려면 취소한 뒤 다시 주문한다');
             }
             await this.assertEditSessionOpen(symbol, base, false);
-            const response = await this.callTr(KBSEC_TR.AMEND_CANCEL_US, {
+            const response = await this.callTr(KBSEC_TR.AMEND_CANCEL_US, this.mergeKbsecOrderParams('editOrder', {
                 is_cd: base,
                 orgn_ordr_no: id,
                 // 해외 TR(SKAM2102)의 구분 필드는 `crct_cncl_clsf` 다(국내의 `crct_clsf` 가 아니다). 스펙 밖 키는 구분이 빈 값으로 나간다.
                 crct_cncl_clsf: '1',
                 frgn_ordr_prc_p4: kbsecNum(price, 4),
-            });
+            }, extra));
             return this.editedOrder(response, market, price, undefined);
         }
         this.assertKrxTickAligned(market, price, 'editOrder');
@@ -4891,10 +4900,10 @@ export class kbsec extends Exchange {
         } else {
             sor = await this.resolveOrderSor(id, symbol);
         }
-        const response = await this.callTr(KBSEC_TR.AMEND_KR, buildKrOrderBody(
+        const response = await this.callTr(KBSEC_TR.AMEND_KR, this.mergeKbsecOrderParams('editOrder', buildKrOrderBody(
             { base, amount: isPartial ? amount : 0, price, sor, jbClsf: KBSEC_ORDER_SIDE_KR.AMEND },
             { crct_clsf: isPartial ? '1' : '2', orgn_ordr_no: id },
-        ));
+        ), extra));
         const newId = pickStr(response, 'ordr_no', 'odno');
         logger.info({ orderId: id, newOrderId: newId, symbol, price, sor, isPartial }, '[kbsec] ✅ 정정주문 — 주문번호가 바뀌었다');
         // 일부정정은 옮긴 수량, 전부정정은 대조한 총수량을 싣는다. `amount` 없이 부른 전부정정의 수량은 이 응답으로 알 수 없어 싣지 않는다.
