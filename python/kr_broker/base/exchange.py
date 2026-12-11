@@ -60,6 +60,29 @@ _REDACTED = '***'
 _FORM_BODY = re.compile(r'[^=&\s]+=[^&]*(&[^=&\s]+=[^&]*)*')
 
 
+# 오류 메시지에 싣는 응답 본문의 최대 길이. TS 판 `ERROR_BODY_LIMIT` 와 같다.
+_ERROR_BODY_LIMIT = 500
+
+
+def url_for_error(url: str) -> str:
+    """오류 메시지에 넣을 주소. 쿼리(계좌번호 같은 조회 조건)와 조각을 뺀 경로만 남긴다. 오류는 로그와 오류 수집 도구로 흘러가기 쉽다."""
+    end = len(url)
+    for mark in ('?', '#'):
+        index = url.find(mark)
+        if 0 <= index < end:
+            end = index
+    return url[:end]
+
+
+def body_for_error(body: Str) -> str:
+    """오류 메시지에 넣을 응답 본문. JSON 과 폼 본문은 verbose 로그처럼 비밀 필드를 가리고, 길면 자른다.
+    그 밖의 평문(게이트웨이 오류 페이지, 증권사 안내문)은 원인을 읽을 수 있게 그대로 두고 길이만 자른다."""
+    trimmed = (body or '').strip()
+    structured = trimmed[:1] in ('{', '[') or bool(_FORM_BODY.fullmatch(trimmed))
+    redacted = (redact_body_for_log(body) or '') if structured else (body or '')
+    return f'{redacted[:_ERROR_BODY_LIMIT]}…({len(redacted)}자)' if len(redacted) > _ERROR_BODY_LIMIT else redacted
+
+
 def redact_headers_for_log(headers: Optional[Dict[str, str]]) -> Optional[Dict[str, str]]:
     """로그에 남길 헤더. 비밀 헤더의 값을 가린다."""
     if headers is None:
@@ -574,13 +597,13 @@ class Exchange:
             return session.request(method, url, headers=headers, data=None if body is None else body.encode('utf-8'),
                                    timeout=timeout_ms / 1000, allow_redirects=False)
         except requests.exceptions.Timeout as e:
-            raise RequestTimeout(f'{self.id} {method} {url} 요청이 {int(timeout_ms)}ms 안에 끝나지 않았다') from e
+            raise RequestTimeout(f'{self.id} {method} {url_for_error(url)} 요청이 {int(timeout_ms)}ms 안에 끝나지 않았다') from e
         except (requests.exceptions.InvalidHeader, requests.exceptions.InvalidURL, requests.exceptions.MissingSchema,
                 requests.exceptions.InvalidSchema, requests.exceptions.URLRequired) as e:
             # 보내기 전에 실패했으므로 접수 미상이 아니다.
-            raise BadRequest(f'{self.id} {method} {url} 요청을 만들 수 없다: {e}') from e
+            raise BadRequest(f'{self.id} {method} {url_for_error(url)} 요청을 만들 수 없다: {e}') from e
         except requests.exceptions.RequestException as e:
-            raise NetworkError(f'{self.id} {method} {url} 연결에 실패했다: {e}') from e
+            raise NetworkError(f'{self.id} {method} {url_for_error(url)} 연결에 실패했다: {e}') from e
 
     def handle_rest_response(self, response: Any, url: str, method: str = 'GET', request_headers: Optional[Dict[str, str]] = None,
                              request_body: Str = None) -> Any:
@@ -612,7 +635,7 @@ class Exchange:
         """상태 표(`httpExceptions`)의 오류를 던진다. 표에 없는 3xx(따르지 않은 리다이렉트)와 5xx 는 `ExchangeNotAvailable` 이다."""
         error_class = self.httpExceptions.get(str(code)) or (ExchangeNotAvailable if code >= 500 or 300 <= code < 400 else None)
         if error_class is not None:
-            raise self.http_status_error(code, error_class, f'{self.id} {method} {url} {code} {reason} {body}')
+            raise self.http_status_error(code, error_class, f'{self.id} {method} {url_for_error(url)} {code} {reason} {body_for_error(body)}')
 
     @staticmethod
     def parse_json(text: str) -> Any:

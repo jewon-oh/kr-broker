@@ -61,7 +61,7 @@ from kr_broker.kis_yahoo_candles import fetch_yahoo_candles
 from kr_broker.market_calendar import refresh_market_calendar as refresh_shared_market_calendar
 from kr_broker.base import functions as fn
 from kr_broker.base.decimal_to_precision import NO_PADDING, ROUND, TICK_SIZE, decimal_to_precision
-from kr_broker.base.exchange import kst_timestamp_of, kst_trade_timestamps
+from kr_broker.base.exchange import body_for_error, kst_timestamp_of, kst_trade_timestamps
 from kr_broker.base.errors import (
     ArgumentsRequired, AuthenticationError, BadRequest, BadResponse, BadSymbol, ExchangeError, InvalidOrder, MarketClosed, NotSupported,
     NullResponse, OrderNotFound, RateLimitExceeded, RequestTimeout,
@@ -1030,7 +1030,7 @@ class kis(Exchange, ImplicitAPI):
         if not business_failure and not http_failure:
             return None
         if is_auth_request:
-            feedback = f'KIS 토큰 발급 실패: {code} {body}'
+            feedback = f'KIS 토큰 발급 실패: {code} {body_for_error(body)}'
         elif code >= 400:
             feedback = f'KIS API 오류: {code} [{msg_cd}] {msg}'
         else:

@@ -45,7 +45,7 @@ import math
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Set, Tuple, cast
 
 from kr_broker.abstract.toss import ImplicitAPI
-from kr_broker.base.exchange import Exchange
+from kr_broker.base.exchange import Exchange, body_for_error
 from kr_broker.base.runtime import maybe_await, new_lock
 from kr_broker.base.token_store import refresh_token_with_lock
 from kr_broker.execution_confirm import confirm_execution_detailed
@@ -665,9 +665,9 @@ class toss(Exchange, ImplicitAPI):
         description = self.safe_string(response, 'error_description') if isinstance(error_value, str) else self.safe_string(error_value, 'message')
         is_token_request = url.endswith('/oauth2/token')
         if is_token_request:
-            feedback = f'토스 토큰 발급 실패: {code} {body}'
+            feedback = f'토스 토큰 발급 실패: {code} {body_for_error(body)}'
         elif code >= 400:
-            feedback = f'토스 API 오류: {code} {body}'
+            feedback = f'토스 API 오류: {code} {body_for_error(body)}'
         else:
             feedback = f'토스 API 비즈니스 오류 [{error_code}]: {description or ""}'
         if code == 401:

@@ -451,3 +451,13 @@ def test_non_https_urls_are_rejected_before_sending() -> None:
     broker = Exchange({'session': Boom()})
     with pytest.raises(BadRequest):
         broker.http_request('GET', 'http://openapi.example.com/a')
+
+
+# 오류 메시지는 로그와 오류 수집 도구로 흘러가기 쉽다. 조회 조건(계좌번호)과 비밀 필드를 싣지 않는다. TS 판과 같은 입력을 쓴다.
+def test_url_and_body_for_error_hide_query_and_secrets() -> None:
+    from kr_broker.base.exchange import body_for_error, url_for_error
+    assert url_for_error('https://h.example/uapi/balance?CANO=12345678&ACNT_PRDT_CD=01#x') == 'https://h.example/uapi/balance'
+    assert url_for_error('https://h.example/oauth2/token') == 'https://h.example/oauth2/token'
+    assert body_for_error('{"access_token":"t0ken","msg":"x"}') == '{"access_token":"***","msg":"x"}'
+    assert body_for_error('Bad Gateway') == 'Bad Gateway'
+    assert body_for_error('x' * 600) == 'x' * 500 + '…(600자)'

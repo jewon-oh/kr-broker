@@ -82,6 +82,8 @@ import type {
 /** verbose 로그에서 값을 가리는 헤더와 본문 필드(소문자로 비교). */
 const SECRET_LOG_FIELDS = new Set(['authorization', 'appkey', 'appsecret', 'secretkey', 'client_secret', 'access_token', 'approval_key', 'refresh_token']);
 const REDACTED = '***';
+/** `a=1&b=2` 꼴의 폼 본문. */
+const FORM_BODY = /^[^=&\s]+=[^&]*(&[^=&\s]+=[^&]*)*$/;
 
 /** 로그에 남길 헤더. 비밀 헤더의 값을 가린다. */
 export function redactHeadersForLog(headers: Dictionary<string> | undefined): Dictionary<string> | undefined {
@@ -109,12 +111,32 @@ export function redactBodyForLog(body: string | undefined): string | undefined {
             return unreadable;
         }
     }
-    if (/^[^=&\s]+=[^&]*(&[^=&\s]+=[^&]*)*$/.test(trimmed)) {
+    if (FORM_BODY.test(trimmed)) {
         const form = new URLSearchParams(trimmed);
         for (const key of [...form.keys()]) if (SECRET_LOG_FIELDS.has(key.toLowerCase())) form.set(key, REDACTED);
         return form.toString();
     }
     return unreadable;
+}
+
+/** 오류 메시지에 싣는 응답 본문의 최대 길이. */
+const ERROR_BODY_LIMIT = 500;
+
+/** 오류 메시지에 넣을 주소. 쿼리(계좌번호 같은 조회 조건)와 조각을 뺀 경로만 남긴다. 오류는 로그와 오류 수집 도구로 흘러가기 쉽다. */
+export function urlForError(url: string): string {
+    const end = url.search(/[?#]/);
+    return end < 0 ? url : url.slice(0, end);
+}
+
+/**
+ * 오류 메시지에 넣을 응답 본문. JSON 과 폼 본문은 verbose 로그처럼 비밀 필드를 가리고, 길면 자른다.
+ * 그 밖의 평문(게이트웨이 오류 페이지, 증권사 안내문)은 원인을 읽을 수 있게 그대로 두고 길이만 자른다.
+ */
+export function bodyForError(body: string): string {
+    const trimmed = body.trim();
+    const structured = trimmed.startsWith('{') || trimmed.startsWith('[') || FORM_BODY.test(trimmed);
+    const redacted = structured ? redactBodyForLog(body) ?? '' : body;
+    return redacted.length > ERROR_BODY_LIMIT ? `${redacted.slice(0, ERROR_BODY_LIMIT)}…(${redacted.length}자)` : redacted;
 }
 
 /** 평문으로 보내도 되는 루프백 호스트. */
@@ -779,7 +801,7 @@ export class Exchange {
         const timedOut = new Promise<never>((_, reject) => {
             timer = setTimeout(() => {
                 controller.abort();
-                reject(new RequestTimeout(`${this.id} ${method} ${url} 요청이 ${timeoutMs}ms 안에 끝나지 않았다`));
+                reject(new RequestTimeout(`${this.id} ${method} ${urlForError(url)} 요청이 ${timeoutMs}ms 안에 끝나지 않았다`));
             }, timeoutMs);
         });
         let response: HttpResponseLike;
@@ -796,9 +818,9 @@ export class Exchange {
             if (e instanceof RequestTimeout) throw e;
             const name = isObject(e) ? e.name : undefined;
             if (name === 'AbortError' || name === 'TimeoutError') {
-                throw new RequestTimeout(`${this.id} ${method} ${url} 요청이 ${timeoutMs}ms 안에 끝나지 않았다`, { cause: e });
+                throw new RequestTimeout(`${this.id} ${method} ${urlForError(url)} 요청이 ${timeoutMs}ms 안에 끝나지 않았다`, { cause: e });
             }
-            throw new NetworkError(`${this.id} ${method} ${url} 연결에 실패했다: ${errorMessage(e)}`, { cause: e });
+            throw new NetworkError(`${this.id} ${method} ${urlForError(url)} 연결에 실패했다: ${errorMessage(e)}`, { cause: e });
         } finally {
             clearTimeout(timer);
         }
@@ -849,7 +871,7 @@ export class Exchange {
     handleHttpStatusCode(code: number, reason: string, url: string, method: string, body: string): void {
         const ErrorClassForStatus = this.httpExceptions[String(code)] ?? (code >= 500 || (code >= 300 && code < 400) ? ExchangeNotAvailable : undefined);
         if (ErrorClassForStatus !== undefined) {
-            throw this.httpStatusError(code, ErrorClassForStatus, `${this.id} ${method} ${url} ${code} ${reason} ${body}`);
+            throw this.httpStatusError(code, ErrorClassForStatus, `${this.id} ${method} ${urlForError(url)} ${code} ${reason} ${bodyForError(body)}`);
         }
     }
 

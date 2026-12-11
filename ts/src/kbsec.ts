@@ -75,7 +75,7 @@ import type {
     Balances, Dict, Dictionary, Int, InvestorTradingRecord, KrTimestamped, MarketInterface, Num, OHLCV, Order, OrderBook, OrderSide, OrderType, Str, Ticker, Trade,
     TradingFeeInterface,
 } from './base';
-import { assertSecureUrl, implicitMethodName, kstTradeTimestamps } from './base/Exchange';
+import { assertSecureUrl, bodyForError, implicitMethodName, kstTradeTimestamps, urlForError } from './base/Exchange';
 import { KBSEC_API_TREE, type KbsecImplicitApi } from './abstract/kbsec';
 import { confirmExecutionDetailed, fillDeviationBps, tradeListProbe } from './execution-confirm';
 import { expandBusinessDays, refreshMarketCalendar as refreshSharedMarketCalendar, type CalendarDay } from './market-calendar';
@@ -1969,10 +1969,10 @@ export class kbsec extends Exchange {
         if (statusCode >= 400 && isKbsecEmptyResult(header, trCode) && !isKbsecEmptyResult(header)) return true;
         if (isKbsecTokenFailure(statusCode, header)) {
             const brokerCode = String(header?.processCode ?? '').trim() || undefined;
-            throw new AuthenticationError(`${this.id} ${method} ${url} ${statusCode} 토큰이 무효다`, { detail: KBSEC_ERROR_DETAIL.TOKEN_INVALID, brokerCode });
+            throw new AuthenticationError(`${this.id} ${method} ${urlForError(url)} ${statusCode} 토큰이 무효다`, { detail: KBSEC_ERROR_DETAIL.TOKEN_INVALID, brokerCode });
         }
         if (statusCode >= 200 && statusCode < 300 && response === undefined) {
-            throw new BadResponse(`KB증권 응답이 JSON 이 아님 (${trCode}): ${responseBody.slice(0, 200)}`);
+            throw new BadResponse(`KB증권 응답이 JSON 이 아님 (${trCode}): ${bodyForError(responseBody)}`);
         }
         return undefined;
     }

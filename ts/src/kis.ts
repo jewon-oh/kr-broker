@@ -88,7 +88,7 @@ import {
     type ApiName,
     type Market,
 } from './base';
-import { implicitMethodName, kstTimestampOf, kstTradeTimestamps, strictKstTimestampOf } from './base/Exchange';
+import { bodyForError, implicitMethodName, kstTimestampOf, kstTradeTimestamps, strictKstTimestampOf } from './base/Exchange';
 import { KIS_API_TREE, type KisImplicitApi, type KisPrivateGetPath } from './abstract/kis';
 import { logger } from './logger';
 import { buildExtendedSessionLimit } from './extended-session-limit';
@@ -4207,7 +4207,7 @@ export class kis extends Exchange {
         const httpFailure = statusCode >= 400 && msgCd !== undefined;
         if (!businessFailure && !httpFailure) return undefined;
         let feedback: string;
-        if (isAuthRequest) feedback = `KIS 토큰 발급 실패: ${statusCode} ${responseBody}`;
+        if (isAuthRequest) feedback = `KIS 토큰 발급 실패: ${statusCode} ${bodyForError(responseBody)}`;
         else if (statusCode >= 400) feedback = `KIS API 오류: ${statusCode} [${msgCd}] ${msg}`;
         else feedback = `KIS API 비즈니스 오류 [${msgCd}]: ${msg}`;
         const exceptions = this.exceptions as { exact?: Dictionary<any>; broad?: Dictionary<any> };

@@ -73,7 +73,7 @@ from kr_broker.base.errors import (
     ArgumentsRequired, AuthenticationError, BadRequest, BadResponse, BadSymbol, BaseError, ExchangeError, ExchangeNotAvailable, InvalidOrder,
     MarketClosed, NetworkError, NotSupported, NullResponse, OrderNotFound, RateLimitExceeded,
 )
-from kr_broker.base.exchange import assert_secure_url, kst_trade_timestamps
+from kr_broker.base.exchange import assert_secure_url, body_for_error, kst_trade_timestamps, url_for_error
 from kr_broker.base.precise import Precise
 from kr_broker.base.token_store import BrokerTokenStore, token_store_key
 from kr_broker.base.types import ApiName, Balances, Int, Market, MarketInterface, Num, Order, OrderBook, Str, Ticker, Trade, TradingFeeInterface
@@ -322,7 +322,7 @@ class KbsecAuth:
                 if _get(_get(json.loads(text), 'dataHeader'), 'processFlag') == 'A':
                     logger.info('[KBSecAuth] 토큰 폐기 성공: shape=%s', label)
                     return True
-                logger.debug('[KBSecAuth] 토큰 폐기 실패 — 다음 형태 시도: shape=%s status=%s body=%s', label, status, text[:200])
+                logger.debug('[KBSecAuth] 토큰 폐기 실패 — 다음 형태 시도: shape=%s status=%s body=%s', label, status, body_for_error(text))
             except Exception:
                 logger.debug('[KBSecAuth] 토큰 폐기 요청 오류 — 다음 형태 시도: shape=%s', label, exc_info=True)
         logger.warning('[KBSecAuth] 토큰 폐기 — 시도한 본문 형태 전부 실패: shapes=%s', [label for label, _ in candidates])
@@ -385,7 +385,7 @@ class KbsecAuth:
         try:
             parsed = json.loads(text)
         except ValueError:
-            raise ValueError(f'KB증권 토큰 응답이 JSON 이 아님: {text[:200]}') from None
+            raise ValueError(f'KB증권 토큰 응답이 JSON 이 아님: {body_for_error(text)}') from None
         # 봉투 응답(dataBody.access_token)과 평면 응답(access_token)을 모두 받는다.
         data_body = _get(parsed, 'dataBody')
         payload = parsed if data_body is None else data_body
@@ -396,7 +396,7 @@ class KbsecAuth:
             # KB 는 발급 거절을 HTTP 200 과 빈 토큰, 실패 봉투(`processFlag B`)로도 준다.
             header = _get(parsed, 'dataHeader')
             broker_code = _process_code_of(text) if is_kbsec_business_error(header if isinstance(header, dict) else None) else None
-            raise AuthenticationError(f'KB증권 토큰 응답에 access_token 없음: {text[:200]}', broker_code=broker_code)
+            raise AuthenticationError(f'KB증권 토큰 응답에 access_token 없음: {body_for_error(text)}', broker_code=broker_code)
         expires_in = _get(payload, 'expires_in')
         valid_expiry = isinstance(expires_in, (int, float)) and not isinstance(expires_in, bool) and expires_in > 0
         ttl_ms = expires_in * 1000 if valid_expiry else KBSEC_TOKEN_DEFAULT_TTL_MS
@@ -664,10 +664,10 @@ class kbsec(Exchange, ImplicitAPI):
             raise ExchangeError(feedback, broker_code=broker_code)
         if is_kbsec_token_failure(code, header):
             broker_code = (self.safe_string(header, 'processCode') or '').strip() or None
-            raise AuthenticationError(f'{self.id} {method} {url} {code} 토큰이 무효다', detail=KBSEC_ERROR_DETAIL['TOKEN_INVALID'],
+            raise AuthenticationError(f'{self.id} {method} {url_for_error(url)} {code} 토큰이 무효다', detail=KBSEC_ERROR_DETAIL['TOKEN_INVALID'],
                                       broker_code=broker_code)
         if 200 <= code < 300 and response is None:
-            raise BadResponse(f'KB증권 응답이 JSON 이 아님 ({tr_code}): {body[:200]}')
+            raise BadResponse(f'KB증권 응답이 JSON 이 아님 ({tr_code}): {body_for_error(body)}')
         return None
 
     async def _call_tr(self, tr_code: str, data_body: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
