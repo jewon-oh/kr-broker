@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-12
+
+### 고침
+
+- 0.8.0은 PyPI에만 게시되고 npm 게시는 실패했습니다. 게시 단계가 tarball 경로를 `./` 없이 넘겨 npm이 GitHub 저장소 주소로 읽었기 때문입니다. 코드는 0.8.0과 같고, npm에는 0.8.1부터 있습니다.
+- Python 판 설치 안내를 `pip install kr-broker`로 바꿨습니다.
+
 ## [0.8.0] - 2026-12-12
 
 ### 추가
@@ -325,7 +332,8 @@
 - ccxt식 통합 자료 구조(`Market`, `Ticker`, `Order`, `Trade`, `Balances`)와 오류 계층(`ExchangeError` 계열)을 따랐고, 주문 접수 여부를 모를 때 던지는 `OrderOutcomeUnknown`을 추가했습니다.
 - 증권사 캘린더 API로 받는 휴장일, 토큰 발급 잠금, 증권사별 호출 한도를 넣었습니다.
 
-[Unreleased]: https://github.com/jewon-oh/kr-broker/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/jewon-oh/kr-broker/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/jewon-oh/kr-broker/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/jewon-oh/kr-broker/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/jewon-oh/kr-broker/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/jewon-oh/kr-broker/compare/v0.6.0...v0.7.0
