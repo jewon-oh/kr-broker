@@ -54,7 +54,7 @@ interface ExtensionContracts {
 
 /** 기반 클래스에는 없지만 ccxt 통합 메서드인 이름. 모양은 ccxt 매뉴얼이 정하므로 확장 메서드 계약에서 뺀다. */
 const CCXT_UNIFIED_OUTSIDE_BASE: ReadonlySet<string> = new Set([
-    'fetchTrades', 'createMarketBuyOrderWithCost', 'watchTicker', 'watchTrades', 'watchOrderBook', 'watchOrders',
+    'fetchTrades', 'fetchLedger', 'createMarketBuyOrderWithCost', 'watchTicker', 'watchTrades', 'watchOrderBook', 'watchOrders',
 ]);
 
 /** 계약마다 `has` 가 `true` 인 증권사. 런타임 검사가 `has` 와 이 표를 대조하고, 타입 검사가 표의 조합마다 모양을 본다. */
@@ -124,6 +124,14 @@ describe.each(BROKERS)('%s — has 와 실제 구현의 일치', (_name, make) =
         const declared = exchange.has.fetchMarkets;
 
         expect(isImplemented(exchange, 'fetchMarkets'), `${exchange.id}.fetchMarkets: has=${String(declared)}`).toBe(declared === true);
+    });
+
+    it('fetchCurrencies 는 따로 받지 않고 종목에서 만든 통화 목록을 돌려주므로 emulated 다', async () => {
+        const exchange = make();
+
+        expect(isImplemented(exchange, 'fetchCurrencies')).toBe(false);
+        expect(exchange.has.fetchCurrencies).toBe('emulated');
+        expect(await exchange.fetchCurrencies()).toBe(exchange.currencies);
     });
 });
 

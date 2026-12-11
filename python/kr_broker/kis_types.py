@@ -23,7 +23,8 @@ KIS_WS_DOMAINS = {
 }
 # 실시간 웹소켓 구독 경로(KIS 공통 실시간 엔드포인트).
 KIS_WS_PATH = '/tryitout'
-# 실시간 TR ID. 국내는 체결가 H0STCNT0, 호가 H0STASP0 이고 해외는 지연체결가 HDFSCNT0, 지연호가 HDFSASP0 다(유료 실시간인 R* 계열은 쓰지 않는다).
+# 실시간 TR ID. 국내는 체결가 H0STCNT0, 호가 H0STASP0 이고 해외는 지연체결가 HDFSCNT0, 호가 HDFSASP0 다(미국 호가는 무료 실시간 10호가다).
+# 유료 실시간인 R* 계열은 쓰지 않는다.
 KIS_WS_TR = {
     'DOMESTIC_TRADE': 'H0STCNT0',
     'DOMESTIC_ASKING': 'H0STASP0',
@@ -72,6 +73,18 @@ KIS_ORDER_TYPE = {
     'CONDITIONAL': '02',
     'BEST': '03',
     'PRIORITY': '04',
+}
+
+# KRX 애프터마켓(16:00~20:00) 주문구분(`ORD_DVSN`). 한국투자증권 2026-09-09 공지와 포털의 주식주문(현금)·정정취소 문서가 적은 값이다.
+# 거래소구분(`EXCG_ID_DVSN_CD`)은 `KRX` 다. 애프터마켓에서는 ETP 를 거래할 수 없다.
+KIS_KRX_AFTER_MARKET_ORDER_TYPE = {
+    'LIMIT': '41',
+    'LIMIT_IOC': '42',
+    'LIMIT_FOK': '43',
+    'BEST': '44',
+    'BEST_IOC': '45',
+    'BEST_FOK': '46',
+    'PRIORITY': '47',
 }
 
 # 해외 주문 구분 코드. 모의투자는 지정가만 받는다.

@@ -11,7 +11,8 @@
 - `rate-limit-exceeded` 오류 프레임을 받으면 1초 뒤 구독을 다시 선언한다(공식 문서 권고 값).
 
 구독은 사전이다. 시세는 `{'channel': 'trade' | 'orderbook', 'market': 'us' | 'kr', 'symbol': 토스 종목 코드}` 이고(통합 심볼이 아니라
-미국은 대문자 티커, 국내는 6자리 숫자다), 본인 주문은 `{'channel': 'order', 'accountSeq': 계좌 순번 문자열}` 이다.
+미국은 대문자 티커, 국내는 6자리 숫자다), 본인 주문은 `{'channel': 'order', 'accountSeq': 계좌 순번 문자열}`, 본인 조건주문은
+`{'channel': 'conditionalOrder', 'accountSeq': 계좌 순번 문자열}` 이다.
 """
 
 import asyncio
@@ -41,6 +42,8 @@ OnTrade = Callable[[str, str, float, float, Optional[int]], Any]
 OnOrderbook = Callable[[str, str, List[List[float]], List[List[float]], Optional[int]], Any]
 # (계좌 순번, 이벤트, 주문 원본). 주문 구조가 필요하면 `exchange.parse_order(order)` 를 부른다.
 OnOrder = Callable[[str, str, Dict[str, Any]], Any]
+# (계좌 순번, 이벤트, 조건주문 원본). 원본은 REST 조건주문 상세와 같은 모양이고, 취소되면 `status` 가 `CANCELED` 다.
+OnConditionalOrder = Callable[[str, str, Dict[str, Any]], Any]
 
 
 class TossPriceWs(ReconnectingWebSocket):
@@ -53,12 +56,13 @@ class TossPriceWs(ReconnectingWebSocket):
 
     def __init__(self, get_access_token: Callable[[], Awaitable[str]], connect: WsConnect, on_trade: Optional[OnTrade] = None,
                  on_orderbook: Optional[OnOrderbook] = None, on_order: Optional[OnOrder] = None,
-                 sleep: Callable[[float], Awaitable[Any]] = sleep_seconds) -> None:
+                 sleep: Callable[[float], Awaitable[Any]] = sleep_seconds, on_conditional_order: Optional[OnConditionalOrder] = None) -> None:
         super().__init__(connect, sleep)
         self._get_access_token = get_access_token
         self._on_trade = on_trade
         self._on_orderbook = on_orderbook
         self._on_order = on_order
+        self._on_conditional_order = on_conditional_order
         self.subs: List[TossWsSub] = []
 
     def start(self, subs: List[TossWsSub]) -> None:  # type: ignore[override]
@@ -89,6 +93,8 @@ class TossPriceWs(ReconnectingWebSocket):
         for sub in self.subs:
             if sub['channel'] == 'order':
                 key, code = 'personal:order', sub['accountSeq']
+            elif sub['channel'] == 'conditionalOrder':
+                key, code = 'personal:conditional-order', sub['accountSeq']
             else:
                 key, code = f"{sub['channel']}:{sub['market']}", sub['symbol']
             grouped.setdefault(key, []).append(code)
@@ -110,6 +116,10 @@ class TossPriceWs(ReconnectingWebSocket):
             data = event['data']
             if self._on_order is not None:
                 self._on_order(data['accountSeq'], data['event'], data['order'])
+        elif kind == 'conditionalOrder':
+            data = event['data']
+            if self._on_conditional_order is not None:
+                self._on_conditional_order(data['accountSeq'], data['event'], data['conditionalOrder'])
         elif kind == 'subscriptions':
             if event['rejected']:
                 logger.warning('[TossPriceWs] 일부 구독이 거부됐다: %s', event['rejected'])

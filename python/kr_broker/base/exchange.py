@@ -39,7 +39,7 @@ from kr_broker.base.decimal_to_precision import (
 from kr_broker.base.errors import (
     ArgumentsRequired, AuthenticationError, BadRequest, BadResponse, BadSymbol, BaseError, DDoSProtection, ExchangeError,
     ExchangeNotAvailable, InvalidOrder, NetworkError, NotSupported, NullResponse, OperationFailed, OrderOutcomeUnknown,
-    RateLimitExceeded, RequestTimeout,
+    OrderTokenNotReady, RateLimitExceeded, RequestTimeout,
 )
 from kr_broker.base.precise import Precise
 from kr_broker.base.throttler import Throttler
@@ -62,6 +62,11 @@ _FORM_BODY = re.compile(r'[^=&\s]+=[^&]*(&[^=&\s]+=[^&]*)*')
 
 # 오류 메시지에 싣는 응답 본문의 최대 길이. TS 판 `ERROR_BODY_LIMIT` 와 같다.
 _ERROR_BODY_LIMIT = 500
+
+
+def monotonic_ms() -> float:
+    """단조 시계(밀리초). 주문 앞 토큰 준비 마감처럼 벽시계가 바뀌어도 흔들리면 안 되는 시간 간격에 쓴다."""
+    return time.monotonic() * 1000
 
 
 def url_for_error(url: str) -> str:
@@ -115,6 +120,9 @@ def redact_body_for_log(body: Str) -> Str:
     return unreadable
 
 DEFAULT_TIMEOUT_MS = 10_000
+# 주문 요청을 보내기 전에 인증 토큰을 준비하는 데 줄 수 있는 기본 시간(밀리초). 넘으면 주문을 보내지 않고 `OrderTokenNotReady` 로 끝낸다.
+# 근거는 TypeScript 판 `ORDER_TOKEN_READY_DEADLINE_MS` 의 주석에 있다(토큰 저장소 장애와 만료가 겹치면 주문이 몇 분 뒤에 나갔다).
+ORDER_TOKEN_READY_DEADLINE_MS = 15_000
 DEFAULT_RATE_LIMIT_MS = 50
 DEFAULT_CURRENCY_TICK = '1e-8'
 DEFAULT_CURRENCY_DECIMALS = 8
@@ -219,6 +227,8 @@ class Exchange:
     rateLimit: float = DEFAULT_RATE_LIMIT_MS
     timeout: float = DEFAULT_TIMEOUT_MS
     orderTimeout: Num = None
+    # 주문 요청을 보내기 전에 인증 토큰을 준비하는 데 줄 수 있는 시간 상한(밀리초). 없으면 `ORDER_TOKEN_READY_DEADLINE_MS` 를 쓴다.
+    orderTokenDeadline: Num = None
     verbose = False
     userAgent: Str = None
     headers: Dict[str, str] = {}
@@ -500,7 +510,12 @@ class Exchange:
             if self.enableRateLimit:
                 self.throttle(self.calculate_rate_limiter_cost(api, method, path, params, config), fn.safe_string(config, 'bucket'))
             if is_private:
-                self.authenticate(path, api, method, params, headers, body)
+                if is_order:
+                    # 주문은 토큰 준비에도 마감을 둔다. 마감을 넘기면 요청을 만들기 전이므로 주문은 나가지 않았다(결과 불명이 아니다).
+                    until = self._order_token_until(config)
+                    self._within_order_token_deadline(self.authenticate(path, api, method, params, headers, body), f'{method} {path}', until)
+                else:
+                    self.authenticate(path, api, method, params, headers, body)
             try:
                 self.lastRestRequestTimestamp = fn.milliseconds()
                 request = self.sign(path, api, method, params, headers, body)
@@ -528,6 +543,35 @@ class Exchange:
                 wait_ms = max(retry_delay, retry_after if isinstance(retry_after, (int, float)) else 0)
                 if wait_ms > 0:
                     self.sleep(wait_ms)
+
+    def _order_token_until(self, config: Optional[Dict[str, Any]] = None) -> float:
+        """주문 앞의 토큰 준비를 끝내야 하는 시각(단조 시계 밀리초). 설정에 `orderTokenUntil` 이 있으면 그 값이고, 없으면 지금부터
+        `orderTokenDeadline`(기본 `ORDER_TOKEN_READY_DEADLINE_MS`) 뒤다."""
+        until = fn.safe_number(config, 'orderTokenUntil')
+        return until if until is not None else monotonic_ms() + self._order_token_deadline_ms()
+
+    def _order_token_deadline_ms(self) -> float:
+        return float(self.orderTokenDeadline) if self.orderTokenDeadline is not None else float(ORDER_TOKEN_READY_DEADLINE_MS)
+
+    def _with_order_token_until(self, config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """주문 요청(`config['order']`)이면 토큰 준비 마감 시각(`orderTokenUntil`)을 채운 설정을 돌려준다. 이미 있으면 그대로다.
+        토큰이 거절되면 다시 발급해 한 번 더 보내는 증권사 클래스(`fetch2` 재정의)가 첫 시도 앞에서 부르고, 두 시도에 같은 설정을 넘긴다."""
+        config = {} if config is None else config
+        if config.get('order') is not True or config.get('orderTokenUntil') is not None:
+            return config
+        return {**config, 'orderTokenUntil': self._order_token_until(config)}
+
+    def _order_token_not_ready(self, label: str) -> OrderTokenNotReady:
+        return OrderTokenNotReady(f'{self.id} {label} 주문 전에 토큰을 {self._order_token_deadline_ms():.0f}ms 안에 준비하지 못해 주문을 보내지 않았다. '
+                                  '접수되지 않았으므로 다시 내도 중복이 아니다')
+
+    def _within_order_token_deadline(self, work: Any, label: str, until: Optional[float] = None) -> Any:
+        """주문 전에 하는 토큰 준비(`work`)가 마감 안에 끝났는지 본다. 동기 판은 이 메서드를 부를 때 준비가 이미 끝나 있어 중간에 끊을 수 없다.
+        그래서 끝난 시각이 마감(`until`)을 넘었으면 주문을 보내지 않고 `OrderTokenNotReady` 를 던진다. 늦게 나가는 주문은 막지만,
+        호출한 쪽은 준비가 끝날 때까지 기다린다. 비동기 판은 마감에서 바로 던진다."""
+        if until is not None and monotonic_ms() > until:
+            raise self._order_token_not_ready(label)
+        return work
 
     def is_outcome_unknown(self, error: BaseException) -> bool:
         """주문 요청이 이 오류로 끝났을 때 접수 여부를 알 수 없는가. 시간 초과, 응답 전에 연결이 끊긴 전송 오류(`NetworkError` 그 자체),

@@ -763,6 +763,29 @@ def test_watch_order_book_sorts_ten_levels_and_applies_limit() -> None:
     asyncio.run(main())
 
 
+def test_watch_order_book_overseas_reads_ten_levels_and_drops_empty_ones() -> None:
+    async def main() -> None:
+        rig = WatchRig()
+        fields = {'rsym': 'DNASAAPL', 'symb': 'AAPL', 'kymd': '20260924', 'khms': '223000'}
+        for i in range(1, 4):
+            fields[f'pbid{i}'] = str(228.5 - i / 100)
+            fields[f'pask{i}'] = str(228.5 + i / 100)
+            fields[f'vbid{i}'] = str(i * 10)
+            fields[f'vask{i}'] = str(i)
+        fields['pbid4'] = '0'
+        fields['vbid4'] = '0'
+        pending = asyncio.ensure_future(rig.ex.watch_order_book('AAPL/USD'))
+        await settle()
+        rig.emit('HDFSASP0', fields)
+        book = await pending
+        assert rig.stream.subscribed == [('HDFSASP0', 'DNASAAPL')]
+        assert book['bids'] == [[228.49, 10], [228.48, 20], [228.47, 30]]
+        assert book['asks'] == [[228.51, 1], [228.52, 2], [228.53, 3]]
+        assert book['timestamp'] == utc('2026-09-24T13:30:00')
+
+    asyncio.run(main())
+
+
 def test_watch_orders_requires_hts_id_before_subscribing() -> None:
     async def main() -> None:
         rig = WatchRig()

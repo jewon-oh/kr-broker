@@ -67,7 +67,9 @@ const broker = new kis({
 
 시장가 주문은 현재가 기준의 지정가로 바꿉니다. 같은 방향의 미체결 주문이 있거나 기준가를 구하지 못하면 주문을 보내지 않고 오류를 던집니다.
 
-한국투자증권은 `createOrder`의 `params.session`에 `'nxt'`를 전달하면 주문 한 건만 정규장 밖 주문으로 냅니다. 이 주문도 NXT 프리마켓, 메인마켓, 애프터마켓이 아니면 `MarketClosed`입니다. `params.session`에 `'regular'`나 `'nxt'`가 아닌 값을 주면 `BadRequest`입니다.
+한국투자증권은 `createOrder`의 `params.session`에 `'nxt'`를 전달하면 주문 한 건만 정규장 밖 주문으로 냅니다. 이 주문도 NXT 프리마켓, 메인마켓, 애프터마켓이 아니면 `MarketClosed`입니다. `params.session`에 `'regular'`, `'nxt'`, `'afterMarket'`이 아닌 값을 주면 `BadRequest`입니다.
+
+`params.session`에 `'afterMarket'`을 주면 KRX 애프터마켓(16:00~20:00)에 거래소구분 `KRX`로 냅니다. KRX가 2026-09-14에 시간외 단일가를 없애고 새로 연 시장입니다. 지정가는 주문구분 `41`로 나갑니다. 애프터마켓에는 시장가가 없으므로 `market`으로 내려면 `params.ORD_DVSN`에 `44`(최유리지정가)부터 `47`(최우선지정가)까지 가운데 하나를 줍니다. 주지 않으면 `InvalidOrder`입니다. `41`~`47` 밖의 값은 `BadRequest`입니다. 돌려주는 주문의 `type`은 일곱 유형 모두 `limit`입니다. ETP는 애프터마켓에서 거래할 수 없고, 거절은 증권사가 합니다. 실계좌로는 확인하지 못했습니다.
 
 주문 전에 한국투자증권은 종목의 NXT 거래 가능 여부를 조회하고 6시간 동안 캐시합니다. 거래할 수 없는 종목은 주문을 내지 않습니다. 조회에 실패하면 주문을 그대로 보냅니다.
 
@@ -93,7 +95,7 @@ KB증권은 NXT에 상장되지 않은 종목의 SOR 주문을 증권사가 거�
 
 호가단위 표는 일반 주식용입니다. 종목이 주식이 아니라고 알면(ETF, ETN 등) `priceToPrecision()`은 가격을 그대로 돌려줍니다. 한국투자증권과 KB증권은 `options.masterData`로, 토스증권은 `loadMarkets()`로 불러온 종목 유형으로 종목 종류를 압니다. 종류를 모르면 일반 주식 표로 반올림합니다.
 
-주문(`createOrder`, `editOrder`)은 가격을 바꾸지 않습니다. 호가에 맞춘 가격이 필요하면 `priceToPrecision()`을 직접 부릅니다. 종목이 일반 주식인 것을 알고 가격이 표에 맞지 않으면, 라이브러리는 주문 요청을 보내지 않고 `InvalidOrder`(`detail: 'price-tick-invalid'`)를 던집니다. 종목 종류를 모르거나 주식이 아니면 가격을 그대로 보내고 판단을 증권사에 맡깁니다. 증권사가 거절하면 토스증권은 `detail`에 `price-tick-invalid`를, KB증권은 `PRICE_INVALID`를 담습니다.
+주문(`createOrder`, `editOrder`)은 가격을 호가에 맞추지 않습니다. 호가에 맞춘 가격이 필요하면 `priceToPrecision()`을 직접 부릅니다. KB증권은 요청 형식에 맞춰 미국 가격을 소수 넷째 자리로 반올림해 보냅니다. 종목이 일반 주식인 것을 알고 가격이 표에 맞지 않으면, 라이브러리는 주문 요청을 보내지 않고 `InvalidOrder`(`detail: 'price-tick-invalid'`)를 던집니다. 종목 종류를 모르거나 주식이 아니면 가격을 그대로 보내고 판단을 증권사에 맡깁니다. 다만 KB증권은 국내 가격에 소수가 있으면, 반올림해 보내지 않고 같은 `InvalidOrder`를 던집니다. 증권사가 거절하면 토스증권은 `detail`에 `price-tick-invalid`를, KB증권은 `PRICE_INVALID`를 담습니다.
 
 호가단위 표는 2023년 개편을 알린 증권사 공지와 보도로 확인했고, KRX 규정 원문과 대조하지는 않았습니다. 규정이 바뀌면 주문 전 검사가 올바른 주문을 막을 수 있습니다.
 

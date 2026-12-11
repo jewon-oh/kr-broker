@@ -106,6 +106,7 @@ import {
     KIS_CUSTOMER_TYPE,
     KIS_DEFAULT_ACCOUNT_SUFFIX,
     KIS_ORDER_TYPE,
+    KIS_KRX_AFTER_MARKET_ORDER_TYPE,
     KIS_OVERSEAS_DEFAULT_FEE_RATE,
     KIS_OVERSEAS_ORD_DVSN,
     KIS_PRESENT_BALANCE_PARAMS,
@@ -3686,7 +3687,7 @@ export class kis extends Exchange {
                 createTriggerOrder: true,
                 fetchBalance: true,
                 fetchMarkets: true,
-                fetchCurrencies: false,
+                fetchCurrencies: 'emulated',
                 fetchTicker: true,
                 fetchTickers: true,
                 fetchOrderBook: true,
@@ -4086,12 +4087,16 @@ export class kis extends Exchange {
             case 'HDFSASP0': {
                 const symbol = watched(f.rsym) ?? `${this.commonStockCode(String(f.symb))}/USD`;
                 const stamp = this.kstStamp(f.kymd, f.khms);
-                const bid = num('pbid1');
-                const ask = num('pask1');
-                this.watchHub.resolve(`orderbook:${symbol}`, this.safeOrderBook({
-                    symbol, timestamp: stamp.timestamp, datetime: stamp.datetime,
-                    bids: bid !== undefined && bid > 0 ? [[bid, num('vbid1') ?? 0]] : [], asks: ask !== undefined && ask > 0 ? [[ask, num('vask1') ?? 0]] : [],
-                }));
+                // 미국은 10호가까지 온다. 가격이 없거나 0 인 단계는 뺀다(호가가 비었거나 1호가만 주는 시장).
+                const bids: [number, number][] = [];
+                const asks: [number, number][] = [];
+                for (let level = 1; level <= 10; level++) {
+                    const bid = num(`pbid${level}`);
+                    const ask = num(`pask${level}`);
+                    if (bid !== undefined && bid > 0) bids.push([bid, num(`vbid${level}`) ?? 0]);
+                    if (ask !== undefined && ask > 0) asks.push([ask, num(`vask${level}`) ?? 0]);
+                }
+                this.watchHub.resolve(`orderbook:${symbol}`, this.safeOrderBook({ symbol, timestamp: stamp.timestamp, datetime: stamp.datetime, bids, asks }));
                 return;
             }
             case 'H0STCNI0':
@@ -4236,9 +4241,13 @@ export class kis extends Exchange {
 
     /**
      * 종목 마스터 데이터(`options.masterData`)로 종목 목록을 만든다. 국내(KOSPI·KOSDAQ)와 미국(나스닥·뉴욕·아멕스)이 들어 있다.
-     * `params.market` 으로 `'domestic'` 이나 `'overseas'` 만 받을 수 있다.
+     * `params.market` 으로 `'domestic'` 이나 `'overseas'` 만 받을 수 있다. 마스터 데이터는 스스로 받지 않는다. 넘기지 않았으면 경고를 남기고
+     * 보충 ETF 몇 종목만 돌려준다.
      */
     override async fetchMarkets(params: Dict = {}): Promise<MarketInterface[]> {
+        if (this.options.masterData == null) {
+            logger.warn('[kis] options.masterData 가 없어 fetchMarkets 는 보충 ETF 만 돌려준다. 종목 목록이 필요하면 종목 마스터 데이터를 넘긴다');
+        }
         const which = this.safeString(params, 'market', 'all');
         const rows: Dict[] = [];
         if (which !== 'overseas') rows.push(...searchKRXStocks(this.master(), undefined, Math.max(getStockMasterCount(this.master()), 1)));
@@ -4781,9 +4790,12 @@ export class kis extends Exchange {
      * 주문. 수량은 정수 주로 내린다(소수점 매수는 지원하지 않는다). 거래시간 밖은 주문을 보내지 않고 `MarketClosed` 를 던진다.
      *
      * `params`:
-     * - `session`: `'regular'` 이나 `'nxt'`. 다른 값은 `BadRequest` 다. 생략하면 `options.nxtRouting` 과 NXT 확장세션 시각으로 자동 판정한다(국내).
+     * - `session`: `'regular'`, `'nxt'`, `'afterMarket'`. 다른 값은 `BadRequest` 다. 생략하면 `options.nxtRouting` 과 NXT 확장세션 시각으로 자동 판정한다(국내).
      *   `'nxt'` 는 NXT 프리마켓(08:00~08:50), 메인마켓(09:00~15:20), 애프터마켓(15:30~20:00)에만 낸다. 그 밖의 시각과 휴장일은 `MarketClosed` 다.
      *   확장세션이면 종목이 NXT 에서 거래되는지 먼저 확인하고, 아니면 `MarketClosed` 를 던진다(실전만).
+     *   `'afterMarket'` 은 KRX 애프터마켓(16:00~20:00, 2026-09-14 신설)에 거래소구분 `KRX`로 낸다. 자동 판정은 이 세션을 고르지 않는다.
+     *   지정가는 `ORD_DVSN=41`이다. 애프터마켓에는 시장가가 없어 `market`은 `params.ORD_DVSN`으로 `44`~`47`(최유리·최우선 지정가)을 골라야 하고,
+     *   `41`~`47` 밖의 값은 `BadRequest` 다. **실계좌 미검증**이다.
      * - 조건 인자(`triggerPrice`, `stopPrice`, `stopLossPrice`, `takeProfitPrice`, `stopLoss`, `takeProfit`)는 요청 없이 `NotSupported` 다. 본문에 합치면 조건 없는
      *   일반 주문이 바로 나갈 수 있다. 스탑지정가는 `createTriggerOrder` 로 낸다.
      * - 그 밖의 키는 요청 본문에 그대로 합친다.
@@ -4832,10 +4844,11 @@ export class kis extends Exchange {
 
     private async createDomesticOrder(instrument: KisInstrument, type: OrderType, side: OrderSide, quantity: number, price: Num, params: Dict): Promise<Order> {
         const session = this.safeString(params, 'session');
-        if (session !== undefined && session !== 'regular' && session !== 'nxt') {
-            throw new BadRequest(`${this.id} createOrder() 의 params.session 은 'regular' 이나 'nxt' 여야 한다: ${session}`);
+        if (session !== undefined && session !== 'regular' && session !== 'nxt' && session !== 'afterMarket') {
+            throw new BadRequest(`${this.id} createOrder() 의 params.session 은 'regular', 'nxt', 'afterMarket' 가운데 하나여야 한다: ${session}`);
         }
         params = this.omit(params, 'session');
+        if (session === 'afterMarket') return this.createKrxAfterMarketOrder(instrument, type, side, quantity, price, params);
         // 확장세션(NXT 프리 08:00~08:50, 애프터 15:30~20:00)은 정규장 게이트 대신 NXT 게이트를 거쳐 SOR 로 낸다. `nxtRouting` 옵션이 꺼져 있으면 정규장 규칙이다.
         const extended = session === 'nxt'
             || (session === undefined && (await this.isOptionEnabled('nxtRouting')) && isNxtExtendedTradable(new Date(this.milliseconds())));
@@ -4867,6 +4880,55 @@ export class kis extends Exchange {
         }
         const response = await this.privatePostUapiDomesticStockV1TradingOrderCash(this.mergeKisOrderParams('createDomesticOrder', request, params));
         return this.acceptedOrder(response, this.marketOf(instrument), limitPrice !== undefined ? 'limit' : 'market', side, quantity, limitPrice);
+    }
+
+    /**
+     * KRX 애프터마켓(16:00~20:00) 주문. 거래소구분 `KRX`와 신형 TR(`TTTC0011U`/`TTTC0012U`)로 낸다. 지정가는 `41`이고, 그 밖의 유형은
+     * `params.ORD_DVSN`(`41`~`47`)으로 고른다. 시장가가 없어 `market`에 주문구분을 주지 않으면 요청 없이 `InvalidOrder`다.
+     * 최유리·최우선 지정가(`44`~`47`)는 단가를 `0`으로 보낸다. 주문 가능 여부(ETP 제외 등)는 서버가 판정한다.
+     *
+     * 일곱 유형 모두 지정가 계열이라 돌려주는 주문의 `type`은 `limit`이다. 최유리·최우선 지정가는 가격을 거래소가 정해 `price`가 비어 있다.
+     * `timeInForce`는 IOC 유형(`42`, `45`)이 `IOC`, FOK 유형(`43`, `46`)이 `FOK`이고 나머지는 비어 있다.
+     */
+    private async createKrxAfterMarketOrder(
+        instrument: KisInstrument, type: OrderType, side: OrderSide, quantity: number, price: Num, params: Dict,
+    ): Promise<Order> {
+        const allowed: readonly string[] = Object.values(KIS_KRX_AFTER_MARKET_ORDER_TYPE);
+        const requested = this.safeString(params, 'ORD_DVSN');
+        if (requested !== undefined && !allowed.includes(requested)) {
+            throw new BadRequest(`${this.id} KRX 애프터마켓 주문의 ORD_DVSN 은 41~47 이어야 한다: ${requested}`);
+        }
+        const limit = type === 'limit';
+        if (!limit && requested === undefined) {
+            throw new InvalidOrder(`${this.id} KRX 애프터마켓에는 시장가가 없다. 지정가로 내거나 params.ORD_DVSN 으로 최유리·최우선 지정가(44~47)를 고른다`);
+        }
+        const ordDvsn = requested ?? KIS_KRX_AFTER_MARKET_ORDER_TYPE.LIMIT;
+        const priced = ordDvsn === KIS_KRX_AFTER_MARKET_ORDER_TYPE.LIMIT || ordDvsn === KIS_KRX_AFTER_MARKET_ORDER_TYPE.LIMIT_IOC
+            || ordDvsn === KIS_KRX_AFTER_MARKET_ORDER_TYPE.LIMIT_FOK;
+        if (priced && (price === undefined || !(price > 0))) {
+            throw new ArgumentsRequired(`${this.id} KRX 애프터마켓 지정가 주문(ORD_DVSN ${ordDvsn})은 price 가 필요하다`);
+        }
+        await this.refreshMarketCalendar();
+        const reason = krxOrderBlockReason({ now: new Date(this.milliseconds()), sessions: ['krx-after'] });
+        if (reason !== null) throw new MarketClosed(reason);
+        const buy = side === 'buy';
+        const [realTr, demoTr] = buy ? DOMESTIC_ORDER_TR.extended.buy : DOMESTIC_ORDER_TR.extended.sell;
+        const limitPrice = priced ? price : undefined;
+        const request: Dict = {
+            ...this.accountParams(),
+            PDNO: instrument.code,
+            ORD_DVSN: ordDvsn,
+            ORD_QTY: String(quantity),
+            ORD_UNPR: limitPrice !== undefined ? String(limitPrice) : '0',
+            EXCG_ID_DVSN_CD: 'KRX',
+            SLL_TYPE: buy ? '' : '01',
+            CNDT_PRIC: '',
+            tr_id: this.tr(realTr, demoTr),
+        };
+        const response = await this.privatePostUapiDomesticStockV1TradingOrderCash(this.mergeKisOrderParams('createDomesticOrder', request, params));
+        const timeInForce = ordDvsn === KIS_KRX_AFTER_MARKET_ORDER_TYPE.LIMIT_IOC || ordDvsn === KIS_KRX_AFTER_MARKET_ORDER_TYPE.BEST_IOC ? 'IOC'
+            : ordDvsn === KIS_KRX_AFTER_MARKET_ORDER_TYPE.LIMIT_FOK || ordDvsn === KIS_KRX_AFTER_MARKET_ORDER_TYPE.BEST_FOK ? 'FOK' : undefined;
+        return this.acceptedOrder(response, this.marketOf(instrument), 'limit', side, quantity, limitPrice, timeInForce);
     }
 
     /**
@@ -10011,7 +10073,9 @@ export class kis extends Exchange {
     }
 
     /** 주문 접수 응답을 주문으로 옮긴다. 접수 응답에는 체결 정보가 없으므로 요청값을 싣되 `filled` 는 비워 둔다. */
-    private acceptedOrder(response: Dict, market: MarketInterface, type: string, side: OrderSide, amount: number, price: Num): Order {
+    private acceptedOrder(
+        response: Dict, market: MarketInterface, type: string, side: OrderSide, amount: number, price: Num, timeInForce: Str = undefined,
+    ): Order {
         const output = this.safeDict(response, 'output', {}) as Dict;
         if (this.safeString(output, 'ODNO') === undefined) {
             logger.warn({ response }, '[kis] 주문은 접수됐으나 응답에 주문번호(ODNO)가 없다');
@@ -10024,6 +10088,7 @@ export class kis extends Exchange {
             price,
             amount,
             status: 'open',
+            timeInForce,
             info: response,
         }), market);
     }
@@ -10086,10 +10151,16 @@ export class kis extends Exchange {
      * 이때 `amount` 는 옮길 수량이다(나머지가 옛 가격에 남는다는 것은 공식 예제의 인자 설명에 기댄 추정이다). 반환 주문의 `amount` 는 정정 뒤 총수량이고,
      * 일부정정이면 옮긴 수량이다. 확인하지 않은 값은 싣지 않는다.
      * 국내는 KRX 정규장과 NXT 확장세션이 모두 닫혀 있으면, 미국은 정규장 밖이면 `MarketClosed` 다.
+     * 조건 인자(`triggerPrice`, `stopPrice` 등)는 `createOrder` 처럼 요청 없이 `NotSupported` 다. 본문에 합치면 조건 없이 가격만 바뀐다.
      */
     override async editOrder(
         id: string, symbol: string, _type: OrderType, _side: OrderSide, amount: Num = undefined, price: Num = undefined, params: Dict = {},
     ): Promise<Order> {
+        for (const key of CONDITIONAL_ORDER_PARAMS) {
+            if (this.safeValue(params, key) !== undefined) {
+                throw new NotSupported(`${this.id} editOrder() 는 조건 인자 ${key} 를 받지 않는다. 정정은 가격만 바꾼다`);
+            }
+        }
         if (price === undefined || price === null) {
             throw new ArgumentsRequired(`${this.id} editOrder() requires a price argument`);
         }
@@ -10128,8 +10199,8 @@ export class kis extends Exchange {
 
     /**
      * 해외 정정. 정정 수량(`ORD_QTY`)에는 미체결 조회로 찾은 잔량을 싣고, `amount` 를 주면 국내처럼 원주문의 총수량과 대조한다. `params.amount` 를
-     * 주면 조회와 대조 없이 그 값을 정정 수량으로 싣는다(취소와 같은 정책). 모의투자는 미국 미체결 조회가 없어 `params.amount` 가 필요하고,
-     * `amount` 는 대조할 수 없어 `NotSupported` 다. 해외 정정 수량의 뜻은 확인하지 못해 일부정정(`params.partial`)은 받지 않는다.
+     * 주면 조회와 대조 없이 그 값을 정정 수량으로 싣는다(취소와 같은 정책). 둘을 함께 주면 `amount` 를 대조하지 못하므로 요청 없이 `BadRequest` 다.
+     * 모의투자는 미국 미체결 조회가 없어 `params.amount` 가 필요하고, `amount` 는 대조할 수 없어 `NotSupported` 다. 해외 정정 수량의 뜻은 확인하지 못해 일부정정(`params.partial`)은 받지 않는다.
      * 공식 예제는 정정 요청에 실제 수량과 실제 단가를 그대로 싣는다(취소처럼 `'0'`을 넣지 않는다).
      */
     private async editOverseasOrder(id: string, instrument: KisInstrument, price: number, amount: Num, partial: boolean, params: Dict): Promise<Order> {
@@ -10137,6 +10208,10 @@ export class kis extends Exchange {
         if (exchange === undefined) throw new BadSymbol(`해외 마스터에 없는 ticker: ${instrument.symbol}`);
         if (partial) throw new NotSupported(`${this.id} editOrder() 의 일부정정(params.partial)은 미국 주문에서 지원하지 않는다`);
         let quantity = this.safeString(params, 'amount');
+        if (quantity !== undefined && amount !== undefined) {
+            throw new BadRequest(`${this.id} editOrder() 에 amount 와 params.amount 를 함께 줄 수 없다. amount(정정 뒤 총수량)는 원주문과 대조하고, `
+                + 'params.amount(정정 수량)는 대조 없이 그대로 싣는다. 하나만 준다');
+        }
         if (quantity === undefined && this.isSandboxModeEnabled) {
             if (amount !== undefined) {
                 throw new NotSupported(`${this.id} 모의투자는 미국 미체결 조회가 없어 editOrder() 의 amount 를 원주문과 대조할 수 없다. params.amount(정정 수량)로 준다`);

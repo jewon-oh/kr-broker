@@ -11,6 +11,7 @@ global.fetch = mockFetch as unknown as typeof fetch;
 import { kis } from '../../kis';
 import { BadSymbol, ExchangeNotAvailable, NotSupported } from '../../base/errors';
 import { KisCandleService } from '../kis-candle-service';
+import { noopLogger, setLogger, type BrokerLogger } from '../../logger';
 import { krxSellTaxRate } from '../../krx-sell-tax';
 import { KIS_MASTER_FIXTURE } from '../../__tests__/support/kis-master-fixture';
 import { dataOk, dataUrls, newKis as newKisBase, tokenOk } from './support/kis-test-utils';
@@ -87,6 +88,22 @@ describe('fetchMarkets / loadMarkets — 종목 마스터 데이터로 만든다
         expect(domestic.every((m) => m.quote === 'KRW')).toBe(true);
         expect(overseas.every((m) => m.quote === 'USD')).toBe(true);
         expect(overseas.map((m) => m.symbol)).toContain('AAPL/USD');
+    });
+
+    it('마스터 데이터가 없으면 경고를 남기고, 있으면 남기지 않는다', async () => {
+        const warn = vi.fn();
+        setLogger({ debug: vi.fn(), info: vi.fn(), warn, error: vi.fn() } as unknown as BrokerLogger);
+        try {
+            await newKisBase({}).fetchMarkets();
+            expect(warn).toHaveBeenCalledTimes(1);
+            expect(String(warn.mock.calls[0]![0])).toContain('options.masterData');
+
+            warn.mockReset();
+            await newKis().fetchMarkets();
+            expect(warn).not.toHaveBeenCalled();
+        } finally {
+            setLogger(noopLogger);
+        }
     });
 
     it('★loadMarkets 없이도 주문·시세 호출이 된다(국내는 종목코드 모양만으로 가른다)', async () => {

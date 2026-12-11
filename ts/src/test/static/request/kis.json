@@ -9949,6 +9949,47 @@
             }
         },
         {
+            "description": "editOrder 미국에 amount 와 params.amount 를 함께 주면 amount 를 대조할 수 없어 요청 없이 BadRequest 다",
+            "now": 1774450800000,
+            "method": "editOrder",
+            "args": [
+                "ORD-0101",
+                "AAPL/USD",
+                "limit",
+                "buy",
+                2,
+                171,
+                {
+                    "amount": "2"
+                }
+            ],
+            "http": [],
+            "error": {
+                "class": "BadRequest",
+                "brokerCode": null
+            }
+        },
+        {
+            "description": "editOrder 에 조건 인자(stopPrice)를 주면 본문에 합치지 않고 요청 없이 NotSupported 다",
+            "method": "editOrder",
+            "args": [
+                "ORD-0001",
+                "005930/KRW",
+                "limit",
+                "buy",
+                null,
+                70500,
+                {
+                    "stopPrice": 70000
+                }
+            ],
+            "http": [],
+            "error": {
+                "class": "NotSupported",
+                "brokerCode": null
+            }
+        },
+        {
             "description": "cancelOrder 국내는 남은 수량 전체를 취소하고 orderOrgNo 를 원주문 조직번호로 싣는다",
             "now": 1774400400000,
             "method": "cancelOrder",
@@ -15131,6 +15172,619 @@
                     "fees": []
                 }
             ]
+        },
+        {
+            "description": "createOrder session 이 afterMarket 이면 KRX 애프터마켓 지정가(ORD_DVSN 41)를 거래소구분 KRX 로 낸다",
+            "now": 1774425600000,
+            "method": "createOrder",
+            "args": [
+                "005930/KRW",
+                "limit",
+                "sell",
+                2,
+                71000,
+                {
+                    "session": "afterMarket"
+                }
+            ],
+            "http": [
+                {
+                    "request": {
+                        "method": "GET",
+                        "url": "https://openapi.koreainvestment.com:9443/uapi/domestic-stock/v1/quotations/chk-holiday?BASS_DT=20260223&CTX_AREA_FK=&CTX_AREA_NK=",
+                        "headers": {
+                            "Content-Type": "application/json; charset=UTF-8",
+                            "authorization": "Bearer tok-stored",
+                            "appkey": "kis-app-key-abcdefgh",
+                            "appsecret": "kis-app-secret",
+                            "tr_id": "CTCA0903R",
+                            "custtype": "P"
+                        },
+                        "body": null
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "rt_cd": "0",
+                            "msg_cd": "MCA00000",
+                            "msg1": "정상처리 되었습니다.",
+                            "ctx_area_nk": "",
+                            "ctx_area_fk": "",
+                            "output": [
+                                {
+                                    "bass_dt": "20260223",
+                                    "wday_dvsn_cd": "02",
+                                    "bzdy_yn": "Y",
+                                    "tr_day_yn": "Y",
+                                    "opnd_yn": "Y",
+                                    "sttl_day_yn": "Y"
+                                },
+                                {
+                                    "bass_dt": "20260302",
+                                    "wday_dvsn_cd": "02",
+                                    "bzdy_yn": "N",
+                                    "tr_day_yn": "Y",
+                                    "opnd_yn": "N",
+                                    "sttl_day_yn": "N"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "request": {
+                        "method": "GET",
+                        "url": "https://openapi.koreainvestment.com:9443/uapi/domestic-stock/v1/quotations/chk-holiday?BASS_DT=20260325&CTX_AREA_FK=&CTX_AREA_NK=",
+                        "headers": {
+                            "Content-Type": "application/json; charset=UTF-8",
+                            "authorization": "Bearer tok-stored",
+                            "appkey": "kis-app-key-abcdefgh",
+                            "appsecret": "kis-app-secret",
+                            "tr_id": "CTCA0903R",
+                            "custtype": "P"
+                        },
+                        "body": null
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "rt_cd": "0",
+                            "msg_cd": "MCA00000",
+                            "msg1": "정상처리 되었습니다.",
+                            "ctx_area_nk": "",
+                            "ctx_area_fk": "",
+                            "output": [
+                                {
+                                    "bass_dt": "20260325",
+                                    "wday_dvsn_cd": "04",
+                                    "bzdy_yn": "Y",
+                                    "tr_day_yn": "Y",
+                                    "opnd_yn": "Y",
+                                    "sttl_day_yn": "Y"
+                                },
+                                {
+                                    "bass_dt": "20260326",
+                                    "wday_dvsn_cd": "05",
+                                    "bzdy_yn": "Y",
+                                    "tr_day_yn": "Y",
+                                    "opnd_yn": "Y",
+                                    "sttl_day_yn": "Y"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://openapi.koreainvestment.com:9443/uapi/domestic-stock/v1/trading/order-cash",
+                        "headers": {
+                            "Content-Type": "application/json; charset=UTF-8",
+                            "authorization": "Bearer tok-stored",
+                            "appkey": "kis-app-key-abcdefgh",
+                            "appsecret": "kis-app-secret",
+                            "tr_id": "TTTC0011U",
+                            "custtype": "P"
+                        },
+                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"PDNO\":\"005930\",\"ORD_DVSN\":\"41\",\"ORD_QTY\":\"2\",\"ORD_UNPR\":\"71000\",\"EXCG_ID_DVSN_CD\":\"KRX\",\"SLL_TYPE\":\"01\",\"CNDT_PRIC\":\"\"}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "rt_cd": "0",
+                            "msg_cd": "APBK0013",
+                            "msg1": "주문 전송 완료 되었습니다.",
+                            "output": {
+                                "KRX_FWDG_ORD_ORGNO": "91252",
+                                "ODNO": "ORD-AM01",
+                                "ORD_TMD": "170003"
+                            }
+                        }
+                    }
+                }
+            ],
+            "output": {
+                "info": {
+                    "rt_cd": "0",
+                    "msg_cd": "APBK0013",
+                    "msg1": "주문 전송 완료 되었습니다.",
+                    "output": {
+                        "KRX_FWDG_ORD_ORGNO": "91252",
+                        "ODNO": "ORD-AM01",
+                        "ORD_TMD": "170003"
+                    }
+                },
+                "id": "ORD-AM01",
+                "timestamp": 1774425603000,
+                "datetime": "2026-03-25T08:00:03.000Z",
+                "symbol": "005930/KRW",
+                "type": "limit",
+                "side": "sell",
+                "price": 71000,
+                "amount": 2,
+                "status": "open",
+                "trades": [],
+                "fees": []
+            }
+        },
+        {
+            "description": "createOrder session 이 afterMarket 인 시장가는 params.ORD_DVSN(44 최유리지정가)으로 내고 단가 0, 지정가 계열 주문으로 돌려준다",
+            "now": 1774425600000,
+            "method": "createOrder",
+            "args": [
+                "005930/KRW",
+                "market",
+                "buy",
+                1,
+                null,
+                {
+                    "session": "afterMarket",
+                    "ORD_DVSN": "44"
+                }
+            ],
+            "http": [
+                {
+                    "request": {
+                        "method": "GET",
+                        "url": "https://openapi.koreainvestment.com:9443/uapi/domestic-stock/v1/quotations/chk-holiday?BASS_DT=20260223&CTX_AREA_FK=&CTX_AREA_NK=",
+                        "headers": {
+                            "Content-Type": "application/json; charset=UTF-8",
+                            "authorization": "Bearer tok-stored",
+                            "appkey": "kis-app-key-abcdefgh",
+                            "appsecret": "kis-app-secret",
+                            "tr_id": "CTCA0903R",
+                            "custtype": "P"
+                        },
+                        "body": null
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "rt_cd": "0",
+                            "msg_cd": "MCA00000",
+                            "msg1": "정상처리 되었습니다.",
+                            "ctx_area_nk": "",
+                            "ctx_area_fk": "",
+                            "output": [
+                                {
+                                    "bass_dt": "20260223",
+                                    "wday_dvsn_cd": "02",
+                                    "bzdy_yn": "Y",
+                                    "tr_day_yn": "Y",
+                                    "opnd_yn": "Y",
+                                    "sttl_day_yn": "Y"
+                                },
+                                {
+                                    "bass_dt": "20260302",
+                                    "wday_dvsn_cd": "02",
+                                    "bzdy_yn": "N",
+                                    "tr_day_yn": "Y",
+                                    "opnd_yn": "N",
+                                    "sttl_day_yn": "N"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "request": {
+                        "method": "GET",
+                        "url": "https://openapi.koreainvestment.com:9443/uapi/domestic-stock/v1/quotations/chk-holiday?BASS_DT=20260325&CTX_AREA_FK=&CTX_AREA_NK=",
+                        "headers": {
+                            "Content-Type": "application/json; charset=UTF-8",
+                            "authorization": "Bearer tok-stored",
+                            "appkey": "kis-app-key-abcdefgh",
+                            "appsecret": "kis-app-secret",
+                            "tr_id": "CTCA0903R",
+                            "custtype": "P"
+                        },
+                        "body": null
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "rt_cd": "0",
+                            "msg_cd": "MCA00000",
+                            "msg1": "정상처리 되었습니다.",
+                            "ctx_area_nk": "",
+                            "ctx_area_fk": "",
+                            "output": [
+                                {
+                                    "bass_dt": "20260325",
+                                    "wday_dvsn_cd": "04",
+                                    "bzdy_yn": "Y",
+                                    "tr_day_yn": "Y",
+                                    "opnd_yn": "Y",
+                                    "sttl_day_yn": "Y"
+                                },
+                                {
+                                    "bass_dt": "20260326",
+                                    "wday_dvsn_cd": "05",
+                                    "bzdy_yn": "Y",
+                                    "tr_day_yn": "Y",
+                                    "opnd_yn": "Y",
+                                    "sttl_day_yn": "Y"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://openapi.koreainvestment.com:9443/uapi/domestic-stock/v1/trading/order-cash",
+                        "headers": {
+                            "Content-Type": "application/json; charset=UTF-8",
+                            "authorization": "Bearer tok-stored",
+                            "appkey": "kis-app-key-abcdefgh",
+                            "appsecret": "kis-app-secret",
+                            "tr_id": "TTTC0012U",
+                            "custtype": "P"
+                        },
+                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"PDNO\":\"005930\",\"ORD_DVSN\":\"44\",\"ORD_QTY\":\"1\",\"ORD_UNPR\":\"0\",\"EXCG_ID_DVSN_CD\":\"KRX\",\"SLL_TYPE\":\"\",\"CNDT_PRIC\":\"\"}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "rt_cd": "0",
+                            "msg_cd": "APBK0013",
+                            "msg1": "주문 전송 완료 되었습니다.",
+                            "output": {
+                                "KRX_FWDG_ORD_ORGNO": "91252",
+                                "ODNO": "ORD-AM02",
+                                "ORD_TMD": "170003"
+                            }
+                        }
+                    }
+                }
+            ],
+            "output": {
+                "info": {
+                    "rt_cd": "0",
+                    "msg_cd": "APBK0013",
+                    "msg1": "주문 전송 완료 되었습니다.",
+                    "output": {
+                        "KRX_FWDG_ORD_ORGNO": "91252",
+                        "ODNO": "ORD-AM02",
+                        "ORD_TMD": "170003"
+                    }
+                },
+                "id": "ORD-AM02",
+                "timestamp": 1774425603000,
+                "datetime": "2026-03-25T08:00:03.000Z",
+                "symbol": "005930/KRW",
+                "type": "limit",
+                "side": "buy",
+                "amount": 1,
+                "status": "open",
+                "trades": [],
+                "fees": []
+            }
+        },
+        {
+            "description": "createOrder session 이 afterMarket 이고 ORD_DVSN 42(지정가 IOC)면 timeInForce 가 IOC 다",
+            "now": 1774425600000,
+            "method": "createOrder",
+            "args": [
+                "005930/KRW",
+                "limit",
+                "buy",
+                1,
+                70500,
+                {
+                    "session": "afterMarket",
+                    "ORD_DVSN": "42"
+                }
+            ],
+            "http": [
+                {
+                    "request": {
+                        "method": "GET",
+                        "url": "https://openapi.koreainvestment.com:9443/uapi/domestic-stock/v1/quotations/chk-holiday?BASS_DT=20260223&CTX_AREA_FK=&CTX_AREA_NK=",
+                        "headers": {
+                            "Content-Type": "application/json; charset=UTF-8",
+                            "authorization": "Bearer tok-stored",
+                            "appkey": "kis-app-key-abcdefgh",
+                            "appsecret": "kis-app-secret",
+                            "tr_id": "CTCA0903R",
+                            "custtype": "P"
+                        },
+                        "body": null
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "rt_cd": "0",
+                            "msg_cd": "MCA00000",
+                            "msg1": "정상처리 되었습니다.",
+                            "ctx_area_nk": "",
+                            "ctx_area_fk": "",
+                            "output": [
+                                {
+                                    "bass_dt": "20260223",
+                                    "wday_dvsn_cd": "02",
+                                    "bzdy_yn": "Y",
+                                    "tr_day_yn": "Y",
+                                    "opnd_yn": "Y",
+                                    "sttl_day_yn": "Y"
+                                },
+                                {
+                                    "bass_dt": "20260302",
+                                    "wday_dvsn_cd": "02",
+                                    "bzdy_yn": "N",
+                                    "tr_day_yn": "Y",
+                                    "opnd_yn": "N",
+                                    "sttl_day_yn": "N"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "request": {
+                        "method": "GET",
+                        "url": "https://openapi.koreainvestment.com:9443/uapi/domestic-stock/v1/quotations/chk-holiday?BASS_DT=20260325&CTX_AREA_FK=&CTX_AREA_NK=",
+                        "headers": {
+                            "Content-Type": "application/json; charset=UTF-8",
+                            "authorization": "Bearer tok-stored",
+                            "appkey": "kis-app-key-abcdefgh",
+                            "appsecret": "kis-app-secret",
+                            "tr_id": "CTCA0903R",
+                            "custtype": "P"
+                        },
+                        "body": null
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "rt_cd": "0",
+                            "msg_cd": "MCA00000",
+                            "msg1": "정상처리 되었습니다.",
+                            "ctx_area_nk": "",
+                            "ctx_area_fk": "",
+                            "output": [
+                                {
+                                    "bass_dt": "20260325",
+                                    "wday_dvsn_cd": "04",
+                                    "bzdy_yn": "Y",
+                                    "tr_day_yn": "Y",
+                                    "opnd_yn": "Y",
+                                    "sttl_day_yn": "Y"
+                                },
+                                {
+                                    "bass_dt": "20260326",
+                                    "wday_dvsn_cd": "05",
+                                    "bzdy_yn": "Y",
+                                    "tr_day_yn": "Y",
+                                    "opnd_yn": "Y",
+                                    "sttl_day_yn": "Y"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://openapi.koreainvestment.com:9443/uapi/domestic-stock/v1/trading/order-cash",
+                        "headers": {
+                            "Content-Type": "application/json; charset=UTF-8",
+                            "authorization": "Bearer tok-stored",
+                            "appkey": "kis-app-key-abcdefgh",
+                            "appsecret": "kis-app-secret",
+                            "tr_id": "TTTC0012U",
+                            "custtype": "P"
+                        },
+                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"PDNO\":\"005930\",\"ORD_DVSN\":\"42\",\"ORD_QTY\":\"1\",\"ORD_UNPR\":\"70500\",\"EXCG_ID_DVSN_CD\":\"KRX\",\"SLL_TYPE\":\"\",\"CNDT_PRIC\":\"\"}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "rt_cd": "0",
+                            "msg_cd": "APBK0013",
+                            "msg1": "주문 전송 완료 되었습니다.",
+                            "output": {
+                                "KRX_FWDG_ORD_ORGNO": "91252",
+                                "ODNO": "ORD-AM03",
+                                "ORD_TMD": "170003"
+                            }
+                        }
+                    }
+                }
+            ],
+            "output": {
+                "info": {
+                    "rt_cd": "0",
+                    "msg_cd": "APBK0013",
+                    "msg1": "주문 전송 완료 되었습니다.",
+                    "output": {
+                        "KRX_FWDG_ORD_ORGNO": "91252",
+                        "ODNO": "ORD-AM03",
+                        "ORD_TMD": "170003"
+                    }
+                },
+                "id": "ORD-AM03",
+                "timestamp": 1774425603000,
+                "datetime": "2026-03-25T08:00:03.000Z",
+                "symbol": "005930/KRW",
+                "type": "limit",
+                "side": "buy",
+                "price": 70500,
+                "amount": 1,
+                "status": "open",
+                "trades": [],
+                "fees": [],
+                "timeInForce": "IOC",
+                "postOnly": false
+            }
+        },
+        {
+            "description": "createOrder session 이 afterMarket 인 시장가에 주문구분이 없으면 요청 없이 InvalidOrder 다(애프터마켓에는 시장가가 없다)",
+            "now": 1774425600000,
+            "method": "createOrder",
+            "args": [
+                "005930/KRW",
+                "market",
+                "buy",
+                1,
+                null,
+                {
+                    "session": "afterMarket"
+                }
+            ],
+            "http": [],
+            "error": {
+                "class": "InvalidOrder",
+                "brokerCode": null
+            }
+        },
+        {
+            "description": "createOrder session 이 afterMarket 인데 ORD_DVSN 이 41~47 밖이면 요청 없이 BadRequest 다",
+            "now": 1774425600000,
+            "method": "createOrder",
+            "args": [
+                "005930/KRW",
+                "limit",
+                "buy",
+                1,
+                71000,
+                {
+                    "session": "afterMarket",
+                    "ORD_DVSN": "00"
+                }
+            ],
+            "http": [],
+            "error": {
+                "class": "BadRequest",
+                "brokerCode": null
+            }
+        },
+        {
+            "description": "createOrder session 이 afterMarket 이어도 16:00 전이면 주문을 보내지 않고 MarketClosed 다",
+            "now": 1774420200000,
+            "method": "createOrder",
+            "args": [
+                "005930/KRW",
+                "limit",
+                "buy",
+                1,
+                71000,
+                {
+                    "session": "afterMarket"
+                }
+            ],
+            "http": [
+                {
+                    "request": {
+                        "method": "GET",
+                        "url": "https://openapi.koreainvestment.com:9443/uapi/domestic-stock/v1/quotations/chk-holiday?BASS_DT=20260223&CTX_AREA_FK=&CTX_AREA_NK=",
+                        "headers": {
+                            "Content-Type": "application/json; charset=UTF-8",
+                            "authorization": "Bearer tok-stored",
+                            "appkey": "kis-app-key-abcdefgh",
+                            "appsecret": "kis-app-secret",
+                            "tr_id": "CTCA0903R",
+                            "custtype": "P"
+                        },
+                        "body": null
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "rt_cd": "0",
+                            "msg_cd": "MCA00000",
+                            "msg1": "정상처리 되었습니다.",
+                            "ctx_area_nk": "",
+                            "ctx_area_fk": "",
+                            "output": [
+                                {
+                                    "bass_dt": "20260223",
+                                    "wday_dvsn_cd": "02",
+                                    "bzdy_yn": "Y",
+                                    "tr_day_yn": "Y",
+                                    "opnd_yn": "Y",
+                                    "sttl_day_yn": "Y"
+                                },
+                                {
+                                    "bass_dt": "20260302",
+                                    "wday_dvsn_cd": "02",
+                                    "bzdy_yn": "N",
+                                    "tr_day_yn": "Y",
+                                    "opnd_yn": "N",
+                                    "sttl_day_yn": "N"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "request": {
+                        "method": "GET",
+                        "url": "https://openapi.koreainvestment.com:9443/uapi/domestic-stock/v1/quotations/chk-holiday?BASS_DT=20260325&CTX_AREA_FK=&CTX_AREA_NK=",
+                        "headers": {
+                            "Content-Type": "application/json; charset=UTF-8",
+                            "authorization": "Bearer tok-stored",
+                            "appkey": "kis-app-key-abcdefgh",
+                            "appsecret": "kis-app-secret",
+                            "tr_id": "CTCA0903R",
+                            "custtype": "P"
+                        },
+                        "body": null
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "rt_cd": "0",
+                            "msg_cd": "MCA00000",
+                            "msg1": "정상처리 되었습니다.",
+                            "ctx_area_nk": "",
+                            "ctx_area_fk": "",
+                            "output": [
+                                {
+                                    "bass_dt": "20260325",
+                                    "wday_dvsn_cd": "04",
+                                    "bzdy_yn": "Y",
+                                    "tr_day_yn": "Y",
+                                    "opnd_yn": "Y",
+                                    "sttl_day_yn": "Y"
+                                },
+                                {
+                                    "bass_dt": "20260326",
+                                    "wday_dvsn_cd": "05",
+                                    "bzdy_yn": "Y",
+                                    "tr_day_yn": "Y",
+                                    "opnd_yn": "Y",
+                                    "sttl_day_yn": "Y"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ],
+            "error": {
+                "class": "MarketClosed",
+                "brokerCode": null
+            }
         }
     ]
 }

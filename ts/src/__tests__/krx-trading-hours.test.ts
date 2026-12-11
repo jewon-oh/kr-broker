@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { applyMarketCalendar, resetMarketCalendar } from '../testing';
 import {
     KRX_SPECIAL_SESSION_DAYS, checkKRXTradingHoursAt, getTimeUntilKrxOpen, getKrxMarketPhase, getNxtSession, isNxtExtendedTradable,
-    isKrxBusinessDayKst, krxAuctionBuyBlockReason, krxOrderBlockReason, krxRegularSessionOf,
+    isKrxAfterMarketOpen, isKrxBusinessDayKst, krxAuctionBuyBlockReason, krxOrderBlockReason, krxRegularSessionOf,
 } from '../krx-trading-hours';
 
 /**
@@ -259,6 +259,16 @@ describe('krxOrderBlockReason — 세 증권사 공용 주문 게이트', () => 
         expect(krxOrderBlockReason({ now: kst(15, 25), sessions: ['nxt'] })).toBe('NXT 거래시간 외 (session=krx-closing-auction)');
         expect(krxOrderBlockReason({ now: kst(16, 30), sessions: ['regular', 'nxt'] })).toBeNull();
         expect(krxOrderBlockReason({ now: kst(21, 30), sessions: ['regular', 'nxt'] })).toMatch(/\(NXT session=closed\)$/);
+    });
+
+    it('sessions 에 krx-after 를 주면 KRX 애프터마켓(16:00~20:00)만 연다. 주말과 휴장일은 닫혀 있다', () => {
+        expect(krxOrderBlockReason({ now: kst(15, 59, 59), sessions: ['krx-after'] })).toBe('KRX 애프터마켓 거래시간 외 (16:00~20:00)');
+        expect(krxOrderBlockReason({ now: kst(16, 0), sessions: ['krx-after'] })).toBeNull();
+        expect(krxOrderBlockReason({ now: kst(19, 59, 59), sessions: ['krx-after'] })).toBeNull();
+        expect(krxOrderBlockReason({ now: kst(20, 0), sessions: ['krx-after'] })).toBe('KRX 애프터마켓 거래시간 외 (16:00~20:00)');
+        expect(isKrxAfterMarketOpen(new Date(Date.UTC(2026, 8, 24, 8)))).toBe(false); // 휴장일 17:00
+        expect(isKrxAfterMarketOpen(new Date(Date.UTC(2026, 8, 26, 8)))).toBe(false); // 토요일 17:00
+        expect(isKrxAfterMarketOpen(kst(17, 0))).toBe(true);
     });
 });
 

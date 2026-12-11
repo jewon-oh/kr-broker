@@ -3,6 +3,7 @@
 import calendar
 import datetime
 import json
+import logging
 import math
 import threading
 import time
@@ -620,3 +621,14 @@ def test_candle_period_utc_ms_uses_utc_midnight_of_the_local_period_start() -> N
     assert candle_period_utc_ms(utc('2026-09-24T20:00:00'), '1M', 'US') == utc('2026-09-01T00:00:00')
     assert candle_period_utc_ms(utc('2026-09-24T20:00:00'), '1y', 'US') == utc('2026-01-01T00:00:00')
     assert [is_daily_or_longer_timeframe(t) for t in ('1d', '1w', '1W', '1M', '1y', '1m', '4h')] == [True] * 5 + [False] * 2
+
+
+def test_fetch_markets_warns_without_master_data(caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.WARNING, logger='kr_broker'):
+        kr_broker.kis({'apiKey': 'k', 'secret': 's', 'uid': '12345678-01'}).fetch_markets()
+    assert any('options.masterData' in r.getMessage() for r in caplog.records)
+
+    caplog.clear()
+    with caplog.at_level(logging.WARNING, logger='kr_broker'):
+        kr_broker.kis({'apiKey': 'k', 'secret': 's', 'uid': '12345678-01', 'options': {'masterData': MASTER}}).fetch_markets()
+    assert not any('options.masterData' in r.getMessage() for r in caplog.records)

@@ -80,7 +80,7 @@ from kr_broker.kis_overseas_master import (
 )
 from kr_broker.kis_stock_master import get_krx_stock_by_code, get_stock_master_count, search_krx_stocks
 from kr_broker.kis_types import (
-    KIS_API_DOMAINS, KIS_BROKERAGE_FEE, KIS_CUSTOMER_TYPE, KIS_DEFAULT_ACCOUNT_SUFFIX, KIS_ORDER_TYPE, KIS_OVERSEAS_DEFAULT_FEE_RATE,
+    KIS_API_DOMAINS, KIS_BROKERAGE_FEE, KIS_CUSTOMER_TYPE, KIS_DEFAULT_ACCOUNT_SUFFIX, KIS_KRX_AFTER_MARKET_ORDER_TYPE, KIS_ORDER_TYPE, KIS_OVERSEAS_DEFAULT_FEE_RATE,
     KIS_OVERSEAS_ORD_DVSN, KIS_PRESENT_BALANCE_PARAMS, KIS_WS_DOMAINS,
 )
 from kr_broker.krx_sell_tax import krx_sell_tax_rate
@@ -835,7 +835,7 @@ class kis(Exchange, ImplicitAPI):
                 'createTriggerOrder': True,
                 'fetchBalance': True,
                 'fetchMarkets': True,
-                'fetchCurrencies': False,
+                'fetchCurrencies': 'emulated',
                 'fetchTicker': True,
                 'fetchTickers': True,
                 'fetchOrderBook': True,
@@ -1094,7 +1094,10 @@ class kis(Exchange, ImplicitAPI):
 
     async def fetch_markets(self, params: Optional[Dict[str, Any]] = None) -> List[MarketInterface]:
         """종목 마스터 데이터(`options['masterData']`)로 종목 목록을 만든다. 국내(코스피·코스닥)와 미국(나스닥·뉴욕·아멕스)이 들어 있다.
-        `params['market']` 으로 `'domestic'` 이나 `'overseas'` 만 받을 수 있다."""
+        `params['market']` 으로 `'domestic'` 이나 `'overseas'` 만 받을 수 있다. 마스터 데이터는 스스로 받지 않는다. 넘기지 않았으면 경고를 남기고
+        보충 ETF 몇 종목만 돌려준다."""
+        if self.options.get('masterData') is None:
+            logger.warning('[kis] options.masterData 가 없어 fetchMarkets 는 보충 ETF 만 돌려준다. 종목 목록이 필요하면 종목 마스터 데이터를 넘긴다')
         which = self.safe_string(params, 'market', 'all')
         master = self._master()
         rows: List[Dict[str, Any]] = []
@@ -1860,8 +1863,10 @@ class kis(Exchange, ImplicitAPI):
                      params: Optional[Dict[str, Any]] = None) -> Order:
         """주문. 수량은 정수 주로 내린다(소수점 매수는 받지 않는다). 거래시간 밖은 주문을 보내지 않고 `MarketClosed` 를 던진다.
 
-        `params['session']` 은 `'regular'` 이나 `'nxt'` 다. 생략하면 `options['nxtRouting']` 과 NXT 확장세션 시각으로 정한다(국내).
-        확장세션이면 종목이 NXT 에서 거래되는지 먼저 확인하고(실전만), 아니면 `MarketClosed` 를 던진다. 조건 인자(`triggerPrice`,
+        `params['session']` 은 `'regular'`, `'nxt'`, `'afterMarket'` 이다. 생략하면 `options['nxtRouting']` 과 NXT 확장세션 시각으로 정한다(국내).
+        확장세션이면 종목이 NXT 에서 거래되는지 먼저 확인하고(실전만), 아니면 `MarketClosed` 를 던진다. `'afterMarket'` 은 KRX 애프터마켓
+        (16:00~20:00, 2026-09-14 신설)에 거래소구분 `KRX` 로 낸다(자동 판정은 고르지 않는다). 지정가는 `ORD_DVSN=41` 이고, 시장가가 없어 `market` 은
+        `params['ORD_DVSN']` 으로 `44`~`47` 을 골라야 한다. `41`~`47` 밖은 `BadRequest` 다. **실계좌 미검증**이다. 조건 인자(`triggerPrice`,
         `stopPrice`, `stopLossPrice`, `takeProfitPrice`, `stopLoss`, `takeProfit`)는 요청 없이 `NotSupported` 다(스탑지정가는 `create_trigger_order`). 그 밖의 키는
         요청 본문에 합친다.
 
@@ -1901,9 +1906,11 @@ class kis(Exchange, ImplicitAPI):
     async def _create_domestic_order(self, instrument: KisInstrument, type: str, side: str, quantity: int, price: Num,
                                params: Optional[Dict[str, Any]]) -> Order:
         session = self.safe_string(params, 'session')
-        if session is not None and session not in ('regular', 'nxt'):
-            raise BadRequest(f"{self.id} createOrder() 의 params.session 은 'regular' 이나 'nxt' 여야 한다: {session}")
+        if session is not None and session not in ('regular', 'nxt', 'afterMarket'):
+            raise BadRequest(f"{self.id} createOrder() 의 params.session 은 'regular', 'nxt', 'afterMarket' 가운데 하나여야 한다: {session}")
         params = self.omit(params, 'session')
+        if session == 'afterMarket':
+            return await self._create_krx_after_market_order(instrument, type, side, quantity, price, params)
         # 확장세션(NXT 프리 08:00~08:50, 애프터 15:30~20:00)은 정규장 게이트 대신 NXT 게이트를 거쳐 SOR 로 낸다. `nxtRouting` 이 꺼져 있으면 정규장 규칙이다.
         extended = session == 'nxt' or (session is None and await self.is_option_enabled('nxtRouting') and is_nxt_extended_tradable(self.milliseconds()))
         if extended:
@@ -1930,6 +1937,48 @@ class kis(Exchange, ImplicitAPI):
         response = await self.private_post_uapi_domestic_stock_v1_trading_order_cash(self._merge_kis_order_params('_create_domestic_order', request, params))
         return self._accepted_order(response, self._market_of(instrument), 'limit' if limit_price is not None else 'market', side, quantity,
                                     limit_price)
+
+    async def _create_krx_after_market_order(self, instrument: KisInstrument, type: str, side: str, quantity: int, price: Num,
+                                             params: Optional[Dict[str, Any]]) -> Order:
+        """KRX 애프터마켓(16:00~20:00) 주문. 거래소구분 `KRX` 와 신형 TR(`TTTC0011U`/`TTTC0012U`)로 낸다. 지정가는 `41` 이고, 그 밖의 유형은
+        `params['ORD_DVSN']`(`41`~`47`)으로 고른다. 시장가가 없어 `market` 에 주문구분을 주지 않으면 요청 없이 `InvalidOrder` 다.
+        최유리·최우선 지정가(`44`~`47`)는 단가를 `0` 으로 보낸다. 주문 가능 여부(ETP 제외 등)는 서버가 판정한다.
+
+        일곱 유형 모두 지정가 계열이라 돌려주는 주문의 `type` 은 `limit` 이다. 최유리·최우선 지정가는 가격을 거래소가 정해 `price` 가 비어 있다.
+        `timeInForce` 는 IOC 유형(`42`, `45`)이 `IOC`, FOK 유형(`43`, `46`)이 `FOK` 이고 나머지는 비어 있다."""
+        allowed = list(KIS_KRX_AFTER_MARKET_ORDER_TYPE.values())
+        requested = self.safe_string(params, 'ORD_DVSN')
+        if requested is not None and requested not in allowed:
+            raise BadRequest(f'{self.id} KRX 애프터마켓 주문의 ORD_DVSN 은 41~47 이어야 한다: {requested}')
+        limit = type == 'limit'
+        if not limit and requested is None:
+            raise InvalidOrder(f'{self.id} KRX 애프터마켓에는 시장가가 없다. 지정가로 내거나 params.ORD_DVSN 으로 최유리·최우선 지정가(44~47)를 고른다')
+        ord_dvsn = requested if requested is not None else KIS_KRX_AFTER_MARKET_ORDER_TYPE['LIMIT']
+        priced = ord_dvsn in (KIS_KRX_AFTER_MARKET_ORDER_TYPE['LIMIT'], KIS_KRX_AFTER_MARKET_ORDER_TYPE['LIMIT_IOC'],
+                              KIS_KRX_AFTER_MARKET_ORDER_TYPE['LIMIT_FOK'])
+        if priced and (price is None or not price > 0):
+            raise ArgumentsRequired(f'{self.id} KRX 애프터마켓 지정가 주문(ORD_DVSN {ord_dvsn})은 price 가 필요하다')
+        await self.refresh_market_calendar()
+        reason = krx_order_block_reason(self.milliseconds(), sessions=('krx-after',))
+        if reason is not None:
+            raise MarketClosed(reason)
+        buy = side == 'buy'
+        real_tr, demo_tr = DOMESTIC_ORDER_TR['extended']['buy' if buy else 'sell']
+        limit_price = price if priced else None
+        request = self.extend(self._account_params(), {
+            'PDNO': instrument.code,
+            'ORD_DVSN': ord_dvsn,
+            'ORD_QTY': fn.js_string(quantity),
+            'ORD_UNPR': fn.js_string(limit_price) if limit_price is not None else '0',
+            'EXCG_ID_DVSN_CD': 'KRX',
+            'SLL_TYPE': '' if buy else '01',
+            'CNDT_PRIC': '',
+            'tr_id': self.tr(real_tr, demo_tr),
+        })
+        response = await self.private_post_uapi_domestic_stock_v1_trading_order_cash(self._merge_kis_order_params('_create_domestic_order', request, params))
+        time_in_force = ('IOC' if ord_dvsn in (KIS_KRX_AFTER_MARKET_ORDER_TYPE['LIMIT_IOC'], KIS_KRX_AFTER_MARKET_ORDER_TYPE['BEST_IOC'])
+                         else 'FOK' if ord_dvsn in (KIS_KRX_AFTER_MARKET_ORDER_TYPE['LIMIT_FOK'], KIS_KRX_AFTER_MARKET_ORDER_TYPE['BEST_FOK']) else None)
+        return self._accepted_order(response, self._market_of(instrument), 'limit', side, quantity, limit_price, time_in_force)
 
     async def create_trigger_order(self, symbol: str, type: str, side: str, amount: float, price: Num = None, trigger_price: Num = None,
                              params: Optional[Dict[str, Any]] = None) -> Order:
@@ -2072,7 +2121,8 @@ class kis(Exchange, ImplicitAPI):
         order_type = 'limit' if ord_dvsn == KIS_OVERSEAS_ORD_DVSN['LIMIT'] else 'market'
         return self._accepted_order(response, self._market_of(instrument), order_type, side, quantity, price)
 
-    def _accepted_order(self, response: Any, market: MarketInterface, type: str, side: str, amount: float, price: Num) -> Order:
+    def _accepted_order(self, response: Any, market: MarketInterface, type: str, side: str, amount: float, price: Num,
+                        time_in_force: Str = None) -> Order:
         """주문 접수 응답을 주문으로 옮긴다. 접수 응답에는 체결 정보가 없어 요청값을 싣고 `filled` 는 비워 둔다."""
         output = self.safe_dict(response, 'output', {})
         if self.safe_string(output, 'ODNO') is None:
@@ -2085,6 +2135,7 @@ class kis(Exchange, ImplicitAPI):
             'price': price,
             'amount': amount,
             'status': 'open',
+            'timeInForce': time_in_force,
             'info': response,
         }), market)
 
@@ -2150,7 +2201,11 @@ class kis(Exchange, ImplicitAPI):
         같을 때만 잔량 전부를 새 가격으로 정정한다. 수량을 바꾸는 조합은 정정 요청 없이 `NotSupported` 다. 주지 않으면 확인 없이 잔량 전부를
         정정한다(국내 `QTY_ALL_ORD_YN: 'Y'`). 국내 일부정정(`'N'`)은 `params['partial']` 이 참일 때만 보내고, 이때 `amount` 는 옮길 수량이다.
         반환 주문의 `amount` 는 정정 뒤 총수량(일부정정이면 옮긴 수량)이고, 확인하지 않은 값은 싣지 않는다.
-        국내는 KRX 정규장과 NXT 확장세션이 모두 닫혀 있으면, 미국은 정규장 밖이면 `MarketClosed` 다."""
+        국내는 KRX 정규장과 NXT 확장세션이 모두 닫혀 있으면, 미국은 정규장 밖이면 `MarketClosed` 다.
+        조건 인자(`triggerPrice`, `stopPrice` 등)는 `create_order` 처럼 요청 없이 `NotSupported` 다. 본문에 합치면 조건 없이 가격만 바뀐다."""
+        for key in CONDITIONAL_ORDER_PARAMS:
+            if self.safe_value(params, key) is not None:
+                raise NotSupported(f'{self.id} editOrder() 는 조건 인자 {key} 를 받지 않는다. 정정은 가격만 바꾼다')
         amount, price = fn.decimal_to_float(amount), fn.decimal_to_float(price)
         if price is None:
             raise ArgumentsRequired(f'{self.id} editOrder() requires a price argument')
@@ -2192,7 +2247,8 @@ class kis(Exchange, ImplicitAPI):
     async def _edit_overseas_order(self, id: str, instrument: KisInstrument, price: float, amount: Num, partial: bool,
                              params: Optional[Dict[str, Any]]) -> Order:
         """해외 정정. 정정 수량(`ORD_QTY`)에는 미체결 조회로 찾은 잔량을 싣고, `amount` 를 주면 국내처럼 원주문의 총수량과 대조한다.
-        `params['amount']` 를 주면 조회와 대조 없이 그 값을 정정 수량으로 싣는다. 모의투자는 미국 미체결 조회가 없어 `params['amount']` 가 필요하고
+        `params['amount']` 를 주면 조회와 대조 없이 그 값을 정정 수량으로 싣는다. 둘을 함께 주면 `amount` 를 대조하지 못하므로 요청 없이
+        `BadRequest` 다. 모의투자는 미국 미체결 조회가 없어 `params['amount']` 가 필요하고
         `amount` 는 대조할 수 없어 `NotSupported` 다. 일부정정(`params['partial']`)은 받지 않는다. 공식 예제처럼 정정 요청에 실제 수량과 단가를 싣는다."""
         exchange = instrument.order_exchange
         if exchange is None:
@@ -2200,6 +2256,9 @@ class kis(Exchange, ImplicitAPI):
         if partial:
             raise NotSupported(f'{self.id} editOrder() 의 일부정정(params.partial)은 미국 주문에서 지원하지 않는다')
         quantity = self.safe_string(params, 'amount')
+        if quantity is not None and amount is not None:
+            raise BadRequest(f'{self.id} editOrder() 에 amount 와 params.amount 를 함께 줄 수 없다. amount(정정 뒤 총수량)는 원주문과 대조하고, '
+                             'params.amount(정정 수량)는 대조 없이 그대로 싣는다. 하나만 준다')
         if quantity is None and self.isSandboxModeEnabled:
             if amount is not None:
                 raise NotSupported(f'{self.id} 모의투자는 미국 미체결 조회가 없어 editOrder() 의 amount 를 원주문과 대조할 수 없다. params.amount(정정 수량)로 준다')

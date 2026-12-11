@@ -79,6 +79,14 @@ KBSEC_TR_INPUTS: Dict[str, Tuple[str, ...]] = {
     'GSC10060': ('krx_cd', 'is_cd', 'chrt_clsf', 'bndl', 'mdfy_stk_prc_use_f', 'rcrd_c', 'srch_strt_dy', 'clsf'),
     # 해외 시간대별체결
     'GSA10020': ('krx_cd', 'is_cd', 'rcrd_c'),
+    # 해외 거래량상위 — 출처: 전체 API문서 JSON V2(2026-09-16 공지)
+    'GSA10150': ('krx_cd', 'std_dy', 'vlm', 'is_cnt'),
+    # 해외 시가총액상위 — 출처: 전체 API문서 JSON V2
+    'GSA10170': ('krx_cd', 'is_cnt'),
+    # 해외 신고/신저 — 출처: 전체 API문서 JSON V2
+    'GSS10180': ('krx_cd', 'clsf', 'clsf2', 'std_dy', 'vlm', 'is_cnt'),
+    # 해외 시세분석 — 출처: 전체 API문서 JSON V2
+    'GSA10600': ('frex_clsf', 'clsf', 'rnk', 'is_cnt'),
 
     # ── 고객계좌
     # 예수금내역
@@ -201,6 +209,8 @@ KBSEC_TR_INPUTS: Dict[str, Tuple[str, ...]] = {
         'bskt_ordr_no', 'frgn_stp_prc_p4'),
     # 예약주문취소(미국)
     'SPAO2106': ('is_cd', 'trd_clsf', 'ordr_typ', 'ordr_q', 'frgn_ordr_prc_p4', 'cncl_ordr_no'),
+    # 예약주문조회(미국) — 출처: 전체 API문서 JSON V2
+    'SPQO2105': ('rsrv_dt', 'stnd_is_cd', 'trd_clsf', 'krw_unty_mgn_rqst_f', 'cn_key'),
     # 해외 주문번호별주문내역
     'SPQM1818': ('strt_ordr_dt', 'end_ordr_dt', 'ccls_clsf', 'frgn_krx_ccd', 'trd_clsf', 'stnd_is_cd', 'iso_cd', 'krw_unty_mgn_rqst_f',
         'start_tm', 'end_tm', 'dl_clsf', 'nxt_key'),

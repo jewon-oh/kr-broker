@@ -124,7 +124,7 @@ logger = logging.getLogger('kr_broker')
 READ_TIMEOUT_MS = 20_000
 # 주문 요청 상한. 호출하는 쪽이 주문에 두는 바깥 상한(보통 30초)보다 짧아야 요청을 끊고 `OrderOutcomeUnknown` 으로 다룬다.
 ORDER_TIMEOUT_MS = 25_000
-# 요청 사이 간격(ms). KB 는 호출 제한 수치를 공개하지 않아 초당 2~3회로 낮게 잡았다.
+# 요청 사이 간격(ms). API 카탈로그는 TR 마다 `rateLimitRule`(200, 5, 3)을 적지만 단위와 뜻이 설명되지 않아 초당 2~3회로 낮게 잡았다.
 RATE_LIMIT_MS = 400
 # 토큰 발급·폐기 요청 상한. 토큰 요청이 멈추면 그 뒤의 TR 이 모두 멈추므로 조회 상한보다 짧다.
 AUTH_TIMEOUT_MS = 10_000
@@ -177,6 +177,16 @@ def _js_truthy(value: Any) -> bool:
 def _kbsec_two_digit_side(code: str) -> str:
     """소수점·예약주문 조회의 매매 방향. 명세에 설명된 코드(`01` 매도, `02` 매수) 밖의 값은 `unknown` 이다."""
     return KBSEC_TWO_DIGIT_SIDE.get(code, 'unknown')
+
+
+# 미국 거래소 이름 → 해외 순위 TR 의 거래소코드(`krx_cd`).
+_KBSEC_US_EXCHANGE_CODE: Dict[str, str] = {'NASDAQ': 'NAS', 'NYSE': 'NYS', 'AMEX': 'AMX'}
+# 해외시세분석(`GSA10600`)의 해외거래소구분(`frex_clsf`). `ALL` 은 미국 전체(`AA`)다.
+_KBSEC_US_ANALYSIS_EXCHANGE_CODE: Dict[str, str] = {'ALL': 'AA', 'NASDAQ': 'AB', 'NYSE': 'AC', 'AMEX': 'AD'}
+# 해외시세분석(`GSA10600`)으로 받는 순위의 구분(`clsf`).
+_KBSEC_US_ANALYSIS_CLSF: Dict[str, str] = {
+    'CHANGE_RATE': '1', 'WEEK52_HIGH': '4', 'WEEK52_LOW': '5', 'PER': '6', 'EPS': '7', 'DIVIDEND_YIELD': '8', 'TRADING_VALUE': 'a',
+}
 
 
 def _code_of(table: Dict[str, str], key: Any) -> Str:
@@ -475,7 +485,7 @@ class kbsec(Exchange, ImplicitAPI):
                 'option': False,
                 'sandbox': False,
                 'fetchMarkets': False,
-                'fetchCurrencies': False,
+                'fetchCurrencies': 'emulated',
                 'fetchTicker': True,
                 'fetchTickers': False,
                 'fetchOrderBook': True,
@@ -620,7 +630,8 @@ class kbsec(Exchange, ImplicitAPI):
                headers: Optional[Dict[str, str]] = None, body: Str = None, config: Optional[Dict[str, Any]] = None) -> Any:
         """토큰이 무효인 응답(401, `I445`)을 받으면 토큰을 회전하고 한 번만 다시 보낸다. 그 뒤에도 토큰 실패면 차단기에 센다.
         I445 는 증권사가 처리하기 전에 거절한 것이라 주문 TR 도 다시 보낸다."""
-        return self._fetch_with_token_recovery(path, api, method, params, headers, body, config, True)
+        # 주문이면 첫 시도와 재시도가 한 토큰 준비 마감을 나눠 쓴다. I445 뒤의 회전이 길어져 주문이 뒤늦게 나가지 않게 한다.
+        return self._fetch_with_token_recovery(path, api, method, params, headers, body, self._with_order_token_until(config), True)
 
     def _fetch_with_token_recovery(self, path: str, api: ApiName, method: str, params: Optional[Dict[str, Any]],
                                    headers: Optional[Dict[str, str]], body: Str, config: Optional[Dict[str, Any]],
@@ -651,7 +662,11 @@ class kbsec(Exchange, ImplicitAPI):
         # 회전은 `except` 밖에서 한다. 안에서 하면 회전이나 재시도의 오류에 첫 토큰 실패가 원인 사슬로 붙는다.
         # 무효화가 끝나기 전에 다시 보내면 방금 무효로 판정한 토큰을 캐시에서 다시 읽으므로 회전을 끝까지 기다린다.
         failed_token = re.sub(r'^bearer ', '', request_headers.get('Authorization') or '', flags=re.IGNORECASE)
-        self._get_auth().rotate_after_token_failure(failed_token)
+        if (config or {}).get('order') is True:
+            self._within_order_token_deadline(self._get_auth().rotate_after_token_failure(failed_token), f'{method} {path}',
+                                                   (config or {}).get('orderTokenUntil'))
+        else:
+            self._get_auth().rotate_after_token_failure(failed_token)
         return self._fetch_with_token_recovery(path, api, method, params, headers, body, config, False)
 
     def handle_errors(self, code: int, reason: str, url: str, method: str, headers: Dict[str, str], body: str, response: Any,
@@ -746,14 +761,22 @@ class kbsec(Exchange, ImplicitAPI):
             return self.number_to_string(price)
         return decimal_to_precision(price, ROUND, get_krx_tick_size(fn.js_number(price)), TICK_SIZE, NO_PADDING)
 
-    def _assert_krx_tick_aligned(self, market: MarketInterface, price: Num, method: str) -> None:
+    def _assert_krx_tick_aligned(self, market: MarketInterface, price: Num, method: str, label: str = 'price') -> None:
         """국내 지정가가 호가 단위 표에 맞지 않으면 요청 전에 `InvalidOrder` 다. KB 는 종목 유형을 알려 주는 경로가 없어 `options['masterData']` 가
-        주식(`STOCK`)이라고 알려 줄 때만 검사한다. 모르면 서버(`1896` 주문단가 오류)에 맡긴다. 가격을 바꿔 내지 않는다."""
-        if price is None or self._is_us(market) or self._domestic_security_type(market) != 'STOCK':
+        주식(`STOCK`)이라고 알려 줄 때만 호가 단위 표로 검사한다. 종목 유형을 모르거나 주식이 아니어도 국내 가격은 원 단위 정수라, 소수가 있으면
+        `InvalidOrder` 다. 주문 본문은 정수로 반올림해 싣기 때문에, 이 검사가 없으면 70050.5 원이 70051 원으로 바뀌어 나간다."""
+        if price is None or self._is_us(market):
             return
-        violation = krx_tick_violation(price)
-        if violation is not None:
-            raise InvalidOrder(f"{self.id} {method}() {violation} ({market['symbol']})", detail=KRX_TICK_INVALID_DETAIL)
+        what = '' if label == 'price' else f'{label} '
+        if self._domestic_security_type(market) == 'STOCK':
+            violation = krx_tick_violation(price)
+            if violation is not None:
+                raise InvalidOrder(f"{self.id} {method}() {what}{violation} ({market['symbol']})", detail=KRX_TICK_INVALID_DETAIL)
+            return
+        value = fn.js_number(price)
+        if not (math.isfinite(value) and float(value).is_integer()):
+            raise InvalidOrder(f"{self.id} {method}() {what}국내 가격은 원 단위 정수다: {fn.js_string(price)} ({market['symbol']})",
+                               detail=KRX_TICK_INVALID_DETAIL)
 
     def fetch_investor_trading(self, symbol: str, since: Int = None, limit: Int = None,
                                params: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
@@ -979,6 +1002,9 @@ class kbsec(Exchange, ImplicitAPI):
         `TRADING_VALUE`(거래대금상위), `OPEN_CHANGE_RATE`(시가대비등락률상위), `EXTENDED_HOURS_CHANGE_RATE`(기간외등락률순위),
         `SURGE_PLUNGE`(급등/급락 상위) 일곱 가지를 받고, 나머지는 `NotSupported` 다.
 
+        `EXTENDED_HOURS_CHANGE_RATE`(`IVS11190`)는 사용 중단 예정이다. KB증권이 2026-09-16 공지로 이 TR 의 이용 중지를 알렸고 API 카탈로그에서도
+        빠졌다. 부르면 경고 로그를 남기고, 다음 판에서 지운다.
+
         - 등락률상위(`IVU10240`)의 정렬구분(`srt_clsf`) 기본값은 상승율(`1`)이다.
         - 프로그램매매상위(`IVS10920`)는 조회건수(`inq_cnt`) 하나만 입력받는다. 거래소·시장 구분 없이 KRX 전체를 준다.
         - 거래대금상위(`IVU10210`)는 거래소·시장·당일전일·조회건수·정렬구분을 공식 예제 기본값(KRX, 전체, 당일, 10건, `1`)대로 쓴다.
@@ -995,6 +1021,9 @@ class kbsec(Exchange, ImplicitAPI):
         if ranking is None:
             raise NotSupported(f'{self.id} fetchRankings() 는 {fn.js_string(type)} 랭킹을 지원하지 않는다')
         tr_key, defaults, volume_key, rank_by_order = ranking
+        if type == 'EXTENDED_HOURS_CHANGE_RATE':
+            logger.warning("[kbsec] fetchRankings('EXTENDED_HOURS_CHANGE_RATE') 는 사용 중단 예정이다. KB증권이 2026-09-16 공지로 IVS11190 의 이용 중지를 알렸다. "
+                           '다음 판에서 지운다')
         body = self._call_tr(KBSEC_TR[tr_key], self.extend(defaults, params))
         return [{
             'rank': index + 1 if rank_by_order else pick_num(row, 'rnk'),
@@ -1143,6 +1172,58 @@ class kbsec(Exchange, ImplicitAPI):
             'info': body,
         }
 
+    def fetch_overseas_rankings(self, type: str, exchange: str = 'NASDAQ', limit: Any = 10,
+                                      params: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+        """미국 종목 순위. `type` 에 따라 거래량상위(`GSA10150`), 시가총액상위(`GSA10170`), 신고/신저(`GSS10180`), 해외시세분석(`GSA10600`) 가운데
+        하나를 부른다. `VOLUME`, `MARKET_CAP`, `NEW_HIGH`, `NEW_LOW` 와 해외시세분석의 `CHANGE_RATE`, `WEEK52_HIGH`, `WEEK52_LOW`, `PER`, `EPS`,
+        `DIVIDEND_YIELD`, `TRADING_VALUE` 를 받는다. 종목건수(`is_cnt`)는 `limit`(기본 10)이다. `exchange` 는 `NASDAQ`, `NYSE`, `AMEX` 이고,
+        해외시세분석 순위만 `ALL`(미국 전체)도 받는다.
+
+        - 거래량상위와 신고/신저의 기준일(`std_dy`)은 예시 입력대로 전일(`01`)이다. 해외시세분석의 순위(`rnk`)는 상위(`1`)이고 하위는 `params['rnk'] = '2'` 다.
+        - 신고/신저의 구분(`clsf`)은 명세가 엇갈린다(한글명 `1` 신고·`2` 신저, 설명 열 `0` 신고·`1` 신저). 예시 응답이 `1` 로 오른 종목을 받았으므로
+          `NEW_HIGH` 는 `1`, `NEW_LOW` 는 `2` 를 보낸다. 돌파구분(`clsf2`)은 예시 입력의 `0` 이다. 실계좌로는 확인하지 못했다.
+
+        순위(`rank`)는 응답에 순위 필드가 없어 배열 순서(1부터)를 쓴다."""
+        params = {} if params is None else params
+        limit = 10 if limit is None else limit
+        count = fn.js_string(limit)
+        analysis = _code_of(_KBSEC_US_ANALYSIS_CLSF, type)
+        if analysis is not None:
+            frex = _code_of(_KBSEC_US_ANALYSIS_EXCHANGE_CODE, exchange)
+            if frex is None:
+                raise BadRequest(f'{self.id} fetchOverseasRankings() 의 거래소는 ALL, NASDAQ, NYSE, AMEX 가운데 하나다: {fn.js_string(exchange)}')
+            tr_code = KBSEC_TR['MARKET_ANALYSIS_US']
+            request: Dict[str, Any] = {'frex_clsf': frex, 'clsf': analysis, 'rnk': '1', 'is_cnt': count}
+        else:
+            krx = None if exchange == 'ALL' else _code_of(_KBSEC_US_EXCHANGE_CODE, exchange)
+            if krx is None:
+                raise BadRequest(f"{self.id} fetchOverseasRankings('{fn.js_string(type)}') 의 거래소는 NASDAQ, NYSE, AMEX 가운데 하나다: {fn.js_string(exchange)}")
+            if type == 'VOLUME':
+                tr_code = KBSEC_TR['RANK_VOLUME_US']
+                request = {'krx_cd': krx, 'std_dy': '01', 'vlm': '', 'is_cnt': count}
+            elif type == 'MARKET_CAP':
+                tr_code = KBSEC_TR['RANK_MARKET_CAP_US']
+                request = {'krx_cd': krx, 'is_cnt': count}
+            elif type in ('NEW_HIGH', 'NEW_LOW'):
+                tr_code = KBSEC_TR['NEW_HIGH_LOW_US']
+                request = {'krx_cd': krx, 'clsf': '1' if type == 'NEW_HIGH' else '2', 'clsf2': '0', 'std_dy': '01', 'vlm': '', 'is_cnt': count}
+            else:
+                raise NotSupported(f'{self.id} fetchOverseasRankings() 는 {fn.js_string(type)} 순위를 지원하지 않는다')
+        body = self._call_tr(tr_code, self.extend(request, params))
+        rows = pick_grid(body, lambda first: 'is_cd' in first)['rows']
+        return [{
+            'rank': index + 1,
+            'symbol': f"{pick_str(row, 'is_cd')}/USD",
+            'exchange': pick_str(row, 'krx_cd'),
+            'name': pick_str(row, 'hngl_is_nm'),
+            'englishName': pick_str(row, 'eng_is_nm'),
+            'last': pick_num(row, 'now_prc_p4', 'cls_prc_now_prc_p4'),
+            'change': pick_num(row, 'bdy_cmpr_p4'),
+            'percentage': pick_num(row, 'up_dwn_r_p2'),
+            'volume': pick_num(row, 'thdy_vlm', 'vlm'),
+            'info': row,
+        } for index, row in enumerate(rows)]
+
     def fetch_holidays(self, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """미국 공휴일관리(`SPAM2508`). 처리구분은 설명대로 조회(`4`)를 보낸다(공식 예제는 `1`). ISO코드는 설명에 있는 미국(`US`)만 보낸다.
         종료일자(`end_dt`)는 필수 입력이라 `params['until']`(ms)의 한국 날짜를 보내고, 없으면 오늘이다. 등록일자와 공휴일구분코드처럼 설명이 없는
@@ -1219,7 +1300,9 @@ class kbsec(Exchange, ImplicitAPI):
                 'symbol': symbol,
                 'timestamp': None,
                 'datetime': None,
-                'last': pick_positive_num(ticker, 'now_prc', 'bdy_cls_prc', 'krx_bdy_clpr', 'expct_ccls_prc'),
+                # `krx_rgmk_clpr`(KRX 정규장 종가)은 2026-09-18 공지로 더해진 필드라 실측하지 못해 종가 뒤에 둔다. `expct_ccls_prc`(예상체결가)는
+                # 2026-09-03 공지로 호가(`IVU10070`)에서만 빠졌고 현재가(`IVU10140`) 명세에는 남아 있다.
+                'last': pick_positive_num(ticker, 'now_prc', 'bdy_cls_prc', 'krx_bdy_clpr', 'krx_rgmk_clpr', 'expct_ccls_prc'),
                 'bid': pick_num(ticker, 'b_sq1_askprc'),
                 'ask': pick_num(ticker, 's_sq1_askprc'),
                 'high': pick_num(ticker, 'hgh_prc'),
@@ -1519,7 +1602,7 @@ class kbsec(Exchange, ImplicitAPI):
         return market_session_block_reason('kbsec', base, self.milliseconds(), master_data_of(self.options), side, block_auction_buys)
 
     def _merge_kbsec_order_params(self, method: str, request: Dict[str, Any], params: Optional[Dict[str, Any]]) -> Dict[str, Any]:
-        """주문·취소 요청에 `params` 를 합친다. 주문 유형, 시장시간, 라우팅(`KBSEC_ORDER_OVERRIDABLE`)만 바꿀 수 있다."""
+        """주문·정정·취소 요청에 `params` 를 합친다. 주문 유형, 시장시간, 라우팅(`KBSEC_ORDER_OVERRIDABLE`)만 바꿀 수 있다."""
         return self._merge_order_params(method, request, params, KBSEC_ORDER_OVERRIDABLE)
 
     def create_order(self, symbol: str, type: str, side: str, amount: float, price: Num = None,
@@ -1639,6 +1722,8 @@ class kbsec(Exchange, ImplicitAPI):
         base = market['id'] or ''
         is_kr = not self._is_us(market)
         self.check_order_arguments(market, 'limit', side, amount, price, params)
+        self._assert_krx_tick_aligned(market, price, 'createTriggerOrder')
+        self._assert_krx_tick_aligned(market, trigger_price, 'createTriggerOrder', 'triggerPrice')
 
         if is_kr:
             self.refresh_market_calendar()
@@ -1827,17 +1912,24 @@ class kbsec(Exchange, ImplicitAPI):
         - `price` 가 필요하다. 빼면 요청 없이 `ArgumentsRequired` 다(빼고 보내면 단가 `0` 이 나간다).
         - 장 시간 밖이면 원주문 조회와 정정 요청을 보내지 않고 `MarketClosed` 다. `create_order` 와 같은 시간표이고, 정정은 신규 진입이 아니라서
           `blockAuctionBuys` 의 동시호가 매수 차단은 걸지 않는다.
+        - `params` 는 취소처럼 본문에 합친다(`partial` 은 빼고). 라이브러리가 채운 필드를 다른 값으로 바꾸려 하면 `BadRequest` 이고, 조건 인자
+          (`triggerPrice`, `stopPrice` 등)는 `create_order` 처럼 요청 없이 `NotSupported` 다.
         """
         params = {} if params is None else params
         amount, price = cast(Optional[float], fn.decimal_to_float(amount)), cast(Optional[float], fn.decimal_to_float(price))
         market = self.market(symbol)
         base = market['id'] or ''
+        # 조건 인자는 어떤 요청보다 먼저 거른다. 본문에 합치면 조건 없이 가격만 바뀐다.
+        for key in UNSUPPORTED_CONDITIONAL_PARAMS:
+            if self.safe_value(params, key) is not None:
+                raise NotSupported(f'{self.id} editOrder() does not support {key} (conditional orders): 조건 인자는 받지 않는다. 정정은 가격만 바꾼다')
         # 정정은 단가를 바꾸는 주문이다. 가격을 빼면 단가 '0' 이 나가므로 원주문 라우팅 조회를 포함해 어떤 요청보다 먼저 막는다.
         if price is None:
             raise ArgumentsRequired(f'{self.id} editOrder() requires a price argument')
         is_partial = params.get('partial') is True
         if is_partial and amount is None:
             raise ArgumentsRequired(f'{self.id} editOrder() 의 일부정정(params.partial)에는 옮길 수량 amount 가 필요하다')
+        extra = self.omit(params, 'partial')
         if self._is_us(market):
             if is_partial:
                 raise NotSupported(f'{self.id} editOrder() 의 일부정정(params.partial)은 해외 주문에서 지원하지 않는다(해외 정정은 가격만 바꾼다)')
@@ -1846,13 +1938,13 @@ class kbsec(Exchange, ImplicitAPI):
                 raise NotSupported(f'{self.id} editOrder() 는 해외 주문의 amount 를 받지 않는다. 원주문의 체결 수량을 믿을 만한 조회로 확인할 수 없다. '
                                    'amount 를 빼면 잔량 전부의 가격만 정정하고, 수량을 바꾸려면 취소한 뒤 다시 주문한다')
             self._assert_edit_session_open(symbol, base, False)
-            response = self._call_tr(KBSEC_TR['AMEND_CANCEL_US'], {
+            response = self._call_tr(KBSEC_TR['AMEND_CANCEL_US'], self._merge_kbsec_order_params('edit_order', {
                 'is_cd': base,
                 'orgn_ordr_no': id,
                 # 해외 TR(SKAM2102)의 구분 필드는 `crct_cncl_clsf` 다(국내의 `crct_clsf` 가 아니다). 스펙 밖 키는 구분이 빈 값으로 나간다.
                 'crct_cncl_clsf': '1',
                 'frgn_ordr_prc_p4': kbsec_num(price, 4),
-            })
+            }, extra))
             return self._edited_order(response, market, price, None)
         self._assert_krx_tick_aligned(market, price, 'editOrder')
         self._assert_edit_session_open(symbol, base, True)
@@ -1863,9 +1955,9 @@ class kbsec(Exchange, ImplicitAPI):
             sor = pick_str(original.get('info') or {}, 'sor_ordr_ccd') or self._default_order_sor(symbol)
         else:
             sor = self._resolve_order_sor(id, symbol)
-        response = self._call_tr(KBSEC_TR['AMEND_KR'], build_kr_order_body(
+        response = self._call_tr(KBSEC_TR['AMEND_KR'], self._merge_kbsec_order_params('edit_order', build_kr_order_body(
             base, KBSEC_ORDER_SIDE_KR['AMEND'], amount=amount if is_partial else 0, price=price, sor=sor,
-            override={'crct_clsf': '1' if is_partial else '2', 'orgn_ordr_no': id}))
+            override={'crct_clsf': '1' if is_partial else '2', 'orgn_ordr_no': id}), extra))
         new_id = pick_str(response, 'ordr_no', 'odno')
         logger.info('[kbsec] 정정주문 — 주문번호가 바뀌었다: orderId=%s newOrderId=%s symbol=%s price=%s sor=%s partial=%s', id, new_id, symbol, price, sor,
                     is_partial)
@@ -1973,29 +2065,30 @@ class kbsec(Exchange, ImplicitAPI):
         return isinstance(err, ExchangeError) and not (isinstance(err, AuthenticationError) and err.detail == KBSEC_ERROR_DETAIL['TOKEN_INVALID'])
 
     def _collect_tr_pages(self, tr_code: str, request: Dict[str, Any], parse: Callable[[Dict[str, Any]], Any], max_pages: Optional[int] = None,
-                                rows_of: Callable[[Dict[str, Any]], List[Dict[str, Any]]] = pick_array) -> Dict[str, Any]:
+                                rows_of: Callable[[Dict[str, Any]], List[Dict[str, Any]]] = pick_array,
+                                key_field: str = 'nxt_key') -> Dict[str, Any]:
         """다음키(`nxt_key`)가 있는 목록 TR 을 끝까지 읽어 `{'rows', 'truncated'}` 로 돌려준다. 첫 페이지만 보면 2페이지 이후 행이 빠진다.
 
         - 다음키가 빈 값이면 멈춘다(KB 는 마지막 페이지에 공백을 주고, `pick_str` 가 잘라 낸다).
         - 같은 다음키가 되풀이되면 그 페이지는 버리고 `truncated` 로 표시한다. 담으면 같은 행이 두 번 들어간다.
         - 페이지 상한은 `max_pages`(기본 `options['holdingsMaxPages']`)다. 상한에 걸리면 `truncated` 로 표시한다.
-        - 호출하는 쪽이 `request` 에 넣은 `nxt_key` 는 무시하고 처음부터 읽는다.
+        - 호출하는 쪽이 `request` 에 넣은 다음키는 무시하고 처음부터 읽는다. 다음키 필드는 `key_field`(기본 `nxt_key`)다.
         - 행은 첫 배열에서 읽는다. 그리드가 둘 이상인 TR 은 `rows_of` 로 행 그리드를 고른다.
 
         조회 실패는 그대로 던진다(빈 목록으로 삼키지 않는다).
         """
         page_limit: int = self.options['holdingsMaxPages'] if max_pages is None else max_pages
-        base = self.omit(request, 'nxt_key')
+        base = self.omit(request, key_field)
         rows: List[Any] = []
         next_key = ''
         truncated = False
         for page in range(page_limit):
             # 연속구분(`cn_clsf`)을 받는 TR 은 둘째 페이지부터 `1`(연속)을 보낸다.
             continued = {'cn_clsf': KBSEC_CONT_NEXT} if next_key != '' and 'cn_clsf' in base else {}
-            body = self._call_tr(tr_code, self.extend(base, continued, {'nxt_key': next_key}))
+            body = self._call_tr(tr_code, self.extend(base, continued, {key_field: next_key}))
             page_rows = [parse(row) for row in rows_of(body)]
             prev_key = next_key
-            next_key = pick_str(body, 'nxt_key')
+            next_key = pick_str(body, key_field)
             if next_key != '' and next_key == prev_key:
                 truncated = True
                 break
@@ -3429,6 +3522,46 @@ class kbsec(Exchange, ImplicitAPI):
             logger.warning('[kbsec] 예약주문 접수 목록 연속조회가 잘렸다: rows=%s from=%s to=%s', len(result['rows']), date_from, date_to)
         return result
 
+    def fetch_overseas_reserved_orders(self, symbol: Str = None, since: Int = None,
+                                             params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """미국 예약주문 목록(`SPQO2105`). 결과는 `{'rows', 'truncated'}` 다. 예약일자(`rsrv_dt`)는 `since` 의 한국 날짜이고 없으면 비워 보낸다.
+        `symbol` 을 주면 표준종목코드(`stnd_is_cd`)로 거른다. 매매구분과 원화통합증거금신청여부는 비워 보내고 `params` 로 채울 수 있다.
+        연속키(`cn_key`)로 `options['holdingsMaxPages']` 쪽까지 받는다. **라이브 미검증**이다. `cancel_reserved_order` 의 취소주문번호로
+        이 목록의 예약주문일련번호(`id`)를 넣으면 되는지는 명세에 없어 확인하지 못했다."""
+        params = {} if params is None else params
+        code = ''
+        if symbol is not None:
+            market = self.market(symbol)
+            if not self._is_us(market):
+                raise BadRequest(f'{self.id} fetchOverseasReservedOrders() 는 미국 종목만 받는다: {symbol}')
+            code = cast(str, market['id'])
+        date = kst_ymd(since) if since is not None else ''
+
+        def parse(row: Dict[str, Any]) -> Dict[str, Any]:
+            side_name = pick_str(row, 'trd_clsf')
+            return {
+                'id': pick_str(row, 'rsrv_ordr_sq'),
+                'symbol': f"{pick_str(row, 'is_no')}/USD",
+                'name': pick_str(row, 'is_nm'),
+                'side': 'buy' if side_name == '매수' else 'sell' if side_name == '매도' else 'unknown',
+                'sideName': side_name,
+                'orderTypeName': pick_str(row, 'ordr_typ_nm'),
+                'quantity': pick_num(row, 'ordr_q'),
+                'price': pick_num(row, 'frgn_ordr_prc_p4'),
+                'stopPrice': pick_num(row, 'frgn_stp_prc_p4'),
+                'reservedTime': pick_str(row, 'rsrv_tm'),
+                'canceledTime': pick_str(row, 'cncl_tm'),
+                'message': pick_str(row, 'msg'),
+                'info': row,
+            }
+
+        result = self._collect_tr_pages(KBSEC_TR['RESERVED_ORDERS_US'], self.extend({
+            'rsrv_dt': date, 'stnd_is_cd': code, 'trd_clsf': '', 'krw_unty_mgn_rqst_f': '',
+        }, params), parse, key_field='cn_key')
+        if result['truncated']:
+            logger.warning('[kbsec] 미국 예약주문 목록 연속조회가 잘렸다: rows=%s date=%s', len(result['rows']), date)
+        return result
+
     # ============ 거래 상세, 권리, 해외 주문내역 ============
 
     def fetch_ledger_entry_detail(self, date: str, sequence: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
@@ -3960,6 +4093,7 @@ class kbsec(Exchange, ImplicitAPI):
         fetchInvestorRanking = fetch_investor_ranking
         fetchThemeGroups = fetch_theme_groups
         fetchSectorRanking = fetch_sector_ranking
+        fetchOverseasRankings = fetch_overseas_rankings
         fetchHolidays = fetch_holidays
         fetchTicker = fetch_ticker
         parseTicker = parse_ticker
@@ -3999,6 +4133,7 @@ class kbsec(Exchange, ImplicitAPI):
         cancelReservedOrder = cancel_reserved_order
         fetchReservedOrderResults = fetch_reserved_order_results
         fetchReservedOrders = fetch_reserved_orders
+        fetchOverseasReservedOrders = fetch_overseas_reserved_orders
         fetchLedgerEntryDetail = fetch_ledger_entry_detail
         fetchCorporateActions = fetch_corporate_actions
         fetchOverseasOrders = fetch_overseas_orders

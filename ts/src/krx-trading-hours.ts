@@ -3,7 +3,7 @@
  * @description 한국 주식시장(KRX) 정규장 시간 체크
  *
  * KRX 정규장: 09:00 ~ 15:30 (KST). 대학수학능력시험일처럼 개장·마감이 달라지는 날은 `KRX_SPECIAL_SESSION_DAYS` 표가 안다(표에 없는 날은 평소 시각이다)
- * - 시간외 단일가: 16:00 ~ 18:00 (미구현)
+ * - KRX 애프터마켓: 16:00 ~ 20:00. 2026-09-14 에 시간외 단일가(16:00~18:00)를 대신해 생겼다. `isKrxAfterMarketOpen` 참조
  * - 주말/휴장일: 휴장. 휴장일은 공용 캘린더(`market-calendar.ts`)가 아는 날만 막는다
  *
  * NXT(넥스트레이드) 확장 세션: 프리 08:00~08:50 / 애프터 15:30~20:00 —
@@ -311,10 +311,30 @@ export function isNxtExtendedTradable(now: Date = new Date()): boolean {
     return session === 'pre-market' || session === 'after-market';
 }
 
+/** KRX 애프터마켓 시작 (16:00 KST) */
+const KRX_AFTER_OPEN_HOUR = 16;
+/** KRX 애프터마켓 종료 (20:00 KST) */
+const KRX_AFTER_CLOSE_HOUR = 20;
+
+/**
+ * KRX 애프터마켓(16:00~20:00 KST)이 열려 있는지. 한국투자증권 2026-09-09 공지대로 2026-09-14 에 시간외 단일가를 대신해 생겼다.
+ * 주말과 휴장일은 닫혀 있다. 수능일처럼 정규장 시각이 바뀌는 날의 애프터마켓 시각은 확인하지 못해 평소 시각으로 판정한다.
+ */
+export function isKrxAfterMarketOpen(now: Date = new Date()): boolean {
+    const kstWall = new Date(now.getTime() + KST_OFFSET_MS);
+    if (kstWall.getUTCDay() === 0 || kstWall.getUTCDay() === 6) return false;
+    if (isKRXHolidayUTC(kstWall)) return false;
+    const minutes = kstWall.getUTCHours() * 60 + kstWall.getUTCMinutes();
+    return minutes >= KRX_AFTER_OPEN_HOUR * 60 && minutes < KRX_AFTER_CLOSE_HOUR * 60;
+}
+
 // ============ 주문 게이트 ============
 
-/** KRX 주문 게이트가 여는 세션. `regular` 는 KRX 정규장(09:00~15:30), `nxt` 는 NXT 프리마켓·메인마켓·애프터마켓이다. */
-export type KrxOrderSession = 'regular' | 'nxt';
+/**
+ * KRX 주문 게이트가 여는 세션. `regular` 는 KRX 정규장(09:00~15:30), `nxt` 는 NXT 프리마켓·메인마켓·애프터마켓, `krx-after` 는
+ * KRX 애프터마켓(16:00~20:00)이다.
+ */
+export type KrxOrderSession = 'regular' | 'nxt' | 'krx-after';
 
 /** KRX 주문 게이트의 입력. */
 export interface KrxOrderGate {
@@ -352,7 +372,9 @@ export function krxOrderBlockReason(gate: KrxOrderGate): string | null {
     const regular = sessions.includes('regular') ? checkKRXTradingHoursAt(now) : undefined;
     const nxt = sessions.includes('nxt') ? getNxtSession(now) : undefined;
     const nxtOpen = nxt === 'pre-market' || nxt === 'main' || nxt === 'after-market';
-    if (regular?.tradable !== true && !nxtOpen) {
+    const krxAfterOpen = sessions.includes('krx-after') && isKrxAfterMarketOpen(now);
+    if (regular?.tradable !== true && !nxtOpen && !krxAfterOpen) {
+        if (regular === undefined && nxt === undefined) return 'KRX 애프터마켓 거래시간 외 (16:00~20:00)';
         if (regular === undefined) return `NXT 거래시간 외 (session=${nxt ?? 'closed'})`;
         return nxt === undefined ? `거래시간 외: ${regular.reason}` : `거래시간 외: ${regular.reason} (NXT session=${nxt})`;
     }

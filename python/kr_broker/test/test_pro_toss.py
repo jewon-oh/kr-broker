@@ -207,6 +207,36 @@ def test_order_event_frame_goes_to_order_callback() -> None:
     assert events == [('3', 'FILL', order)]
 
 
+def test_parse_personal_conditional_order_event() -> None:
+    conditional_order = {'conditionalOrderId': 'gaZIG-dYMWil8AAXyPmlRg', 'type': 'SINGLE', 'status': 'CANCELED', 'symbol': 'AAPL'}
+    raw = json.dumps({'type': 'message', 'topic': 'personal:conditional-order:3',
+                      'data': {'event': 'MODIFIED', 'accountSeq': '3', 'conditionalOrder': conditional_order}})
+    assert parse_toss_ws_frame(raw) == {'kind': 'conditionalOrder', 'data': {'accountSeq': '3', 'event': 'MODIFIED', 'conditionalOrder': conditional_order}}
+    raw = json.dumps({'type': 'message', 'topic': 'personal:conditional-order:3', 'data': {'event': 'WATCHING'}})
+    assert parse_toss_ws_frame(raw) == {'kind': 'unknown'}
+
+
+def test_conditional_order_subscription_is_declared_and_events_go_to_its_callback() -> None:
+    events: List[Tuple[Any, ...]] = []
+    orders: List[Tuple[Any, ...]] = []
+    conditional_order = {'conditionalOrderId': 'C1', 'symbol': 'AAPL', 'status': 'WATCHING'}
+
+    async def main() -> None:
+        connector = FakeConnector()
+        stream = new_stream(connector, on_order=lambda *a: orders.append(a), on_conditional_order=lambda *a: events.append(a))
+        stream.start([{'channel': 'order', 'accountSeq': '3'}, {'channel': 'conditionalOrder', 'accountSeq': '3'}])
+        await settle()
+        assert last_frame(connector.last) == [{'type': 'personal:order', 'codes': ['3']}, {'type': 'personal:conditional-order', 'codes': ['3']}]
+        connector.last.feed(json.dumps({'type': 'message', 'topic': 'personal:conditional-order:3',
+                                        'data': {'event': 'WATCHING', 'accountSeq': '3', 'conditionalOrder': conditional_order}}))
+        await settle()
+        await stream.stop()
+
+    asyncio.run(main())
+    assert events == [('3', 'WATCHING', conditional_order)]
+    assert orders == []
+
+
 def test_sends_plain_text_ping_on_interval() -> None:
     async def main() -> List[str]:
         connector = FakeConnector()

@@ -51,7 +51,7 @@ TypeScript 판과 Python 판이 있습니다. Python 판은 ccxt처럼 동기(`k
 <!-- coverage:start -->
 <!-- 이 구간은 `docs/coverage/` 자료로 만든 생성물입니다. 손으로 고치지 않고, 자료를 고친 뒤 `pnpm docs:gen`을 실행합니다. -->
 
-공식 API 대비 지원 비율은 `kis` 99.4%(332/334), `toss` 93.3%(42/45), `kbsec` 88.2%(82/93)입니다. 통합 메서드나 확장 메서드로 호출하는 API만 집계했습니다.
+공식 API 대비 지원 비율은 `kis` 99.4%(332/334), `toss` 93.6%(44/47), `kbsec` 88.8%(87/98)입니다. 통합 메서드나 확장 메서드로 호출하는 API만 집계했습니다.
 
 | 값 | 뜻 |
 |---|---|
@@ -70,8 +70,9 @@ TypeScript 판과 Python 판이 있습니다. Python 판은 ccxt처럼 동기(`k
 | 최근 체결 `fetchTrades` | ⚠️ | ✅ | ✅ | `kis` 국내만 지원합니다. 체결에 날짜가 없어 호출마다 일봉을 한 번 더 조회하고, 거래량이 있는 가장 최근 거래일을 날짜로 붙입니다. 날짜가 바뀌는 행부터는 시각을 비웁니다. 방향과 체결 id가 없습니다.<br>`toss` 당일 최근 체결을 최대 50건 받습니다. 방향과 체결 id가 없습니다.<br>`kbsec` 국내는 체결에 날짜가 없어 호출마다 일봉을 한 번 더 조회하고, 거래량이 있는 가장 최근 거래일을 날짜로 붙입니다. 코스닥 종목은 `options.masterData`로 시장을 알아야 일봉을 코스닥으로 조회합니다. 날짜가 바뀌는 행부터는 시각을 비웁니다. 방향은 채우지 않습니다. 해외는 체결구분으로 방향을 채웁니다. |
 | 캔들 `fetchOHLCV` | ✅ | ⚠️ | ⚠️ | `kis` 야후 파이낸스에서 받습니다. 미국 일봉이 비면 한국투자증권 API로 받습니다.<br>`toss` 1분봉과 일봉만 받습니다. 미국은 확인하지 못했습니다.<br>`kbsec` 국내만 지원합니다. 코스닥 종목은 `options.masterData`로 시장을 알면 코스닥으로 조회하고, 모르면 `params.mkt_clsf`에 `'1'`을 줍니다. 해외 차트는 실계좌에서 15분 지연 시세라 `fetchOverseasCandles`로 따로 줍니다. |
 | 종목 목록 `fetchMarkets` | ✅ | ✅ | ❌ | `kis` `masterData`가 필요합니다.<br>`toss` `taker`와 `maker`는 시장별 기본 위탁수수료율입니다.<br>`kbsec` 해외 종목 목록 API(`SIAM4983`)가 있습니다. 국내 종목 목록 API는 확인 불가입니다. |
-| 실시간 시세 `createPriceStream` | ⚠️ | ⚠️ | ➖ | `kis` 미국은 지연 체결만 받습니다.<br>`toss` 체결·호가·본인 주문 이벤트를 모두 지원합니다(`createPriceStream`). 호가 구독 초기 스냅샷은 없어 REST로 먼저 조회해야 합니다.<br>`kbsec` 웹소켓 API가 없습니다. |
-| 실시간(ccxt Pro) | ⚠️ | ⚠️ | ➖ | `kis` 미국은 지연 체결과 1단계 호가만 받습니다. `watchOrders`는 `options.htsId`가 필요합니다. 같은 앱키와 접속키로 다른 연결이 있으면 새 연결이 끊깁니다.<br>`toss` `watchTicker`는 체결 가격만 채웁니다.<br>`kbsec` 웹소켓 API가 없습니다. |
+| 통화 목록 `fetchCurrencies` | 🔁 | 🔁 | 🔁 | `kis` 통화 목록 API가 없어 종목에서 만든 목록(`currencies`)을 돌려줍니다.<br>`toss` 통화 목록 API가 없어 종목에서 만든 목록(`currencies`)을 돌려줍니다.<br>`kbsec` 통화 목록 API가 없어 종목에서 만든 목록(`currencies`)을 돌려줍니다. |
+| 실시간 시세 `createPriceStream` | ⚠️ | ⚠️ | ➖ | `kis` 미국은 지연 체결만 받습니다.<br>`toss` 체결·호가·본인 주문·본인 조건주문 이벤트를 모두 지원합니다(`createPriceStream`). 호가 구독 초기 스냅샷은 없어 REST로 먼저 조회해야 합니다.<br>`kbsec` 웹소켓 API가 없습니다. |
+| 실시간(ccxt Pro) | ⚠️ | ⚠️ | ➖ | `kis` 미국은 지연 체결과 10단계 호가를 받습니다. `watchOrders`는 `options.htsId`가 필요합니다. 같은 앱키와 접속키로 다른 연결이 있으면 새 연결이 끊깁니다.<br>`toss` `watchTicker`는 체결 가격만 채웁니다.<br>`kbsec` 웹소켓 API가 없습니다. |
 | 잔고 `fetchBalance` | ✅ | ✅ | ✅ |  |
 | 수수료율 `fetchTradingFee` | ✅ | ✅ | 🔁 | `kis` 고정 요율표를 사용합니다.<br>`toss` 조회한 뒤 24시간 캐시합니다.<br>`kbsec` 공시 요율로 추정합니다. |
 | 매수 가능 금액 | ⚠️ | ✅ | ✅ | `kis` 국내 주문 가능 현금만 `fetchBalance`에 담습니다.<br>`toss` `fetchBalance`에 담습니다.<br>`kbsec` `fetchBuyableAmount`와 `fetchOverseasBuyableAmount`로 조회합니다. |
@@ -90,6 +91,7 @@ TypeScript 판과 Python 판이 있습니다. Python 판은 ccxt처럼 동기(`k
 | 종료 주문 `fetchClosedOrders` | 🔁 | ✅ | ⚠️ | `kis` `fetchOrders` 결과에서 체결 완료만 고릅니다.<br>`toss` 전량 체결만 돌려줍니다. 100건씩 최대 10쪽을 받습니다.<br>`kbsec` 국내만 지원합니다. `since`는 적용하지 않습니다. 체결 내역 상세는 `fetchMyTrades`로 봅니다. |
 | 취소 주문 `fetchCanceledOrders` | 🔁 | ✅ | ⚠️ | `kis` `fetchOrders` 결과에서 취소 주문만 고릅니다. 미국 주문은 취소 표시가 없어 나오지 않습니다.<br>`toss` `fetchClosedOrders`와 같은 조회에서 취소 주문과 정정으로 대체된 주문을 고릅니다.<br>`kbsec` 국내만 지원합니다. `fetchOrders` 결과에서 취소 주문만 고릅니다. `since`는 적용하지 않습니다. |
 | 체결 내역 `fetchMyTrades` | ✅ | 🔁 | ✅ | `kis` `fee`가 비어 있습니다.<br>`toss` 주문 목록 API로 만듭니다. 주문 하나가 거래 하나이고 수량은 누적 체결 수량이라, 같은 id 는 덮어써야 합니다. |
+| 입출금·거래 원장 `fetchLedger` | ❌ | ❓ | ❌ | `kis` 입출금과 거래를 한데 돌려주는 원장 API를 찾지 못했습니다.<br>`toss` 매매, 입출금, 환전, 배당, 이자, 이체를 거래 내역 API로 받습니다. 100건씩 최대 10쪽까지 받고, 거래마다 고유 id가 없어 `id`는 비어 있습니다.<br>`kbsec` 입출금과 거래를 한데 돌려주는 원장 API를 찾지 못했습니다. |
 | 휴장일 `fetchMarketCalendar` | ⚠️ | ✅ | ⚠️ | `kis` 국내만, 실전만 지원합니다. `params.market`이 `US`면 `NotSupported`입니다.<br>`toss` 세션 시각 원본은 `fetchMarketSessions`로 받습니다.<br>`kbsec` 국내만 지원합니다. `params.market`이 `US`면 `NotSupported`입니다. |
 | 종목 정보 `fetchStocks` | ✅ | ✅ | ✅ | `kis` 해외 종목은 지원하지 않습니다. `BadSymbol`을 던집니다.<br>`toss` 200종목을 초과해도 나누어 호출하지 않습니다.<br>`kbsec` 국내만 지원합니다. 해외 종목코드로도 조회되는지는 명세에 없어 확인 불가입니다. |
 | 거래정지와 경고 `fetchStockWarnings` | ➖ | ✅ | ➖ | `kis` 토스증권과 같은 유의사항 목록이 없습니다. VI 발동 기록은 `fetchVolatilityInterruptions`로, 정리매매와 단기과열 여부, 시장경고 구분은 `fetchStockStatus`로 받습니다.<br>`kbsec` 토스증권과 같은 유의사항 목록이 없습니다. 종목 하나의 매매제한과 위험등급은 `fetchTradingRestriction`으로 받습니다. |

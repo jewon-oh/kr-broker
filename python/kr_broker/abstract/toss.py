@@ -36,6 +36,7 @@ class ImplicitAPI:
     private_account_get_commissions = privateAccountGetCommissions = Entry('commissions', ['private', 'account'], 'GET', {'cost': 1, 'bucket': 'order_info', 'peak': True})
     private_account_get_sellable_quantity = privateAccountGetSellableQuantity = Entry('sellable-quantity', ['private', 'account'], 'GET', {'cost': 1, 'bucket': 'order_info', 'peak': True})
     private_account_get_orders = privateAccountGetOrders = Entry('orders', ['private', 'account'], 'GET', {'cost': 1, 'bucket': 'order_history'})
+    private_account_get_transactions = privateAccountGetTransactions = Entry('transactions', ['private', 'account'], 'GET', {'cost': 1, 'bucket': 'transaction'})
     private_account_get_orders_orderid = privateAccountGetOrdersOrderId = Entry('orders/{orderId}', ['private', 'account'], 'GET', {'cost': 1, 'bucket': 'order_history'})
     private_account_get_conditional_orders = privateAccountGetConditionalOrders = Entry('conditional-orders', ['private', 'account'], 'GET', {'cost': 1, 'bucket': 'conditional_order_history'})
     private_account_get_conditional_orders_conditionalorderid = privateAccountGetConditionalOrdersConditionalOrderId = Entry('conditional-orders/{conditionalOrderId}', ['private', 'account'], 'GET', {'cost': 1, 'bucket': 'conditional_order_history'})

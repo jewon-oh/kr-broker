@@ -9,6 +9,7 @@ global.fetch = mockFetch as unknown as typeof fetch;
 
 import { kbsec } from '../../kbsec';
 import { NotSupported } from '../../base/errors';
+import { noopLogger, setLogger, type BrokerLogger } from '../../logger';
 import { KBSEC_TR } from '../kbsec-types';
 import { __resetKbsecTokenBreaker } from '../../testing';
 import { CREDS, routeTr, trBody } from './support/kbsec-fetch';
@@ -108,7 +109,17 @@ describe('fetchRankings', () => {
             },
         });
 
-        const items = await newExchange().fetchRankings('EXTENDED_HOURS_CHANGE_RATE');
+        const warn = vi.fn();
+        setLogger({ debug: vi.fn(), info: vi.fn(), warn, error: vi.fn() } as unknown as BrokerLogger);
+        let items;
+        try {
+            items = await newExchange().fetchRankings('EXTENDED_HOURS_CHANGE_RATE');
+        } finally {
+            setLogger(noopLogger);
+        }
+
+        // KB증권이 2026-09-16 공지로 IVS11190 의 이용 중지를 알려 사용 중단 경고를 남긴다.
+        expect(warn.mock.calls.some((call) => String(call[0]).includes('사용 중단'))).toBe(true);
 
         expect(trBody(mockFetch, KBSEC_TR.RANK_EXTENDED_HOURS_CHANGE_RATE).dataBody).toMatchObject({ mkt_clsf: '1', srt_clsf: '1', thdy_bdy_clsf: '1' });
         expect(items).toMatchObject([

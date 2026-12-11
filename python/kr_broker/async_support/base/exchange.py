@@ -11,7 +11,7 @@ HTTP 는 aiohttp 로 보낸다. 세션은 처음 요청할 때 열리고, 다 �
 
 import asyncio
 import logging
-from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Set, TypeVar, cast
+from typing import TYPE_CHECKING, Any, Awaitable, Callable, Dict, List, Optional, Set, TypeVar, cast
 
 import aiohttp
 
@@ -21,7 +21,9 @@ from kr_broker.base import functions as fn
 from kr_broker.base.errors import (
     BaseError, ExchangeError, NetworkError, NotSupported, NullResponse, OperationFailed, OrderOutcomeUnknown, RequestTimeout,
 )
-from kr_broker.base.exchange import Exchange as BaseExchange, assert_secure_url, redact_body_for_log, redact_headers_for_log, url_for_error
+from kr_broker.base.exchange import (
+    Exchange as BaseExchange, assert_secure_url, monotonic_ms, redact_body_for_log, redact_headers_for_log, url_for_error,
+)
 from kr_broker.base.types import (
     ApiName, Balances, Int, MarketInterface, Num, Order, OrderBook, Str, Strings, Ticker, Tickers, Trade, TradingFeeInterface,
 )
@@ -146,7 +148,12 @@ class Exchange(BaseExchange):
             if self.enableRateLimit:
                 await self.throttle(self.calculate_rate_limiter_cost(api, method, path, params, config), fn.safe_string(config, 'bucket'))
             if is_private:
-                await self.authenticate(path, api, method, params, headers, body)
+                if is_order:
+                    # 주문은 토큰 준비에도 마감을 둔다. 마감을 넘기면 요청을 만들기 전이므로 주문은 나가지 않았다(결과 불명이 아니다).
+                    await self._within_order_token_deadline(self.authenticate(path, api, method, params, headers, body), f'{method} {path}',
+                                                           fn.safe_number(config, 'orderTokenUntil'))
+                else:
+                    await self.authenticate(path, api, method, params, headers, body)
             try:
                 self.lastRestRequestTimestamp = fn.milliseconds()
                 request = self.sign(path, api, method, params, headers, body)
@@ -173,6 +180,25 @@ class Exchange(BaseExchange):
                 wait_ms = max(retry_delay, retry_after if isinstance(retry_after, (int, float)) else 0)
                 if wait_ms > 0:
                     await self.sleep(wait_ms)
+
+    async def _within_order_token_deadline(self, work: Awaitable[Any], label: str,  # type: ignore[override]
+                                          until: Optional[float] = None) -> Any:
+        """주문 전에 하는 토큰 준비(`work`)를 마감 안에 마치게 한다. 마감(`until`, 없으면 지금부터 `orderTokenDeadline`)을 넘기면 기다리지 않고
+        `OrderTokenNotReady` 를 던진다. 밀린 준비는 취소하지 않고 백그라운드에서 끝나게 둔다(토큰 저장소 쓰기를 중간에 끊지 않는다). 그 실패는 삼킨다."""
+        deadline = until if until is not None else monotonic_ms() + self._order_token_deadline_ms()
+        task = asyncio.ensure_future(work)
+        done, _ = await asyncio.wait({task}, timeout=max(0.0, deadline - monotonic_ms()) / 1000)
+        if task in done:
+            return task.result()
+        self._background_tasks.add(task)
+        task.add_done_callback(self._late_token_done)
+        raise self._order_token_not_ready(label)
+
+    def _late_token_done(self, task: 'asyncio.Task[Any]') -> None:
+        """마감을 넘긴 토큰 준비가 끝났다. 결과는 쓰지 않고, 실패도 이미 `OrderTokenNotReady` 로 알렸으므로 로그만 남긴다."""
+        self._background_tasks.discard(task)
+        if not task.cancelled() and task.exception() is not None:
+            logger.debug('%s 마감을 넘긴 토큰 준비가 실패했다', self.id, exc_info=task.exception())
 
     async def authenticate(self, path: str, api: ApiName, method: str, params: Dict[str, Any],  # type: ignore[override]
                            headers: Optional[Dict[str, str]], body: Str) -> None:

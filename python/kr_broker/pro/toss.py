@@ -24,7 +24,7 @@ from kr_broker.async_support.base.ws.client import session_connector
 from kr_broker.async_support.base.ws.watch_hub import WatchHub
 from kr_broker.base.errors import ExchangeClosedByUser
 from kr_broker.base.types import Int, Str
-from kr_broker.pro.toss_price_ws import OnOrder, OnOrderbook, OnTrade, TossPriceWs, TossWsSub
+from kr_broker.pro.toss_price_ws import OnConditionalOrder, OnOrder, OnOrderbook, OnTrade, TossPriceWs, TossWsSub
 
 
 class toss(kr_broker.async_support.toss):
@@ -48,16 +48,18 @@ class toss(kr_broker.async_support.toss):
         })
 
     def create_price_stream(self, on_trade: Optional[OnTrade] = None, on_orderbook: Optional[OnOrderbook] = None,
-                            on_order: Optional[OnOrder] = None) -> TossPriceWs:
+                            on_order: Optional[OnOrder] = None, on_conditional_order: Optional[OnConditionalOrder] = None) -> TossPriceWs:
         """실시간 시세·주문 스트림을 만든다. 이 인스턴스의 액세스 토큰(REST 와 같은 토큰)과 HTTP 세션을 쓴다. 구독은 반환값의 `start(subs)` 로 시작한다.
 
         시세 구독(`{'channel': 'trade' | 'orderbook', 'market', 'symbol'}`)의 `symbol` 은 통합 심볼이 아니라 토스 원본 코드다(미국은 대문자 티커,
         국내는 6자리 숫자). 본인 주문 구독(`{'channel': 'order', 'accountSeq'}`)은 종목이 아니라 계좌 순번을 넣는다. 인증된 호출을 한 번 한 뒤의
         `self.uid` 나 `GET /accounts` 응답에서 얻는다. `on_order` 가 주는 `order` 는 REST 주문 조회와 같은 원본이라, 주문 구조가 필요하면
-        `self.parse_order(order)` 를 부른다.
+        `self.parse_order(order)` 를 부른다. 본인 조건주문 구독(`{'channel': 'conditionalOrder', 'accountSeq'}`)은 `on_conditional_order` 로
+        REST 조건주문 상세와 같은 원본을 준다. 끊긴 사이의 이벤트는 다시 오지 않으므로, 다시 연결되면 `fetch_open_orders(..., {'trigger': True})`
+        등으로 상태를 맞춘다.
         """
         return TossPriceWs(lambda: self.token_auth().get_access_token(), session_connector(self),
-                           on_trade=on_trade, on_orderbook=on_orderbook, on_order=on_order)
+                           on_trade=on_trade, on_orderbook=on_orderbook, on_order=on_order, on_conditional_order=on_conditional_order)
 
     # ============ 실시간(ccxt pro) ============
 

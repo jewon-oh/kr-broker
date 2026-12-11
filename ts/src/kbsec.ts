@@ -157,7 +157,8 @@ const READ_TIMEOUT_MS = 20_000;
 const ORDER_TIMEOUT_MS = 25_000;
 
 /**
- * 요청 사이 간격(ms, 비용 1 기준). KB 는 호출 제한 수치를 공개하지 않는다. 초당 2~3회로 낮게 시작하고 실측으로 조정한다.
+ * 요청 사이 간격(ms, 비용 1 기준). API 카탈로그는 TR 마다 `rateLimitRule`(`requestLimit` 200, `refreshPeriod` 5, `waitingPeriod` 3)을 적지만
+ * 단위와 뜻은 카탈로그와 개발 가이드 어디에도 설명이 없다. 그래서 초당 2~3회로 낮게 시작하고 실측으로 조정한다.
  * 과거에는 이 증권사에 전용 값이 없어 다른 거래소의 기본값(초당 10회)이 적용됐다.
  */
 const RATE_LIMIT_MS = 400;
@@ -502,6 +503,39 @@ export interface KbsecReservedOrderEntry extends KrTimestamped {
 
 export interface KbsecReservedOrdersFetch {
     rows: KbsecReservedOrderEntry[];
+    truncated: boolean;
+}
+
+/** 미국 예약주문 한 줄(`SPQO2105`). */
+export interface KbsecOverseasReservedOrderEntry {
+    /** 예약주문일련번호(`rsrv_ordr_sq`) */
+    id: string;
+    symbol: string;
+    /** 종목명(`is_nm`) */
+    name: string;
+    /** 매매구분(`trd_clsf`)에서 옮긴 방향. 원문이 `매수`, `매도`가 아니면 `unknown`이다 */
+    side: KbsecTradeSide;
+    /** 매매구분(`trd_clsf`) 원문 */
+    sideName: string;
+    /** 주문유형명(`ordr_typ_nm`) 원문 */
+    orderTypeName: string;
+    /** 주문수량(`ordr_q`) */
+    quantity: number;
+    /** 해외주문가격(`frgn_ordr_prc_p4`) */
+    price: number;
+    /** 해외중단가격(`frgn_stp_prc_p4`) */
+    stopPrice: number;
+    /** 예약시간(`rsrv_tm`, HHMMSS) */
+    reservedTime: string;
+    /** 취소시간(`cncl_tm`, HHMMSS). 취소되지 않았으면 빈 문자열 */
+    canceledTime: string;
+    /** 메시지(`msg`) 원문 */
+    message: string;
+    info: Dict;
+}
+
+export interface KbsecOverseasReservedOrdersFetch {
+    rows: KbsecOverseasReservedOrderEntry[];
     truncated: boolean;
 }
 
@@ -987,6 +1021,50 @@ export interface KbsecRankingItem {
     /** 등락율(`up_dwn_r_p2`) */
     percentage: number;
     /** 거래량(TR 마다 필드명이 다르다 — 등락률상위는 `vlm`, 거래량상위는 `acml_vlm`) */
+    volume: number;
+    info: Dict;
+}
+
+/** 미국 거래소. 해외 순위 TR 의 거래소코드(`krx_cd`: `NAS`, `NYS`, `AMX`)와 해외거래소구분(`frex_clsf`)으로 옮긴다. */
+export type KbsecUsExchange = 'NASDAQ' | 'NYSE' | 'AMEX';
+
+const KBSEC_US_EXCHANGE_CODE: Record<KbsecUsExchange, string> = { NASDAQ: 'NAS', NYSE: 'NYS', AMEX: 'AMX' };
+
+/** 해외시세분석(`GSA10600`)의 해외거래소구분(`frex_clsf`). `ALL`은 미국 전체(`AA`)다. */
+const KBSEC_US_ANALYSIS_EXCHANGE_CODE: Record<KbsecUsExchange | 'ALL', string> = { ALL: 'AA', NASDAQ: 'AB', NYSE: 'AC', AMEX: 'AD' };
+
+/**
+ * 미국 종목 순위. `VOLUME`은 거래량상위(`GSA10150`), `MARKET_CAP`은 시가총액상위(`GSA10170`), `NEW_HIGH`와 `NEW_LOW`는
+ * 신고/신저(`GSS10180`)다. 나머지는 해외시세분석(`GSA10600`)의 구분(`clsf`)이다: `CHANGE_RATE` 전일대비(`1`), `WEEK52_HIGH`
+ * 52주 신고가(`4`), `WEEK52_LOW` 52주 신저가(`5`), `PER`(`6`), `EPS`(`7`), `DIVIDEND_YIELD` 배당수익률(`8`), `TRADING_VALUE` 거래대금(`a`).
+ */
+export type KbsecOverseasRankingType =
+    | 'VOLUME' | 'MARKET_CAP' | 'NEW_HIGH' | 'NEW_LOW'
+    | 'CHANGE_RATE' | 'WEEK52_HIGH' | 'WEEK52_LOW' | 'PER' | 'EPS' | 'DIVIDEND_YIELD' | 'TRADING_VALUE';
+
+const KBSEC_US_ANALYSIS_CLSF: Partial<Record<KbsecOverseasRankingType, string>> = {
+    CHANGE_RATE: '1', WEEK52_HIGH: '4', WEEK52_LOW: '5', PER: '6', EPS: '7', DIVIDEND_YIELD: '8', TRADING_VALUE: 'a',
+};
+
+/** 미국 종목 순위 행 하나. 네 TR 이 공통으로 주는 필드만 정리했다. 나머지 원문은 `info`에 있다. */
+export interface KbsecOverseasRankingItem {
+    /** 순위. 응답에 순위 필드가 없어 배열 순서(1부터)를 쓴다. 서버가 준 값이 아니라 추정값이다 */
+    rank: number;
+    /** 통합 심볼(`AAPL/USD`) */
+    symbol: string;
+    /** 거래소코드(`krx_cd`) 원문 */
+    exchange: string;
+    /** 한글종목명(`hngl_is_nm`) */
+    name: string;
+    /** 영문종목명(`eng_is_nm`) */
+    englishName: string;
+    /** 현재가(`now_prc_p4`). 시가총액상위는 종가현재가(`cls_prc_now_prc_p4`)다 */
+    last: number;
+    /** 전일대비(`bdy_cmpr_p4`) 원문 값. 전일대비구분코드(`bdy_cmpr_ccd`)는 `info`에 있다 */
+    change: number;
+    /** 등락율(`up_dwn_r_p2`, %) 원문 값 */
+    percentage: number;
+    /** 거래량. 거래량상위는 당일거래량(`thdy_vlm`), 나머지는 거래량(`vlm`)이다 */
     volume: number;
     info: Dict;
 }
@@ -1735,7 +1813,7 @@ export class kbsec extends Exchange {
                 option: false,
                 sandbox: false,
                 fetchMarkets: false,
-                fetchCurrencies: false,
+                fetchCurrencies: 'emulated',
                 fetchTicker: true,
                 fetchTickers: false,
                 fetchOrderBook: true,
@@ -2050,12 +2128,20 @@ export class kbsec extends Exchange {
 
     /**
      * 국내 지정가가 호가 단위 표에 맞지 않으면 요청 전에 `InvalidOrder` 다. KB 는 종목 유형을 알려 주는 경로가 없어 `options.masterData` 가
-     * 주식(`STOCK`)이라고 알려 줄 때만 검사한다. 모르면 서버(`1896` 주문단가 오류)에 맡긴다.
+     * 주식(`STOCK`)이라고 알려 줄 때만 호가 단위 표로 검사한다. 종목 유형을 모르거나 주식이 아니어도 국내 가격은 원 단위 정수라, 소수가 있으면
+     * `InvalidOrder` 다. 주문 본문은 정수로 반올림해 싣기 때문에, 이 검사가 없으면 70050.5 원이 70051 원으로 바뀌어 나간다.
      */
-    private assertKrxTickAligned(market: MarketInterface, price: Num, method: string): void {
-        if (price === undefined || this.isUs(market) || this.domesticSecurityType(market) !== 'STOCK') return;
-        const violation = krxTickViolation(price);
-        if (violation !== null) throw new InvalidOrder(`${this.id} ${method}() ${violation} (${market.symbol})`, { detail: KRX_TICK_INVALID_DETAIL });
+    private assertKrxTickAligned(market: MarketInterface, price: Num, method: string, label = 'price'): void {
+        if (price === undefined || this.isUs(market)) return;
+        const what = label === 'price' ? '' : `${label} `;
+        if (this.domesticSecurityType(market) === 'STOCK') {
+            const violation = krxTickViolation(price);
+            if (violation !== null) throw new InvalidOrder(`${this.id} ${method}() ${what}${violation} (${market.symbol})`, { detail: KRX_TICK_INVALID_DETAIL });
+            return;
+        }
+        if (!Number.isInteger(price)) {
+            throw new InvalidOrder(`${this.id} ${method}() ${what}국내 가격은 원 단위 정수다: ${price} (${market.symbol})`, { detail: KRX_TICK_INVALID_DETAIL });
+        }
     }
 
     /** 종목기본정보(`SIQM4900`) 원문 한 행. `fetchStocks`·`fetchTradingRestriction`이 함께 쓴다. 국내만 지원한다. */
@@ -2263,6 +2349,9 @@ export class kbsec extends Exchange {
      * 종목 순위. 국내만 지원한다. `FLUCTUATION`(등락률상위)·`VOLUME`(거래량상위)·`PROGRAM_TRADING`(프로그램매매상위)·
      * `TRADING_VALUE`(거래대금상위)·`OPEN_CHANGE_RATE`(시가대비등락률상위)·`EXTENDED_HOURS_CHANGE_RATE`(기간외등락률순위)·
      * `SURGE_PLUNGE`(급등/급락 상위) 일곱 가지를 받고, 나머지는 `NotSupported` 다.
+     *
+     * `EXTENDED_HOURS_CHANGE_RATE`(`IVS11190`)는 사용 중단 예정이다. KB증권이 2026-09-16 공지로 이 TR 의 이용 중지를 알렸고 API 카탈로그에서도
+     * 빠졌다. 부르면 경고 로그를 남기고, 다음 판에서 지운다.
      */
     async fetchRankings(type: KbsecRankingType, params: Dict = {}): Promise<KbsecRankingItem[]> {
         switch (type) {
@@ -2375,6 +2464,7 @@ export class kbsec extends Exchange {
      * 없어(명세에 없음) 배열 순서(1부터)를 순위로 쓴다 — `srt_clsf`대로 이미 정렬된 응답이라는 전제다.
      */
     private async fetchExtendedHoursChangeRateRanking(params: Dict): Promise<KbsecRankingItem[]> {
+        logger.warn('[kbsec] fetchRankings(\'EXTENDED_HOURS_CHANGE_RATE\') 는 사용 중단 예정이다. KB증권이 2026-09-16 공지로 IVS11190 의 이용 중지를 알렸다. 다음 판에서 지운다');
         const body = await this.callTr(KBSEC_TR.RANK_EXTENDED_HOURS_CHANGE_RATE, {
             mkt_clsf: '1', srt_clsf: '1', thdy_bdy_clsf: '1', inq_cnt: '10',
             ...params,
@@ -2559,6 +2649,65 @@ export class kbsec extends Exchange {
     }
 
     /**
+     * 미국 종목 순위. `type`에 따라 거래량상위(`GSA10150`), 시가총액상위(`GSA10170`), 신고/신저(`GSS10180`), 해외시세분석(`GSA10600`) 가운데
+     * 하나를 부른다. 종목건수(`is_cnt`)는 `limit`(기본 10)이다. 응답 시세는 TR 이 주는 대로다(거래량상위와 신고/신저 예시 응답은
+     * 시세구분이 `15분지연`이었다). `exchange`의 `ALL`(미국 전체)은 해외시세분석 순위만 받는다.
+     *
+     * - 거래량상위와 신고/신저의 기준일(`std_dy`)은 예시 입력대로 전일(`01`)이다. 5일 이상은 `params.std_dy`로 바꾼다.
+     * - 해외시세분석의 순위(`rnk`)는 상위(`1`)다. 하위는 `params.rnk: '2'`다.
+     * - 신고/신저의 구분(`clsf`)은 명세가 엇갈린다. 한글명은 `1` 신고·`2` 신저, 설명 열은 `0` 신고·`1` 신저다. 예시 응답이 `1`을 보내 오른
+     *   종목(현재가가 고가에 가깝다)을 받았으므로 한글명대로 `NEW_HIGH`는 `1`, `NEW_LOW`는 `2`를 보낸다. 실계좌로는 확인하지 못했다.
+     *   돌파구분(`clsf2`)도 같은 식으로 엇갈려 예시 입력의 `0`을 보낸다. 바꾸려면 `params`로 넘긴다.
+     */
+    async fetchOverseasRankings(
+        type: KbsecOverseasRankingType, exchange: KbsecUsExchange | 'ALL' = 'NASDAQ', limit = 10, params: Dict = {},
+    ): Promise<KbsecOverseasRankingItem[]> {
+        const count = String(limit);
+        const analysis = KBSEC_US_ANALYSIS_CLSF[type];
+        let trCode: string;
+        let request: Dict;
+        if (analysis !== undefined) {
+            const frex = KBSEC_US_ANALYSIS_EXCHANGE_CODE[exchange];
+            if (frex === undefined) throw new BadRequest(`${this.id} fetchOverseasRankings() 의 거래소는 ALL, NASDAQ, NYSE, AMEX 가운데 하나다: ${String(exchange)}`);
+            trCode = KBSEC_TR.MARKET_ANALYSIS_US;
+            request = { frex_clsf: frex, clsf: analysis, rnk: '1', is_cnt: count };
+        } else {
+            const krx = exchange === 'ALL' ? undefined : KBSEC_US_EXCHANGE_CODE[exchange];
+            if (krx === undefined) throw new BadRequest(`${this.id} fetchOverseasRankings('${type}') 의 거래소는 NASDAQ, NYSE, AMEX 가운데 하나다: ${String(exchange)}`);
+            switch (type) {
+                case 'VOLUME':
+                    trCode = KBSEC_TR.RANK_VOLUME_US;
+                    request = { krx_cd: krx, std_dy: '01', vlm: '', is_cnt: count };
+                    break;
+                case 'MARKET_CAP':
+                    trCode = KBSEC_TR.RANK_MARKET_CAP_US;
+                    request = { krx_cd: krx, is_cnt: count };
+                    break;
+                case 'NEW_HIGH':
+                case 'NEW_LOW':
+                    trCode = KBSEC_TR.NEW_HIGH_LOW_US;
+                    request = { krx_cd: krx, clsf: type === 'NEW_HIGH' ? '1' : '2', clsf2: '0', std_dy: '01', vlm: '', is_cnt: count };
+                    break;
+                default:
+                    throw new NotSupported(`${this.id} fetchOverseasRankings() 는 ${String(type)} 순위를 지원하지 않는다`);
+            }
+        }
+        const body = await this.callTr(trCode, { ...request, ...params });
+        return pickGrid(body, (first) => 'is_cd' in first).rows.map((row, index) => ({
+            rank: index + 1,
+            symbol: `${pickStr(row, 'is_cd')}/USD`,
+            exchange: pickStr(row, 'krx_cd'),
+            name: pickStr(row, 'hngl_is_nm'),
+            englishName: pickStr(row, 'eng_is_nm'),
+            last: pickNum(row, 'now_prc_p4', 'cls_prc_now_prc_p4'),
+            change: pickNum(row, 'bdy_cmpr_p4'),
+            percentage: pickNum(row, 'up_dwn_r_p2'),
+            volume: pickNum(row, 'thdy_vlm', 'vlm'),
+            info: row,
+        }));
+    }
+
+    /**
      * 미국 공휴일관리(`SPAM2508`). 처리구분은 설명대로 조회(`4`)를 보낸다(공식 예제는 `1`). ISO코드는 설명에 있는 미국(`US`)만 보낸다.
      * 종료일자(`end_dt`)는 필수 입력이라 `params.until`(ms)의 한국 날짜를 보내고, 없으면 오늘이다. 등록일자와 공휴일구분코드처럼 설명이 없는
      * 선택 입력은 비워 보낸다. 행의 월, 영업일, 공휴일, 결제일 필드는 형식이 명세에 없어 원문으로 준다.
@@ -2623,7 +2772,8 @@ export class kbsec extends Exchange {
         const isUs = market !== undefined && this.isUs(market);
         // 해외는 출력 필드가 국내와 완전히 다르다(`_p4` 계열). 국내 이름으로 읽으면 전부 파싱에 실패한다.
         // 국내 실측 필드는 `now_prc`(현재가)와 `bdy_cls_prc`·`krx_bdy_clpr`(전일·당일 종가)다. 장 밖에서는 `now_prc` 가 '000000000' 으로 오므로
-        // **양수인 첫 후보**를 골라야 종가 폴백에 닿는다.
+        // **양수인 첫 후보**를 골라야 종가 폴백에 닿는다. `krx_rgmk_clpr`(KRX 정규장 종가)은 2026-09-18 공지로 더해진 필드라 실측하지 못해 그 뒤에 둔다.
+        // `expct_ccls_prc`(예상체결가)는 2026-09-03 공지로 호가(`IVU10070`)에서만 빠졌고 현재가(`IVU10140`) 명세에는 남아 있다.
         const result = isUs
             ? this.safeTicker({
                 symbol: market?.symbol,
@@ -2644,7 +2794,7 @@ export class kbsec extends Exchange {
                 symbol: market?.symbol,
                 timestamp: undefined,
                 datetime: undefined,
-                last: pickPositiveNum(ticker, 'now_prc', 'bdy_cls_prc', 'krx_bdy_clpr', 'expct_ccls_prc'),
+                last: pickPositiveNum(ticker, 'now_prc', 'bdy_cls_prc', 'krx_bdy_clpr', 'krx_rgmk_clpr', 'expct_ccls_prc'),
                 bid: pickNum(ticker, 'b_sq1_askprc'),
                 ask: pickNum(ticker, 's_sq1_askprc'),
                 high: pickNum(ticker, 'hgh_prc'),
@@ -3976,6 +4126,46 @@ export class kbsec extends Exchange {
         return result;
     }
 
+    /**
+     * 미국 예약주문 목록(`SPQO2105`). 예약일자(`rsrv_dt`)는 `since`의 한국 날짜이고 없으면 비워 보낸다. 종목은 `symbol`을 주면
+     * 표준종목코드(`stnd_is_cd`)로 거른다. 매매구분과 원화통합증거금신청여부는 비워 보내고 `params`로 채울 수 있다.
+     * 연속키(`cn_key`)로 `options.holdingsMaxPages`쪽까지 받는다. **라이브 미검증**이다. `cancelReservedOrder`의 취소주문번호로
+     * 이 목록의 예약주문일련번호(`id`)를 넣으면 되는지는 명세에 없어 확인하지 못했다.
+     */
+    async fetchOverseasReservedOrders(symbol: Str = undefined, since: Int = undefined, params: Dict = {}): Promise<KbsecOverseasReservedOrdersFetch> {
+        let code = '';
+        if (symbol !== undefined) {
+            const market = this.market(symbol);
+            if (!this.isUs(market)) throw new BadRequest(`${this.id} fetchOverseasReservedOrders() 는 미국 종목만 받는다: ${symbol}`);
+            code = market.id as string;
+        }
+        const date = since !== undefined ? kbsecDateKst(new Date(since)) : '';
+        const result = await this.collectTrPages(KBSEC_TR.RESERVED_ORDERS_US, {
+            rsrv_dt: date, stnd_is_cd: code, trd_clsf: '', krw_unty_mgn_rqst_f: '', ...params,
+        }, (row) => {
+            const sideName = pickStr(row, 'trd_clsf');
+            return {
+                id: pickStr(row, 'rsrv_ordr_sq'),
+                symbol: `${pickStr(row, 'is_no')}/USD`,
+                name: pickStr(row, 'is_nm'),
+                side: sideName === '매수' ? 'buy' : sideName === '매도' ? 'sell' : 'unknown',
+                sideName,
+                orderTypeName: pickStr(row, 'ordr_typ_nm'),
+                quantity: pickNum(row, 'ordr_q'),
+                price: pickNum(row, 'frgn_ordr_prc_p4'),
+                stopPrice: pickNum(row, 'frgn_stp_prc_p4'),
+                reservedTime: pickStr(row, 'rsrv_tm'),
+                canceledTime: pickStr(row, 'cncl_tm'),
+                message: pickStr(row, 'msg'),
+                info: row,
+            } satisfies KbsecOverseasReservedOrderEntry;
+        }, undefined, pickArray, 'cn_key');
+        if (result.truncated) {
+            logger.warn({ rows: result.rows.length, date }, '[kbsec] 미국 예약주문 목록 연속조회가 잘렸다');
+        }
+        return result;
+    }
+
     // ============ 거래 상세, 권리, 해외 주문내역 ============
 
     /**
@@ -4184,26 +4374,26 @@ export class kbsec extends Exchange {
      * - 다음키가 빈 값이면 멈춘다(KB 는 마지막 페이지에 공백을 주고, `pickStr`가 잘라낸다).
      * - 같은 다음키가 되풀이되면 그 페이지는 버리고 `truncated`로 표시한다. 담으면 같은 행이 두 번 들어간다.
      * - 페이지 상한은 `maxPages`(기본 `options.holdingsMaxPages`)다. 상한에 걸리면 `truncated`로 표시한다.
-     * - 호출하는 쪽이 `request`에 넣은 `nxt_key`는 무시하고 처음부터 읽는다.
+     * - 호출하는 쪽이 `request`에 넣은 다음키는 무시하고 처음부터 읽는다. 다음키 필드는 `keyField`(기본 `nxt_key`)다.
      * - 행은 첫 배열에서 읽는다. 그리드가 둘 이상인 TR 은 `rowsOf`로 행 그리드를 고른다.
      *
      * 조회 실패는 그대로 던진다(빈 목록으로 삼키지 않는다).
      */
     private async collectTrPages<T>(
         trCode: string, request: Dict, parse: (row: Dict) => T, maxPages = this.options.holdingsMaxPages as number,
-        rowsOf: (body: Dict) => Dict[] = pickArray,
+        rowsOf: (body: Dict) => Dict[] = pickArray, keyField = 'nxt_key',
     ): Promise<{ rows: T[]; truncated: boolean }> {
-        const base = this.omit(request, 'nxt_key');
+        const base = this.omit(request, keyField);
         const rows: T[] = [];
         let nextKey = '';
         let truncated = false;
         for (let page = 0; page < maxPages; page++) {
             // 연속구분(`cn_clsf`)을 받는 TR 은 둘째 페이지부터 `1`(연속)을 보낸다.
             const continued = nextKey !== '' && 'cn_clsf' in base ? { cn_clsf: KBSEC_CONT_NEXT } : {};
-            const body = await this.callTr(trCode, { ...base, ...continued, nxt_key: nextKey });
+            const body = await this.callTr(trCode, { ...base, ...continued, [keyField]: nextKey });
             const pageRows = rowsOf(body).map(parse);
             const prevKey = nextKey;
-            nextKey = pickStr(body, 'nxt_key');
+            nextKey = pickStr(body, keyField);
             if (nextKey !== '' && nextKey === prevKey) {
                 truncated = true;
                 break;
@@ -4520,7 +4710,7 @@ export class kbsec extends Exchange {
         return price;
     }
 
-    /** 주문·취소 요청에 `params` 를 합친다. 주문 유형, 시장시간, 라우팅(`KBSEC_ORDER_OVERRIDABLE`)만 바꿀 수 있다. */
+    /** 주문·정정·취소 요청에 `params` 를 합친다. 주문 유형, 시장시간, 라우팅(`KBSEC_ORDER_OVERRIDABLE`)만 바꿀 수 있다. */
     private mergeKbsecOrderParams(method: string, request: Dict, params: Dict): Dict {
         return this.mergeOrderParams(method, request, params, KBSEC_ORDER_OVERRIDABLE);
     }
@@ -4644,6 +4834,8 @@ export class kbsec extends Exchange {
         const base = market.id as string;
         const isKr = !this.isUs(market);
         this.checkOrderArguments(market, 'limit', side, amount, price, params);
+        this.assertKrxTickAligned(market, price, 'createTriggerOrder');
+        this.assertKrxTickAligned(market, triggerPrice, 'createTriggerOrder', 'triggerPrice');
 
         if (isKr) await this.refreshMarketCalendar();
         const closed = marketSessionBlockReason('kbsec', base, new Date(this.milliseconds()), masterDataOf(this.options), {
@@ -4851,18 +5043,27 @@ export class kbsec extends Exchange {
      * - **`price` 가 필요하다.** 국내·해외 모두 정정은 단가를 바꾸는 주문이라, 빼면 요청 없이 `ArgumentsRequired` 다(빼고 보내면 단가 `0` 이 나간다).
      * - **장 시간 밖이면 원주문 조회와 정정 요청을 보내지 않고 `MarketClosed` 다.** `createOrder` 와 같은 시간표(국내 KRX 정규장, 미국 정규장)다.
      *   정정은 신규 진입이 아니라서 `blockAuctionBuys` 의 동시호가 매수 차단은 걸지 않는다.
+     * - `params` 는 취소처럼 본문에 합친다(`partial` 은 빼고). 라이브러리가 채운 필드를 다른 값으로 바꾸려 하면 `BadRequest` 이고, 조건 인자(`triggerPrice`,
+     *   `stopPrice` 등)는 `createOrder` 처럼 요청 없이 `NotSupported` 다.
      */
     override async editOrder(
         id: string, symbol: string, _type: OrderType, _side: OrderSide, amount: Num = undefined, price: Num = undefined, params: Dict = {},
     ): Promise<Order> {
         const market = this.market(symbol);
         const base = market.id as string;
+        // 조건 인자는 어떤 요청보다 먼저 거른다. 본문에 합치면 조건 없이 가격만 바뀐다.
+        for (const key of UNSUPPORTED_CONDITIONAL_PARAMS) {
+            if (this.safeValue(params, key) !== undefined) {
+                throw new NotSupported(`${this.id} editOrder() does not support ${key} (conditional orders): 조건 인자는 받지 않는다. 정정은 가격만 바꾼다`);
+            }
+        }
         // 정정은 단가를 바꾸는 주문이다. 가격을 빼면 단가 '0' 이 나가므로 원주문 라우팅 조회를 포함해 어떤 요청보다 먼저 막는다.
         if (price === undefined || price === null) {
             throw new ArgumentsRequired(`${this.id} editOrder() requires a price argument`);
         }
         const isPartial = params.partial === true;
         if (isPartial && amount === undefined) throw new ArgumentsRequired(`${this.id} editOrder() 의 일부정정(params.partial)에는 옮길 수량 amount 가 필요하다`);
+        const extra = omit(params, ['partial']);
         if (this.isUs(market)) {
             if (isPartial) throw new NotSupported(`${this.id} editOrder() 의 일부정정(params.partial)은 해외 주문에서 지원하지 않는다(해외 정정은 가격만 바꾼다)`);
             // 해외 원주문의 체결 수량은 체결내역과 체결현황을 맞춰 추정해야 한다. 체결 반영이 늦으면 잔량을 크게 잡으므로 amount 를 대조하지 않고 막는다.
@@ -4871,13 +5072,13 @@ export class kbsec extends Exchange {
                     + 'amount 를 빼면 잔량 전부의 가격만 정정하고, 수량을 바꾸려면 취소한 뒤 다시 주문한다');
             }
             await this.assertEditSessionOpen(symbol, base, false);
-            const response = await this.callTr(KBSEC_TR.AMEND_CANCEL_US, {
+            const response = await this.callTr(KBSEC_TR.AMEND_CANCEL_US, this.mergeKbsecOrderParams('editOrder', {
                 is_cd: base,
                 orgn_ordr_no: id,
                 // 해외 TR(SKAM2102)의 구분 필드는 `crct_cncl_clsf` 다(국내의 `crct_clsf` 가 아니다). 스펙 밖 키는 구분이 빈 값으로 나간다.
                 crct_cncl_clsf: '1',
                 frgn_ordr_prc_p4: kbsecNum(price, 4),
-            });
+            }, extra));
             return this.editedOrder(response, market, price, undefined);
         }
         this.assertKrxTickAligned(market, price, 'editOrder');
@@ -4891,10 +5092,10 @@ export class kbsec extends Exchange {
         } else {
             sor = await this.resolveOrderSor(id, symbol);
         }
-        const response = await this.callTr(KBSEC_TR.AMEND_KR, buildKrOrderBody(
+        const response = await this.callTr(KBSEC_TR.AMEND_KR, this.mergeKbsecOrderParams('editOrder', buildKrOrderBody(
             { base, amount: isPartial ? amount : 0, price, sor, jbClsf: KBSEC_ORDER_SIDE_KR.AMEND },
             { crct_clsf: isPartial ? '1' : '2', orgn_ordr_no: id },
-        ));
+        ), extra));
         const newId = pickStr(response, 'ordr_no', 'odno');
         logger.info({ orderId: id, newOrderId: newId, symbol, price, sor, isPartial }, '[kbsec] ✅ 정정주문 — 주문번호가 바뀌었다');
         // 일부정정은 옮긴 수량, 전부정정은 대조한 총수량을 싣는다. `amount` 없이 부른 전부정정의 수량은 이 응답으로 알 수 없어 싣지 않는다.

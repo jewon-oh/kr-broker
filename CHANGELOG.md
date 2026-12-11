@@ -4,6 +4,35 @@
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-12
+
+### 추가
+
+- Python 판에 주문 전 토큰 준비 마감(`orderTokenDeadline`, 기본 15초)과 `OrderTokenNotReady`를 더했습니다. TypeScript 판과 같이 토큰 저장소 장애로 토큰 준비가 마감을 넘기면 주문을 보내지 않습니다. 토스증권과 KB증권이 토큰 거절 뒤 다시 보낼 때도 두 시도가 한 마감을 나눠 씁니다. 비동기 판은 마감에서 바로 던지고, 동기 판은 토큰 준비를 끊을 수 없어 준비가 끝난 뒤 마감을 넘겼으면 던집니다.
+- 토스증권 `fetchLedger(code?, since?, limit?, params?)`를 더했습니다. 거래 내역 API(`GET /transactions`)로 매매, 입출금, 환전, 배당, 이자, 수수료, 증권 이체를 ccxt `LedgerEntry`로 돌려줍니다. 100건씩 최대 10쪽(옵션 `ledgerMaxPages`)까지 받고, `since`와 `params.until`은 한국 날짜로, `params.transactionTypes`는 유형 거르기로 보냅니다. 취소 거래는 방향을 뒤집고 미결제 거래는 `status: 'pending'`입니다. 거래마다 고유 id가 없어 `id`는 비어 있습니다. 실계좌로는 확인하지 못했습니다. Python 판도 같습니다.
+- 토스증권 `createPriceStream`에 본인 조건주문 이벤트(`personal:conditional-order`) 콜백 `onConditionalOrder(accountSeq, event, conditionalOrder)`를 더했습니다. 구독은 `{ channel: 'conditionalOrder', accountSeq }`로 합니다. 끊긴 구간의 이벤트는 다시 오지 않으므로 재연결 뒤 `fetchOpenOrders(..., { trigger: true })`로 맞춥니다. Python 판은 `create_price_stream(on_conditional_order=...)`입니다.
+- KB증권 `fetchOverseasRankings(type, exchange?, limit?, params?)`를 더했습니다. 미국 거래량상위(`GSA10150`), 시가총액상위(`GSA10170`), 신고/신저(`GSS10180`), 해외시세분석(`GSA10600`: 등락률, 52주 신고·신저가, PER, EPS, 배당수익률, 거래대금)을 한 메서드로 받습니다. 필드는 KB증권 전체 API문서 JSON V2를 따랐습니다. 신고/신저의 구분 코드는 명세 안에서 엇갈려 예시 응답에 맞췄습니다. 실계좌로는 확인하지 못했습니다. Python 판도 같습니다.
+- KB증권 `fetchOverseasReservedOrders(symbol?, since?, params?)`를 더했습니다. 미국 예약주문 목록(`SPQO2105`)을 연속키(`cn_key`)로 이어 받습니다. 실계좌로는 확인하지 못했습니다. Python 판도 같습니다.
+- 한국투자증권 `createOrder`의 `params.session`에 `'afterMarket'`을 더했습니다. KRX 애프터마켓(16:00~20:00, 2026-09-14 신설)에 거래소구분 `KRX`로 냅니다. 지정가는 주문구분 `41`이고, 시장가가 없어 `market`은 `params.ORD_DVSN`으로 `44`~`47`을 골라야 합니다. 자동 세션 판정은 이 세션을 고르지 않습니다. 주문구분 표는 `kr-broker/kis/kis-types`(Python은 `kr_broker.kis_types`)의 `KIS_KRX_AFTER_MARKET_ORDER_TYPE`에 있습니다. 실계좌로는 확인하지 못했습니다. Python 판도 같습니다.
+
+### 바뀜
+
+- 한국투자증권 `fetchMarkets`는 `options.masterData` 없이 부르면 경고 로그를 남깁니다. 결과는 예전처럼 보충 ETF 몇 종목뿐입니다. Python 판도 같습니다.
+- 한국투자증권 미국 실시간 호가(`HDFSASP0`)를 무료 실시간 10단계로 읽습니다. 공식 예제(4a51f91)에 맞춰 필드 목록을 2~10단계까지 늘렸고, `watchOrderBook`은 가격이 0이거나 비어 있는 단계를 뺀 최대 10단계를 돌려줍니다. 1단계 필드 이름은 그대로입니다. Python 판도 같습니다.
+- KB증권 `fetchRankings('EXTENDED_HOURS_CHANGE_RATE')`(`IVS11190`)는 부를 때마다 경고 로그를 남깁니다. KB증권이 2026-09-16 공지로 이 TR의 사용 중단을 예고했고, 다음 판에서 지웁니다. Python 판도 같습니다.
+- KB증권 국내 `fetchTicker`의 `last`는 현재가와 기존 종가 필드(`bdy_cls_prc`, `krx_bdy_clpr`)가 모두 비면 새 필드 `krx_rgmk_clpr`를 읽고, 그것도 비면 예상 체결가로 넘어갑니다. Python 판도 같습니다.
+
+### 바뀜(호환되지 않음)
+
+- `editOrder`의 `params`에 조건 인자(`triggerPrice`, `stopPrice`, `stopLossPrice`, `takeProfitPrice`, `stopLoss`, `takeProfit`)를 주면 세 증권사 모두 요청 전에 `NotSupported`를 던집니다. 예전에는 한국투자증권이 이 키를 정정 본문에 합쳐 조건 없이 가격만 바꾼 정정이 나갈 수 있었고, KB증권은 버렸습니다. 토스증권은 `params.trigger` 없이 준 `triggerPrice`를 본문에 합쳤습니다. 조건주문 정정은 예전처럼 `params.trigger: true`로 냅니다. Python 판도 같습니다.
+- 한국투자증권 미국 `editOrder`에 `amount`와 `params.amount`를 함께 주면 요청 전에 `BadRequest`를 던집니다. 예전에는 `params.amount`를 대조 없이 보내고 `amount`를 말없이 버렸습니다. 하나만 줍니다. Python 판도 같습니다.
+- KB증권 국내 주문(`createOrder`, `editOrder`, `createTriggerOrder`)에 원 단위가 아닌 가격이나 조건가격을 주면 요청 전에 `InvalidOrder`(`detail: 'price-tick-invalid'`)를 던집니다. 예전에는 종목 종류를 모르면 정수로 반올림해 보내서 70,050.5원이 70,051원으로 나갔습니다. `createTriggerOrder`도 이제 `createOrder`처럼, 일반 주식인 것을 알면 가격과 조건가격이 호가 단위 표에 맞는지 요청 전에 검사합니다. Python 판도 같습니다.
+- 세 증권사의 `has.fetchCurrencies`가 `false`에서 `'emulated'`로 바뀌었습니다. `fetchCurrencies()`는 전부터 종목에서 만든 통화 목록(`currencies`)을 돌려줬으므로 동작은 같고, 표만 실제 동작과 맞췄습니다. `has.fetchCurrencies`로 분기하던 코드는 이제 참으로 봅니다. Python 판도 같습니다.
+
+### 고침
+
+- KB증권 `editOrder`가 `params`를 읽지 않고 버렸습니다(`partial` 제외). 0.8.0 변경 이력은 정정에서도 `params`로 계산 필드를 바꾸면 `BadRequest`라고 적었지만 정정에는 적용되지 않았습니다. 이제 취소처럼 본문에 합치고, 라이브러리가 채운 필드를 다른 값으로 바꾸려 하면 요청 전에 `BadRequest`를 던집니다. Python 판도 같습니다.
+
 ## [0.8.1] - 2026-12-12
 
 ### 고침
@@ -332,7 +361,8 @@
 - ccxt식 통합 자료 구조(`Market`, `Ticker`, `Order`, `Trade`, `Balances`)와 오류 계층(`ExchangeError` 계열)을 따랐고, 주문 접수 여부를 모를 때 던지는 `OrderOutcomeUnknown`을 추가했습니다.
 - 증권사 캘린더 API로 받는 휴장일, 토큰 발급 잠금, 증권사별 호출 한도를 넣었습니다.
 
-[Unreleased]: https://github.com/jewon-oh/kr-broker/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/jewon-oh/kr-broker/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/jewon-oh/kr-broker/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/jewon-oh/kr-broker/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/jewon-oh/kr-broker/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/jewon-oh/kr-broker/compare/v0.7.0...v0.7.1

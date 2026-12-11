@@ -61,6 +61,22 @@ describe('parseTossWsFrame — 본인 주문 이벤트', () => {
     });
 });
 
+describe('parseTossWsFrame — 본인 조건주문 이벤트', () => {
+    it('personal:conditional-order:3 — accountSeq·event·conditionalOrder 원본을 옮긴다', () => {
+        const conditionalOrder = {
+            conditionalOrderId: 'gaZIG-dYMWil8AAXyPmlRg', type: 'SINGLE', status: 'CANCELED', symbol: 'AAPL', market: 'US',
+            quantity: '1', orderType: 'LIMIT', first: { status: 'CANCELED' }, createdAt: '2026-06-23T09:30:00.000+09:00',
+        };
+        const raw = JSON.stringify({ type: 'message', topic: 'personal:conditional-order:3', data: { event: 'MODIFIED', accountSeq: '3', conditionalOrder } });
+
+        expect(parseTossWsFrame(raw)).toEqual({ kind: 'conditionalOrder', data: { accountSeq: '3', event: 'MODIFIED', conditionalOrder } });
+    });
+
+    it('event 나 conditionalOrder 가 없으면 unknown', () => {
+        expect(parseTossWsFrame(JSON.stringify({ type: 'message', topic: 'personal:conditional-order:3', data: { event: 'WATCHING' } }))).toEqual({ kind: 'unknown' });
+    });
+});
+
 describe('parseTossWsFrame — 제어 프레임', () => {
     it('구독 ack — 거부 목록을 그대로 옮긴다', () => {
         const raw = JSON.stringify({

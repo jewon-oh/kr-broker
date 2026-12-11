@@ -134,6 +134,27 @@ export const KIS_ORDER_TYPE = {
     PRIORITY: '04',
 } as const;
 
+/**
+ * KRX 애프터마켓(16:00~20:00) 주문구분(`ORD_DVSN`). 한국투자증권 2026-09-09 공지와 포털의 주식주문(현금)·정정취소 문서가 적은 값이다.
+ * 거래소구분(`EXCG_ID_DVSN_CD`)은 `KRX`다. 애프터마켓에서는 ETP를 거래할 수 없다.
+ */
+export const KIS_KRX_AFTER_MARKET_ORDER_TYPE = {
+    /** 지정가 */
+    LIMIT: '41',
+    /** 지정가 IOC */
+    LIMIT_IOC: '42',
+    /** 지정가 FOK */
+    LIMIT_FOK: '43',
+    /** 최유리지정가 */
+    BEST: '44',
+    /** 최유리지정가 IOC */
+    BEST_IOC: '45',
+    /** 최유리지정가 FOK */
+    BEST_FOK: '46',
+    /** 최우선지정가 */
+    PRIORITY: '47',
+} as const;
+
 // ============ 호가 단위 ============
 
 /** @deprecated 호가 단위 표는 세 증권사 공용인 `@jjwohh/kr-broker/krx-tick-size` 로 옮겼다. `getKrxTickSize` 를 쓴다. 다음 판에서 지운다. */
@@ -225,8 +246,8 @@ export const KIS_WS_PATH = '/tryitout';
 /**
  * WS 실시간 TR ID.
  * - 국내: 체결가 H0STCNT0 / 호가 H0STASP0
- * - 해외: 지연체결가 HDFSCNT0 / 지연호가 HDFSASP0
- * (실시간(유료) 해외는 R* 계열이나, 이 패키지는 지연체결(D 접두)을 쓴다)
+ * - 해외: 지연체결가 HDFSCNT0 / 호가 HDFSASP0(미국은 무료 실시간 매수·매도 각 10호가다. 아시아 무료 지연호가는 HDFSASP1)
+ * (실시간(유료) 해외는 R* 계열이나, 이 패키지는 무료 TR 을 쓴다. 구독 키는 지연(D 접두)이다)
  */
 export const KIS_WS_TR = {
     DOMESTIC_TRADE: 'H0STCNT0',
