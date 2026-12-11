@@ -136,7 +136,8 @@ jobs:
         run: |
           set -- package-out/*.tgz
           if [ "$#" -ne 1 ]; then echo "tarball 이 하나가 아니다: $*" >&2; exit 1; fi
-          npm publish "$1" --provenance --access public --tag "$DIST_TAG"
+          # ./ 가 없으면 npm 이 package-out/<파일> 을 GitHub 저장소 줄임말(소유자/저장소)로 읽고 git 으로 받으려 한다(0.8.0 게시 실패).
+          npm publish "./$1" --provenance --access public --tag "$DIST_TAG"
 
   # Python 판(PyPI 의 kr-broker). npm 과 같은 태그로 같이 게시한다. 빌드는 OIDC 권한 없이 돈다.
   build-python:

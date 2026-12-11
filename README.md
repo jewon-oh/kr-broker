@@ -129,10 +129,10 @@ pnpm add github:jewon-oh/kr-broker#<커밋이나 태그>
 
 Node.js 22 이상이 필요합니다.
 
-Python 판도 PyPI 대신 GitHub 주소로 설치합니다. Python 3.11 이상이 필요합니다.
+Python 판은 PyPI에서 설치합니다. Python 3.11 이상이 필요합니다.
 
 ```bash
-pip install "kr-broker @ git+https://github.com/jewon-oh/kr-broker.git@v0.8.0#subdirectory=python"
+pip install kr-broker
 ```
 
 ## 빠른 시작
@@ -336,7 +336,7 @@ await broker.close();
 `python/`에 같은 라이브러리의 Python 판이 있습니다. ccxt Python 판처럼 증권사 클래스에 설정 사전을 넘기고, 메서드는 snake_case 이름과 camelCase 이름으로 모두 부를 수 있습니다.
 
 ```bash
-pip install "kr-broker @ git+https://github.com/jewon-oh/kr-broker.git@v0.8.0#subdirectory=python"
+pip install kr-broker
 ```
 
 ```python
@@ -487,7 +487,7 @@ npm은 새 Trusted Publisher 설정이 만들어진 뒤 2일 안에 그 설정�
 
 같은 태그로 `release.yml`이 Python 판을 PyPI의 `kr-broker`로 게시합니다. 태그와 `python/pyproject.toml`의 버전이 다르면 게시하지 않고, 이미 PyPI에 있는 버전이면 건너뜁니다. 빌드는 OIDC 권한이 없는 잡에서 하고, 게시 잡만 GitHub 환경 `pypi`에서 OIDC 토큰을 받습니다. `pypi` 환경은 `v*` 태그에서만 배포를 허용합니다.
 
-PyPI의 Trusted Publisher는 2026-12-12에 «대기 중» 게시자로 등록했습니다(소유자 `jewon-oh`, 저장소 `kr-broker`, 워크플로 `release.yml`, 환경 `pypi`). 대기 중 게시자는 이름을 예약하지 않으므로, 첫 게시 전에는 다른 사람이 `kr-broker`를 먼저 만들 수 있습니다. 첫 게시가 성공하면 일반 게시자로 바뀝니다. 그 뒤 설치 안내의 `git+` 주소를 `pip install kr-broker`로 바꿉니다.
+PyPI의 Trusted Publisher는 2026-12-12에 «대기 중» 게시자로 등록했습니다(소유자 `jewon-oh`, 저장소 `kr-broker`, 워크플로 `release.yml`, 환경 `pypi`). 대기 중 게시자는 이름을 예약하지 않으므로, 첫 게시 전에는 다른 사람이 `kr-broker`를 먼저 만들 수 있습니다. 0.8.0을 처음 게시하면서 일반 게시자로 바뀌었습니다.
 
 ## 면책
 
