@@ -75,7 +75,7 @@ import type {
     Balances, Dict, Dictionary, Int, InvestorTradingRecord, KrTimestamped, MarketInterface, Num, OHLCV, Order, OrderBook, OrderSide, OrderType, Str, Ticker, Trade,
     TradingFeeInterface,
 } from './base';
-import { assertSecureUrl, implicitMethodName, kstTradeTimestamps } from './base/Exchange';
+import { assertSecureUrl, bodyForError, implicitMethodName, kstTradeTimestamps, urlForError } from './base/Exchange';
 import { KBSEC_API_TREE, type KbsecImplicitApi } from './abstract/kbsec';
 import { confirmExecutionDetailed, fillDeviationBps, tradeListProbe } from './execution-confirm';
 import { expandBusinessDays, refreshMarketCalendar as refreshSharedMarketCalendar, type CalendarDay } from './market-calendar';
@@ -1655,6 +1655,14 @@ interface HoldingRow {
     orderableQuantity?: number | undefined;
     quoteCurrency: 'KRW' | 'USD';
     averagePrice?: number | undefined;
+    /** 매입금액(yng_amt, 수수료 제외). 해외 보유에만 있다 */
+    purchaseAmount?: number | undefined;
+    /** 수수료 포함 매입금액(	l_byng_amt_p2) — KB 앱의 매입금과 같다. 해외 보유에만 있다 */
+    purchaseAmountWithFee?: number | undefined;
+    /** 원화 환산 매입금액(krw_exch_byng_amt, 수수료 제외 호출 기준) — 매입 당시 환율이 들어 있다. 해외 보유에만 있다 */
+    purchaseAmountKrw?: number | undefined;
+    /** 수수료율(ee_r_p10, 0.0025 = 0.25%) */
+    feeRate?: number | undefined;
     marketValue: number;
     name?: string | undefined;
 }
@@ -1667,6 +1675,9 @@ const UNSUPPORTED_CONDITIONAL_PARAMS = ['triggerPrice', 'stopPrice', 'stopLossPr
 // 암묵 API 메서드(`privatePostIvu10140` 등)의 선언이다. `abstract/kbsec.ts` 가 엔드포인트 표(`spec/kbsec.json`)에서 만든다.
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export interface kbsec extends KbsecImplicitApi {}
+
+/** 통합 인자로 고를 수 없어 주문 `params` 로 바꾸게 열어 둔 필드. 주문 유형, 시장시간 구분, 거래소 라우팅이다. */
+const KBSEC_ORDER_OVERRIDABLE = ['ordr_ccd', 'mkt_tm_clsf', 'sor_ordr_ccd', 'frgn_ordr_typ_cd'] as const;
 
 export class kbsec extends Exchange {
     /** 발급한 토큰을 들고 있는 인증 객체. 앱키·시크릿이 바뀌면 다시 만든다. */
@@ -1961,10 +1972,10 @@ export class kbsec extends Exchange {
         if (statusCode >= 400 && isKbsecEmptyResult(header, trCode) && !isKbsecEmptyResult(header)) return true;
         if (isKbsecTokenFailure(statusCode, header)) {
             const brokerCode = String(header?.processCode ?? '').trim() || undefined;
-            throw new AuthenticationError(`${this.id} ${method} ${url} ${statusCode} 토큰이 무효다`, { detail: KBSEC_ERROR_DETAIL.TOKEN_INVALID, brokerCode });
+            throw new AuthenticationError(`${this.id} ${method} ${urlForError(url)} ${statusCode} 토큰이 무효다`, { detail: KBSEC_ERROR_DETAIL.TOKEN_INVALID, brokerCode });
         }
         if (statusCode >= 200 && statusCode < 300 && response === undefined) {
-            throw new BadResponse(`KB증권 응답이 JSON 이 아님 (${trCode}): ${responseBody.slice(0, 200)}`);
+            throw new BadResponse(`KB증권 응답이 JSON 이 아님 (${trCode}): ${bodyForError(responseBody)}`);
         }
         return undefined;
     }
@@ -2890,7 +2901,8 @@ export class kbsec extends Exchange {
 
     /**
      * 통화와 보유 종목의 잔고. 현금은 통화 키(`KRW`, `USD`), 보유 종목은 `market.base` 키(종목 코드)이며 `total` 이 **수량**이다. 평균 단가·평가금액·종목명은
-     * 각 항목의 `info` 에 있다(`averagePrice`, `marketValue`, `name`, `quoteCurrency`). 미국 티커 `USD` 처럼 현금 코드와 같은 티커는 `commonStockCodes` 의
+     * 각 항목의 `info` 에 있다(`averagePrice`, `marketValue`, `name`, `quoteCurrency`). 해외 보유는 KB 앱 매입금과 같은 수수료 포함 매입금(`purchaseAmountWithFee`),
+     * 수수료 제외 매입금(`purchaseAmount`), 원화 매입금(`purchaseAmountKrw`, 매입 당시 환율이 들어 있다), 수수료율(`feeRate`)도 싣는다. 미국 티커 `USD` 처럼 현금 코드와 같은 티커는 `commonStockCodes` 의
      * 통합 코드(`ProShares Ultra Semiconductors`)가 키다. 표에 없는 티커가 현금 키와 겹치면 한쪽을 덮어쓰지 않고 `NotSupported` 를 던진다. KB증권은
      * 보유와 현금을 나눠 받는 인자가 없어서, 그런 계좌는 `commonStockCodes` 에 그 티커를 더해야 잔고를 조회할 수 있다.
      *
@@ -3002,6 +3014,10 @@ export class kbsec extends Exchange {
                 info: {
                     quoteCurrency: holding.quoteCurrency,
                     averagePrice: holding.averagePrice,
+                    purchaseAmount: holding.purchaseAmount,
+                    purchaseAmountWithFee: holding.purchaseAmountWithFee,
+                    purchaseAmountKrw: holding.purchaseAmountKrw,
+                    feeRate: holding.feeRate,
                     marketValue: holding.marketValue,
                     name: holding.name,
                 },
@@ -3192,6 +3208,11 @@ export class kbsec extends Exchange {
                     quantity,
                     quoteCurrency: 'USD',
                     averagePrice: pickNum(row, 'byng_avr_prc_p4') || undefined,
+                    // KB 앱의 매입금(수수료 포함)과 매입 당시 환율을 브로커가 직접 준다 — 추정하지 않고 그대로 싣는다.
+                    purchaseAmount: pickNum(row, 'byng_amt') || undefined,
+                    purchaseAmountWithFee: pickNum(row, 'tl_byng_amt_p2') || undefined,
+                    purchaseAmountKrw: pickNum(row, 'krw_exch_byng_amt') || undefined,
+                    feeRate: pickNum(row, 'fee_r_p10') || undefined,
                     marketValue: price > 0 ? quantity * price : 0,
                     name: pickStr(row, 'is_nm') || undefined,
                 });
@@ -4499,6 +4520,11 @@ export class kbsec extends Exchange {
         return price;
     }
 
+    /** 주문·취소 요청에 `params` 를 합친다. 주문 유형, 시장시간, 라우팅(`KBSEC_ORDER_OVERRIDABLE`)만 바꿀 수 있다. */
+    private mergeKbsecOrderParams(method: string, request: Dict, params: Dict): Dict {
+        return this.mergeOrderParams(method, request, params, KBSEC_ORDER_OVERRIDABLE);
+    }
+
     /**
      * 주문을 낸다. `type` 은 `limit`·`market`, `side` 는 `buy`·`sell` 이다.
      *
@@ -4567,14 +4593,14 @@ export class kbsec extends Exchange {
         let response: Dict;
         if (isKr) {
             const trCode = side === 'buy' ? KBSEC_TR.BUY_KR : KBSEC_TR.SELL_KR;
-            const send = (sor: string): Promise<Dict> => this.callTr(trCode, buildKrOrderBody({
+            const send = (sor: string): Promise<Dict> => this.callTr(trCode, this.mergeKbsecOrderParams('createOrder', buildKrOrderBody({
                 base,
                 amount: submittedQty,
                 price: effectivePrice,
                 isLimit,
                 jbClsf: side === 'buy' ? KBSEC_ORDER_SIDE_KR.BUY : KBSEC_ORDER_SIDE_KR.SELL,
                 sor,
-            }, extra));
+            }), extra));
             // `nxtRouting` 옵션이 켜져 있으면 SOR 에 맡긴다(KRX/NXT 중 유리한 쪽). 꺼져 있으면 KRX 고정이다.
             // 단 NXT 미상장 종목이 이미 확인됐으면 왕복을 건너뛴다.
             const wantSor = sorOverride === undefined && await this.isOptionEnabled('nxtRouting') && !this.nxtIneligible.has(base);
@@ -4590,15 +4616,14 @@ export class kbsec extends Exchange {
                 response = await send(KBSEC_SOR.KRX);
             }
         } else {
-            response = await this.callTr(KBSEC_TR.ORDER_US, {
+            response = await this.callTr(KBSEC_TR.ORDER_US, this.mergeKbsecOrderParams('createOrder', {
                 trd_dl_ccd: side === 'buy' ? KBSEC_ORDER_SIDE_US.BUY : KBSEC_ORDER_SIDE_US.SELL,
                 is_cd: base,
                 frgn_ordr_typ_cd: isLimit ? KBSEC_ORDER_TYPE_US.LIMIT : KBSEC_ORDER_TYPE_US.MARKET,
                 // 국내와 같은 이유로 내림이다. `kbsecNum` 은 반올림이라 요청 수량보다 많이 살 수 있다.
                 frgn_ordr_q: kbsecNum(submittedQty),
                 frgn_ordr_prc_p4: isLimit ? kbsecNum(effectivePrice ?? 0, 4) : '0',
-                ...extra,
-            });
+            }, extra));
         }
         const orderId = pickStr(response, 'ordr_no', 'odno');
         logger.info({ symbol, side, amount, submittedQty, orderId }, `[kbsec] ✅ ${isKr ? '국내' : '해외'} 주문 접수`);
@@ -4940,17 +4965,16 @@ export class kbsec extends Exchange {
         if (!this.isUs(market)) {
             // 원주문의 라우팅(SOR)을 싣는다. 정정과 같이 SOR 주문을 KRX 로 취소하면 거부될 수 있다.
             const sor = safeString(params, 'sor_ordr_ccd') ?? await this.resolveOrderSor(id, symbol);
-            response = await this.callTr(KBSEC_TR.CANCEL_KR, buildKrOrderBody(
+            response = await this.callTr(KBSEC_TR.CANCEL_KR, this.mergeKbsecOrderParams('cancelOrder', buildKrOrderBody(
                 { base: market.id as string, jbClsf: KBSEC_ORDER_SIDE_KR.CANCEL, sor },
-                { crct_clsf: '2', orgn_ordr_no: id, ...params }, // 2=전부취소
-            ));
+                { crct_clsf: '2', orgn_ordr_no: id }, // 2=전부취소
+            ), params));
         } else {
-            response = await this.callTr(KBSEC_TR.AMEND_CANCEL_US, {
+            response = await this.callTr(KBSEC_TR.AMEND_CANCEL_US, this.mergeKbsecOrderParams('cancelOrder', {
                 is_cd: market.id,
                 orgn_ordr_no: id,
                 crct_cncl_clsf: '2',
-                ...params,
-            });
+            }, params));
         }
         logger.info({ orderId: id, symbol }, '[kbsec] ✅ 주문 취소');
         return this.safeOrder({ id, symbol: market.symbol, status: 'canceled', trades: [], info: response }, market);

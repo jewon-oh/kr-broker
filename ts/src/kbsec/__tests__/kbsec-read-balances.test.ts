@@ -66,7 +66,35 @@ const US_BODIES = {
             { is_cd: 'IYT', is_nm: 'iShares Transportation', frgn_hld_q_p6: '7.000000', now_prc_p4: '80.0000', byng_avr_prc_p4: '80.2900' },
         ],
     },
-    /** 보유 0 건. 예수금 그리드만 온다 */
+    /** 2026-12-07 운영 실측(SPQM2226, fee_clsf=1) — 수수료 제외 평단·매입금과 수수료 포함 매입금·원화 매입금이 함께 온다 */
+    withCost: {
+        Record1: CASH_GRID,
+        Record2: [
+            { is_cd: 'XLE', is_nm: 'SS ENERGY SELECT', frgn_hld_q_p6: '16.000000', now_prc_p4: '63.3800', byng_avr_prc_p4: '60.9388',
+                byng_amt: '0000000000975.02', tl_byng_amt_p2: '0000000000977.46', krw_exch_byng_amt: '000000000001305527', fee_r_p10: '0000.0025206000' },
+            { is_cd: 'IYT', is_nm: 'ISHARES TRANSPORT', frgn_hld_q_p6: '8.000000', now_prc_p4: '83.9200', byng_avr_prc_p4: '80.5725',
+                byng_amt: '0000000000644.58', tl_byng_amt_p2: '0000000000646.20', krw_exch_byng_amt: '000000000000863252', fee_r_p10: '0000.0025206000' },
+        ],
+    },
+    /** 온주 행과 소수점 주 행 모두 매입금이 있다 */
+    splitCost: {
+        Record1: CASH_GRID,
+        Record2: [
+            { is_cd: 'XLE', is_nm: 'Energy Select Sector SPDR', frgn_hld_q_p6: '11.000000', now_prc_p4: '61.0000', byng_avr_prc_p4: '60.9000',
+                byng_amt: '669.90', tl_byng_amt_p2: '671.59', krw_exch_byng_amt: '897000', fee_r_p10: '0.0025' },
+            { is_cd: 'XLE', is_nm: 'Energy Select Sector SPDR', frgn_hld_q_p6: '0.143500', now_prc_p4: '61.0000', byng_avr_prc_p4: '58.0000',
+                byng_amt: '8.32', tl_byng_amt_p2: '8.34', krw_exch_byng_amt: '11140', fee_r_p10: '0.0025' },
+        ],
+    },
+    /** 한 행만 매입금을 모른다 — 합을 지어내지 않는다 */
+    splitCostPartial: {
+        Record1: CASH_GRID,
+        Record2: [
+            { is_cd: 'XLE', is_nm: 'Energy Select Sector SPDR', frgn_hld_q_p6: '11.000000', now_prc_p4: '61.0000', byng_avr_prc_p4: '60.9000',
+                byng_amt: '669.90', tl_byng_amt_p2: '671.59', krw_exch_byng_amt: '897000', fee_r_p10: '0.0025' },
+            { is_cd: 'XLE', is_nm: 'Energy Select Sector SPDR', frgn_hld_q_p6: '0.143500', now_prc_p4: '61.0000', byng_avr_prc_p4: '58.0000' },
+        ],
+    },    /** 보유 0 건. 예수금 그리드만 온다 */
     cashOnly: { Record1: CASH_GRID },
     /** 보유 0 건. 종목 그리드가 빈 행 50개를 싣고 온다 */
     blankRows: {
@@ -210,6 +238,64 @@ describe('KB fetchBalance — 같은 종목이 여러 행으로 올 때', () => 
     });
 });
 
+describe('KB fetchBalance — 브로커가 주는 매입금과 환율(sbih#7117)', () => {
+    type CostInfo = { averagePrice?: number; purchaseAmount?: number; purchaseAmountWithFee?: number; purchaseAmountKrw?: number; feeRate?: number };
+    const infoOf = (b: Balances, code: string) => (b[code] as unknown as { info: CostInfo }).info;
+
+    it('★해외 보유에 수수료 포함 매입금·수수료 제외 매입금·원화 매입금·수수료율을 그대로 싣는다 — 추정하지 않는다', async () => {
+        usMode = 'withCost';
+        const b = await makeService().fetchBalance();
+        const xle = infoOf(b, 'XLE');
+        expect(xle.purchaseAmount).toBe(975.02);
+        expect(xle.purchaseAmountWithFee).toBe(977.46);
+        expect(xle.purchaseAmountKrw).toBe(1305527);
+        expect(xle.feeRate).toBeCloseTo(0.0025206, 8);
+        expect(xle.averagePrice).toBe(60.9388);
+    });
+
+    it('★매입 환율은 원화 매입금 ÷ 매입금이다 — KB 거래 환율(1335~1340)과 맞는다, 외부 일 단위 환율(1344)이 아니다', async () => {
+        usMode = 'withCost';
+        const b = await makeService().fetchBalance();
+        const iyt = infoOf(b, 'IYT');
+        expect(iyt.purchaseAmountKrw! / iyt.purchaseAmount!).toBeCloseTo(1339.2, 1);
+        expect(iyt.purchaseAmountWithFee! - iyt.purchaseAmount!).toBeCloseTo(1.62, 2);
+    });
+
+    it('★온주 행과 소수점 주 행의 매입금은 더하고 수수료율은 하나로 둔다', async () => {
+        usMode = 'splitCost';
+        const b = await makeService().fetchBalance();
+        const xle = infoOf(b, 'XLE');
+        expect(xle.purchaseAmount).toBeCloseTo(678.22, 6);
+        expect(xle.purchaseAmountWithFee).toBeCloseTo(679.93, 6);
+        expect(xle.purchaseAmountKrw).toBe(908140);
+        expect(xle.feeRate).toBe(0.0025);
+    });
+
+    it('★한 행이라도 매입금을 모르면 합도 모른다 — 아는 행만 더한 틀린 값을 내지 않는다', async () => {
+        usMode = 'splitCostPartial';
+        const b = await makeService().fetchBalance();
+        const xle = infoOf(b, 'XLE');
+        expect(xle.purchaseAmount).toBeUndefined();
+        expect(xle.purchaseAmountWithFee).toBeUndefined();
+        expect(xle.purchaseAmountKrw).toBeUndefined();
+        expect(xle.averagePrice).toBeDefined();
+    });
+
+    it('매입금 필드가 없는 응답은 값이 없다 — 0 으로 채우지 않는다', async () => {
+        const b = await makeService().fetchBalance();
+        const jnj = infoOf(b, 'JNJ');
+        expect(jnj.purchaseAmount).toBeUndefined();
+        expect(jnj.purchaseAmountWithFee).toBeUndefined();
+        expect(jnj.purchaseAmountKrw).toBeUndefined();
+        expect(jnj.feeRate).toBeUndefined();
+    });
+
+    it('국내 보유에는 싣지 않는다', async () => {
+        const b = await makeService().fetchBalance();
+        const samsung = (b['005930'] as unknown as { info: CostInfo }).info;
+        expect(samsung.purchaseAmountWithFee).toBeUndefined();
+    });
+});
 describe('KB fetchBalance — 완전성 상태', () => {
     it('국내와 해외를 모두 읽으면 COMPLETE 이고 읽지 못한 시장이 없다', async () => {
         const b = await makeService().fetchBalance();

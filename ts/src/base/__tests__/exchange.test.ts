@@ -13,7 +13,7 @@ import { deepExtend } from '../functions/generic';
 import type { Dict, ImplicitApiMethod, MarketInterface, Order } from '../types';
 import { FakeExchange, hanging, json, marketOf, stubFetch, text } from './support/fake-exchange';
 import { noopLogger, setLogger, type BrokerLogger } from '../../logger';
-import { redactBodyForLog, redactHeadersForLog } from '../Exchange';
+import { bodyForError, redactBodyForLog, redactHeadersForLog, urlForError } from '../Exchange';
 
 const CREDENTIALS = { apiKey: 'key', secret: 'secret', uid: '12345678-01' };
 
@@ -1175,5 +1175,25 @@ describe('assertSecureUrl', () => {
         expect(() => assertSecureUrl('x', 'https://openapi.example.com/a', false)).not.toThrow();
         for (const url of ['http://127.0.0.1:8080/a', 'http://localhost/a', 'http://[::1]:9/a']) expect(() => assertSecureUrl('x', url, false), url).not.toThrow();
         expect(() => assertSecureUrl('x', 'http://openapi.example.com/a', true)).not.toThrow();
+    });
+});
+
+// 오류 메시지는 로그와 오류 수집 도구로 흘러가기 쉽다. 조회 조건(계좌번호)과 비밀 필드를 싣지 않는다.
+describe('오류 메시지에 싣는 주소와 본문', () => {
+    it('주소는 쿼리와 조각을 뺀 경로만 남긴다', () => {
+        expect(urlForError('https://h.example/uapi/balance?CANO=12345678&ACNT_PRDT_CD=01#x')).toBe('https://h.example/uapi/balance');
+        expect(urlForError('https://h.example/oauth2/token')).toBe('https://h.example/oauth2/token');
+    });
+
+    it('JSON 본문은 비밀 필드를 가리고, 평문은 원문을 두되 길이를 자른다', () => {
+        expect(bodyForError('{"access_token":"t0ken","msg":"x"}')).toBe('{"access_token":"***","msg":"x"}');
+        expect(bodyForError('Bad Gateway')).toBe('Bad Gateway');
+        expect(bodyForError('x'.repeat(600))).toBe(`${'x'.repeat(500)}…(600자)`);
+    });
+
+    it('HTTP 상태 오류 메시지에 쿼리와 비밀 값이 없다', () => {
+        const exchange = new FakeExchange();
+        expect(() => exchange.handleHttpStatusCode(500, 'Internal Server Error', 'https://h.example/q?CANO=12345678', 'GET', '{"appsecret":"s3cret"}'))
+            .toThrow(/^(?!.*(?:12345678|s3cret)).*https:\/\/h\.example\/q 500/);
     });
 });
