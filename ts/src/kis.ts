@@ -88,7 +88,7 @@ import {
     type ApiName,
     type Market,
 } from './base';
-import { implicitMethodName, kstTimestampOf, kstTradeTimestamps, strictKstTimestampOf } from './base/Exchange';
+import { bodyForError, implicitMethodName, kstTimestampOf, kstTradeTimestamps, strictKstTimestampOf } from './base/Exchange';
 import { KIS_API_TREE, type KisImplicitApi, type KisPrivateGetPath } from './abstract/kis';
 import { logger } from './logger';
 import { buildExtendedSessionLimit } from './extended-session-limit';
@@ -3644,6 +3644,9 @@ const signedChange = (change: Str, percentage: Str, sign: Str): string => {
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export interface kis extends KisImplicitApi {}
 
+/** 통합 인자로 고를 수 없어 주문 `params` 로 바꾸게 열어 둔 필드. 주문 유형(`ORD_DVSN`, 조건부지정가·최유리 등), 거래소 라우팅, 매도 유형이다. */
+const KIS_ORDER_OVERRIDABLE = ['ORD_DVSN', 'EXCG_ID_DVSN_CD', 'SLL_TYPE'] as const;
+
 export class kis extends Exchange {
     /** 접근 토큰·실시간 접속키 캐시. 앱키가 바뀌면 다시 만든다. */
     private authState: { appKey: string; auth: KisAuth } | undefined;
@@ -4207,7 +4210,7 @@ export class kis extends Exchange {
         const httpFailure = statusCode >= 400 && msgCd !== undefined;
         if (!businessFailure && !httpFailure) return undefined;
         let feedback: string;
-        if (isAuthRequest) feedback = `KIS 토큰 발급 실패: ${statusCode} ${responseBody}`;
+        if (isAuthRequest) feedback = `KIS 토큰 발급 실패: ${statusCode} ${bodyForError(responseBody)}`;
         else if (statusCode >= 400) feedback = `KIS API 오류: ${statusCode} [${msgCd}] ${msg}`;
         else feedback = `KIS API 비즈니스 오류 [${msgCd}]: ${msg}`;
         const exceptions = this.exceptions as { exact?: Dictionary<any>; broad?: Dictionary<any> };
@@ -4769,6 +4772,11 @@ export class kis extends Exchange {
 
     // ============ 주문 ============
 
+    /** 주문·정정·취소 요청에 `params` 를 합친다. 주문 유형과 라우팅(`KIS_ORDER_OVERRIDABLE`)만 바꿀 수 있다. */
+    private mergeKisOrderParams(method: string, request: Dict, params: Dict): Dict {
+        return this.mergeOrderParams(method, request, params, KIS_ORDER_OVERRIDABLE);
+    }
+
     /**
      * 주문. 수량은 정수 주로 내린다(소수점 매수는 지원하지 않는다). 거래시간 밖은 주문을 보내지 않고 `MarketClosed` 를 던진다.
      *
@@ -4857,7 +4865,7 @@ export class kis extends Exchange {
             request.SLL_TYPE = buy ? '' : '01'; // 매도유형: 01 일반매도(매수는 공란)
             request.CNDT_PRIC = ''; // 조건가격(스톱지정가)은 쓰지 않는다
         }
-        const response = await this.privatePostUapiDomesticStockV1TradingOrderCash(this.extend(request, params));
+        const response = await this.privatePostUapiDomesticStockV1TradingOrderCash(this.mergeKisOrderParams('createDomesticOrder', request, params));
         return this.acceptedOrder(response, this.marketOf(instrument), limitPrice !== undefined ? 'limit' : 'market', side, quantity, limitPrice);
     }
 
@@ -4889,7 +4897,7 @@ export class kis extends Exchange {
             CNDT_PRIC: String(triggerPrice),
             tr_id: this.tr(realTr, demoTr),
         };
-        const response = await this.privatePostUapiDomesticStockV1TradingOrderCash(this.extend(request, params));
+        const response = await this.privatePostUapiDomesticStockV1TradingOrderCash(this.mergeKisOrderParams('createTriggerOrder', request, params));
         return this.acceptedOrder(response, this.marketOf(instrument), 'limit', side, quantity, price);
     }
 
@@ -7071,12 +7079,12 @@ export class kis extends Exchange {
         const unitPrice = this.positivePrice(price, method);
         const common = { ...this.accountParams(), PDNO: pdno, ORD_QTY2: quantity, BOND_ORD_UNPR: unitPrice, SAMT_MKET_PTCI_YN: 'N', BOND_RTL_MKET_YN: 'N' };
         if (this.sideCode(side, method) === SIDE_CODE_BUY) {
-            const response = await this.privatePostUapiDomesticBondV1TradingBuy(this.extend({
+            const response = await this.privatePostUapiDomesticBondV1TradingBuy(this.mergeKisOrderParams('createBondOrder', {
                 ...common, IDCR_STFNO: '', MGCO_APTM_ODNO: '', ORD_SVR_DVSN_CD: '0', CTAC_TLNO: '', tr_id: 'TTTC0952U',
             }, params));
             return this.orderAck(response, method, 'odno');
         }
-        const response = await this.privatePostUapiDomesticBondV1TradingSell(this.extend({
+        const response = await this.privatePostUapiDomesticBondV1TradingSell(this.mergeKisOrderParams('createBondOrder', {
             ...common, ORD_DVSN: '01', SPRX_YN: 'N', BUY_DT: '', BUY_SEQ: '', SLL_AGCO_OPPS_SLL_YN: 'N', MGCO_APTM_ODNO: '', ORD_SVR_DVSN_CD: '0', CTAC_TLNO: '', tr_id: 'TTTC0958U',
         }, params));
         return this.orderAck(response, method, 'odno');
@@ -7085,7 +7093,7 @@ export class kis extends Exchange {
     /** 장내채권 정정취소 요청의 공통 부분(`order-rvsecncl`, TR `TTTC0953U`). 수량을 주지 않으면 잔량 전부(`Y`, 수량 `0`)로 보낸다. */
     private async bondRevision(method: string, cancel: boolean, orderId: string, code: string, amount: Num, price: string, params: Dict): Promise<KisOrderAck> {
         if (orderId === undefined) throw new ArgumentsRequired(`${this.id} ${method}() 는 orderId 인자가 필요하다`);
-        const response = await this.privatePostUapiDomesticBondV1TradingOrderRvsecncl(this.extend({
+        const response = await this.privatePostUapiDomesticBondV1TradingOrderRvsecncl(this.mergeKisOrderParams('bondRevision', {
             ...this.accountParams(), PDNO: this.bondCode(code, method), ORGN_ODNO: orderId, ORD_QTY2: amount === undefined ? '0' : this.integerQuantity(amount, method),
             BOND_ORD_UNPR: price, QTY_ALL_ORD_YN: amount === undefined ? 'Y' : 'N', RVSE_CNCL_DVSN_CD: cancel ? '02' : '01', MGCO_APTM_ODNO: '', ORD_SVR_DVSN_CD: '0',
             CTAC_TLNO: '', tr_id: 'TTTC0953U',
@@ -7113,7 +7121,7 @@ export class kis extends Exchange {
         const night = this.safeString(params, 'session') === 'night';
         const limit = type === 'limit';
         if (!limit && type !== 'market') throw new BadRequest(`${this.id} ${method}() 의 type 은 limit 이나 market 이어야 한다: ${type}`);
-        const response = await this.privatePostUapiDomesticFutureoptionV1TradingOrder(this.extend({
+        const response = await this.privatePostUapiDomesticFutureoptionV1TradingOrder(this.mergeKisOrderParams('createDerivativeOrder', {
             ORD_PRCS_DVSN_CD: '02', ...this.accountParams(), SLL_BUY_DVSN_CD: this.sideCode(side, method), SHTN_PDNO: this.derivativeCode(code, method),
             ORD_QTY: this.integerQuantity(amount, method), UNIT_PRICE: limit ? this.positivePrice(price, method) : '0', NMPR_TYPE_CD: limit ? '01' : '02',
             KRX_NMPR_CNDT_CD: '0', ORD_DVSN_CD: limit ? '01' : '02', CTAC_TLNO: '', FUOP_ITEM_DVSN_CD: '',
@@ -7125,7 +7133,7 @@ export class kis extends Exchange {
     /** 선물옵션 정정취소 요청의 공통 부분(`order-rvsecncl`, 주간 TR `TTTO1103U`, 모의 `VTTO1103U`, 야간 `TTTN1103U`). */
     private async derivativeRevision(method: string, request: Dict, params: Dict): Promise<KisOrderAck> {
         const night = this.safeString(params, 'session') === 'night';
-        const response = await this.privatePostUapiDomesticFutureoptionV1TradingOrderRvsecncl(this.extend({
+        const response = await this.privatePostUapiDomesticFutureoptionV1TradingOrderRvsecncl(this.mergeKisOrderParams('derivativeRevision', {
             ORD_PRCS_DVSN_CD: '02', ...this.accountParams(), ...request, FUOP_ITEM_DVSN_CD: '',
             tr_id: night ? this.tr('TTTN1103U', null) : this.tr('TTTO1103U', 'VTTO1103U'),
         }, this.omit(params, 'session')));
@@ -7172,7 +7180,7 @@ export class kis extends Exchange {
         const quantity = this.integerQuantity(amount, method);
         const unitPrice = limit ? this.positivePrice(price, method) : '0';
         await this.assertDomesticSessionOpen(side);
-        const response = await this.privatePostUapiDomesticStockV1TradingOrderCredit(this.extend({
+        const response = await this.privatePostUapiDomesticStockV1TradingOrderCredit(this.mergeKisOrderParams('createCreditOrder', {
             ...this.accountParams(), PDNO: code, CRDT_TYPE: creditType, LOAN_DT: this.ymdOrToday(loanDate, method),
             ORD_DVSN: limit ? KIS_ORDER_TYPE.LIMIT : KIS_ORDER_TYPE.MARKET, ORD_QTY: quantity, ORD_UNPR: unitPrice,
             tr_id: buy ? 'TTTC0052U' : 'TTTC0051U',
@@ -7189,7 +7197,7 @@ export class kis extends Exchange {
         const { code } = this.domesticInstrument(symbol, method);
         const limit = type === 'limit';
         if (!limit && type !== 'market') throw new BadRequest(`${this.id} ${method}() 의 type 은 limit 이나 market 이어야 한다: ${type}`);
-        const response = await this.privatePostUapiDomesticStockV1TradingOrderResv(this.extend({
+        const response = await this.privatePostUapiDomesticStockV1TradingOrderResv(this.mergeKisOrderParams('createReservedOrder', {
             ...this.accountParams(), PDNO: code, ORD_QTY: this.integerQuantity(amount, method), ORD_UNPR: limit ? this.positivePrice(price, method) : '0',
             SLL_BUY_DVSN_CD: this.sideCode(side, method), ORD_DVSN_CD: limit ? KIS_ORDER_TYPE.LIMIT : KIS_ORDER_TYPE.MARKET, ORD_OBJT_CBLC_DVSN_CD: '10', tr_id: 'CTSC0008U',
         }, params));
@@ -7224,7 +7232,7 @@ export class kis extends Exchange {
             throw new ArgumentsRequired(`${this.id} ${method}() 는 sequence, orgNo, orderDate 인자가 필요하다`);
         }
         if (!/^\d{8}$/.test(orderDate)) throw new BadRequest(`${this.id} ${method}() 의 orderDate 는 YYYYMMDD 여덟 자리여야 한다: ${orderDate}`);
-        const response = await this.privatePostUapiDomesticStockV1TradingOrderResvRvsecncl(this.extend({
+        const response = await this.privatePostUapiDomesticStockV1TradingOrderResvRvsecncl(this.mergeKisOrderParams('reservedRevision', {
             ...this.accountParams(), RSVN_ORD_SEQ: sequence, RSVN_ORD_ORGNO: orgNo, RSVN_ORD_ORD_DT: orderDate, ...extra, tr_id: trId,
         }, params));
         return this.orderAck(response, method, 'rsvn_ord_seq');
@@ -7238,7 +7246,7 @@ export class kis extends Exchange {
         const method = 'createOverseasDerivativeOrder';
         const limit = type === 'limit';
         if (!limit && type !== 'market') throw new BadRequest(`${this.id} ${method}() 의 type 은 limit 이나 market 이어야 한다: ${type}`);
-        const response = await this.privatePostUapiOverseasFutureoptionV1TradingOrder(this.extend({
+        const response = await this.privatePostUapiOverseasFutureoptionV1TradingOrder(this.mergeKisOrderParams('createOverseasDerivativeOrder', {
             ...this.accountParams(), OVRS_FUTR_FX_PDNO: this.overseasDerivativeCode(code, method), SLL_BUY_DVSN_CD: this.sideCode(side, method),
             FM_LQD_USTL_CCLD_DT: '', FM_LQD_USTL_CCNO: '', PRIC_DVSN_CD: limit ? '1' : '2', FM_LIMIT_ORD_PRIC: limit ? this.positivePrice(price, method) : '',
             FM_STOP_ORD_PRIC: '', FM_ORD_QTY: this.integerQuantity(amount, method), FM_LQD_LMT_ORD_PRIC: '', FM_LQD_STOP_ORD_PRIC: '', CCLD_CNDT_CD: limit ? '6' : '2',
@@ -7268,7 +7276,7 @@ export class kis extends Exchange {
     private async overseasDerivativeRevision(method: string, trId: string, orderId: string, orderDate: string, extra: Dict, params: Dict): Promise<KisOrderAck> {
         if (orderId === undefined || orderDate === undefined) throw new ArgumentsRequired(`${this.id} ${method}() 는 orderId 와 orderDate 인자가 필요하다`);
         if (!/^\d{8}$/.test(orderDate)) throw new BadRequest(`${this.id} ${method}() 의 orderDate 는 YYYYMMDD 여덟 자리여야 한다: ${orderDate}`);
-        const response = await this.privatePostUapiOverseasFutureoptionV1TradingOrderRvsecncl(this.extend({
+        const response = await this.privatePostUapiOverseasFutureoptionV1TradingOrderRvsecncl(this.mergeKisOrderParams('overseasDerivativeRevision', {
             ...this.accountParams(), ORGN_ORD_DT: orderDate, ORGN_ODNO: orderId, ...extra, tr_id: trId,
         }, params));
         return this.orderAck(response, method, 'odno', 'ord_dt');
@@ -7290,7 +7298,7 @@ export class kis extends Exchange {
         const method = 'createDaytimeOrder';
         const { code, market } = this.usDaytimeInstrument(symbol, method);
         const buy = this.sideCode(side, method) === SIDE_CODE_BUY;
-        const response = await this.privatePostUapiOverseasStockV1TradingDaytimeOrder(this.extend({
+        const response = await this.privatePostUapiOverseasStockV1TradingDaytimeOrder(this.mergeKisOrderParams('createDaytimeOrder', {
             ...this.accountParams(), OVRS_EXCG_CD: market, PDNO: code, ORD_QTY: this.integerQuantity(amount, method), OVRS_ORD_UNPR: this.positivePrice(price, method),
             CTAC_TLNO: '', MGCO_APTM_ODNO: '', ORD_SVR_DVSN_CD: '0', ORD_DVSN: '00', tr_id: buy ? 'TTTS6036U' : 'TTTS6037U',
         }, params));
@@ -7312,7 +7320,7 @@ export class kis extends Exchange {
     private async daytimeRevision(method: string, kind: string, orderId: string, symbol: string, quantity: string, price: string, params: Dict): Promise<KisOrderAck> {
         if (orderId === undefined) throw new ArgumentsRequired(`${this.id} ${method}() 는 orderId 인자가 필요하다`);
         const { code, market } = this.usDaytimeInstrument(symbol, method);
-        const response = await this.privatePostUapiOverseasStockV1TradingDaytimeOrderRvsecncl(this.extend({
+        const response = await this.privatePostUapiOverseasStockV1TradingDaytimeOrderRvsecncl(this.mergeKisOrderParams('daytimeRevision', {
             ...this.accountParams(), OVRS_EXCG_CD: market, PDNO: code, ORGN_ODNO: orderId, RVSE_CNCL_DVSN_CD: kind, ORD_QTY: quantity, OVRS_ORD_UNPR: price,
             CTAC_TLNO: '', MGCO_APTM_ODNO: '', ORD_SVR_DVSN_CD: '0', tr_id: 'TTTS6038U',
         }, params));
@@ -7334,7 +7342,7 @@ export class kis extends Exchange {
         const trId = us
             ? (sideCode === SIDE_CODE_BUY ? this.tr('TTTT3014U', 'VTTT3014U') : this.tr('TTTT3016U', 'VTTT3016U'))
             : this.tr('TTTS3013U', 'VTTS3013U');
-        const response = await this.privatePostUapiOverseasStockV1TradingOrderResv(this.extend({
+        const response = await this.privatePostUapiOverseasStockV1TradingOrderResv(this.mergeKisOrderParams('createOverseasReservedOrder', {
             ...this.accountParams(), PDNO: instrument.code, OVRS_EXCG_CD: market, FT_ORD_QTY: this.integerQuantity(amount, method),
             FT_ORD_UNPR3: this.positivePrice(price, method), ...asia, tr_id: trId,
         }, params));
@@ -7349,7 +7357,7 @@ export class kis extends Exchange {
         const method = 'cancelOverseasReservedOrder';
         if (reservationId === undefined || receivedDate === undefined) throw new ArgumentsRequired(`${this.id} ${method}() 는 reservationId 와 receivedDate 인자가 필요하다`);
         if (!/^\d{8}$/.test(receivedDate)) throw new BadRequest(`${this.id} ${method}() 의 receivedDate 는 YYYYMMDD 여덟 자리여야 한다: ${receivedDate}`);
-        const response = await this.privatePostUapiOverseasStockV1TradingOrderResvCcnl(this.extend({
+        const response = await this.privatePostUapiOverseasStockV1TradingOrderResvCcnl(this.mergeKisOrderParams('cancelOverseasReservedOrder', {
             ...this.accountParams(), RSVN_ORD_RCIT_DT: receivedDate, OVRS_RSVN_ODNO: reservationId, tr_id: this.tr('TTTT3017U', 'VTTT3017U'),
         }, params));
         return this.orderAck(response, method, 'ovrs_rsvn_odno');
@@ -9998,7 +10006,7 @@ export class kis extends Exchange {
             ORD_DVSN: ordDvsn,
             tr_id: this.tr('T' + (buy ? slot.buy : slot.sell)),
         };
-        const response = await this.privatePostUapiOverseasStockV1TradingOrder(this.extend(request, params));
+        const response = await this.privatePostUapiOverseasStockV1TradingOrder(this.mergeKisOrderParams('createOverseasOrder', request, params));
         return this.acceptedOrder(response, this.marketOf(instrument), ordDvsn === KIS_OVERSEAS_ORD_DVSN.LIMIT ? 'limit' : 'market', side, quantity, price);
     }
 
@@ -10027,7 +10035,7 @@ export class kis extends Exchange {
     override async cancelOrder(id: string, symbol: Str = undefined, params: Dict = {}): Promise<Order> {
         const instrument = symbol === undefined ? undefined : this.instrumentOf(symbol);
         if (instrument?.overseas) return this.cancelOverseasOrder(id, instrument, params);
-        const response = await this.privatePostUapiDomesticStockV1TradingOrderRvsecncl(this.extend({
+        const response = await this.privatePostUapiDomesticStockV1TradingOrderRvsecncl(this.mergeKisOrderParams('cancelOrder', {
             ...this.accountParams(),
             KRX_FWDG_ORD_ORGNO: this.safeString(params, 'orderOrgNo', ''),
             ORGN_ODNO: id,
@@ -10052,7 +10060,7 @@ export class kis extends Exchange {
             if (open === undefined) throw new OrderNotFound(`${this.id} 미체결 해외 주문을 찾지 못했다: ${id}`);
             remaining = numberToString(open.remaining ?? open.amount ?? 0);
         }
-        const response = await this.privatePostUapiOverseasStockV1TradingOrderRvsecncl(this.extend({
+        const response = await this.privatePostUapiOverseasStockV1TradingOrderRvsecncl(this.mergeKisOrderParams('cancelOverseasOrder', {
             ...this.accountParams(),
             OVRS_EXCG_CD: exchange,
             PDNO: instrument.code,
@@ -10093,7 +10101,7 @@ export class kis extends Exchange {
         this.assertKrxTickAligned(instrument, price, 'editOrder');
         await this.assertDomesticEditOpen();
         if (!partial && amount !== undefined) assertWholeRemainingEdit(this.id, id, amount, await this.findOpenOrder(instrument, id));
-        const response = await this.privatePostUapiDomesticStockV1TradingOrderRvsecncl(this.extend({
+        const response = await this.privatePostUapiDomesticStockV1TradingOrderRvsecncl(this.mergeKisOrderParams('editOrder', {
             ...this.accountParams(),
             KRX_FWDG_ORD_ORGNO: this.safeString(params, 'orderOrgNo', ''),
             ORGN_ODNO: id,
@@ -10143,7 +10151,7 @@ export class kis extends Exchange {
             total = editOrderTotal(open);
             quantity = numberToString(open.remaining ?? open.amount ?? 0);
         }
-        const response = await this.privatePostUapiOverseasStockV1TradingOrderRvsecncl(this.extend({
+        const response = await this.privatePostUapiOverseasStockV1TradingOrderRvsecncl(this.mergeKisOrderParams('editOverseasOrder', {
             ...this.accountParams(),
             OVRS_EXCG_CD: exchange,
             PDNO: instrument.code,

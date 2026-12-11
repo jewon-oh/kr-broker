@@ -21,7 +21,7 @@ from kr_broker.base import functions as fn
 from kr_broker.base.errors import (
     BaseError, ExchangeError, NetworkError, NotSupported, NullResponse, OperationFailed, OrderOutcomeUnknown, RequestTimeout,
 )
-from kr_broker.base.exchange import Exchange as BaseExchange, assert_secure_url, redact_body_for_log, redact_headers_for_log
+from kr_broker.base.exchange import Exchange as BaseExchange, assert_secure_url, redact_body_for_log, redact_headers_for_log, url_for_error
 from kr_broker.base.types import (
     ApiName, Balances, Int, MarketInterface, Num, Order, OrderBook, Str, Strings, Ticker, Tickers, Trade, TradingFeeInterface,
 )
@@ -201,9 +201,9 @@ class Exchange(BaseExchange):
                 content = await response.read()
                 return HttpResponse(response.status, response.reason or '', response.headers, response.charset, content)
         except asyncio.TimeoutError as e:
-            raise RequestTimeout(f'{self.id} {method} {url} 요청이 {int(timeout_ms)}ms 안에 끝나지 않았다') from e
+            raise RequestTimeout(f'{self.id} {method} {url_for_error(url)} 요청이 {int(timeout_ms)}ms 안에 끝나지 않았다') from e
         except aiohttp.ClientError as e:
-            raise NetworkError(f'{self.id} {method} {url} 연결에 실패했다: {e}') from e
+            raise NetworkError(f'{self.id} {method} {url_for_error(url)} 연결에 실패했다: {e}') from e
 
     # ---- 호출 간격 ----
 

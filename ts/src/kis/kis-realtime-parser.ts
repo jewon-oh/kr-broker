@@ -59,11 +59,15 @@ export function parseKisRealtimeFrame(raw: string): KisRealtimeRecord[] {
 
 /** 프레임의 TR, 건수, 본문(`^` 구분)을 record 배열로 파싱한다. `KisPriceWs`는 연결이 복호까지 마친 본문을 넘긴다. */
 export function parseKisRealtimePayload(trId: string, countText: string, payload: string): KisRealtimeRecord[] {
-    const count = Math.max(1, Number(countText) || 1);
+    // 건수는 양의 정수만 믿는다. 비었거나 숫자가 아니면 1건으로 본다.
+    const parsedCount = Number(countText);
+    const count = Number.isInteger(parsedCount) && parsedCount > 0 ? parsedCount : 1;
     const fields = payload.split('^');
     const out: KisRealtimeRecord[] = [];
 
     if (trId === KIS_WS_TR.DOMESTIC_TRADE || trId === KIS_WS_TR.OVERSEAS_TRADE) {
+        // 건이 값 수보다 많을 수는 없다. `1e9` 같은 건수가 루프를 붙잡거나 한 칸씩 밀린 가짜 건을 만들지 않게 프레임을 버린다.
+        if (parsedCount > fields.length) return out;
         const recordSize = Math.max(1, Math.floor(fields.length / count));
         const isOverseas = trId === KIS_WS_TR.OVERSEAS_TRADE;
         const symIdx = isOverseas ? KIS_WS_FIELD.OVERSEAS_TRADE_SYMBOL : 0;

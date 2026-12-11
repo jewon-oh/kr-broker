@@ -1,7 +1,6 @@
 {
-  "name": "kr-broker",
-  "version": "0.6.0",
-  "private": true,
+  "name": "@jjwohh/kr-broker",
+  "version": "0.7.1",
   "description": "한국 증권사(KB증권·한국투자증권·토스증권) API 를 ccxt 처럼 쓰는 TypeScript 라이브러리",
   "license": "MIT",
   "keywords": [
@@ -19,7 +18,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/jewon-oh/kr-broker"
+    "url": "git+https://github.com/jewon-oh/kr-broker.git"
   },
   "homepage": "https://github.com/jewon-oh/kr-broker#readme",
   "bugs": {
@@ -222,10 +221,6 @@
   "sideEffects": false,
   "files": [
     "dist",
-    "ts",
-    "docs",
-    "README.md",
-    "LICENSE",
     "THIRD_PARTY_NOTICES.md"
   ],
   "scripts": {
@@ -238,7 +233,8 @@
     "hygiene:check": "node scripts/check-hygiene.mjs",
     "hygiene:history": "node scripts/check-hygiene.mjs --history",
     "python:lock": "node scripts/python-lock.mjs",
-    "verify": "node scripts/verify.mjs"
+    "verify": "node scripts/verify.mjs",
+    "prepublishOnly": "npm run build && node scripts/check-dist-imports.mjs"
   },
   "dependencies": {
     "ws": "^8.23.1"
@@ -254,5 +250,8 @@
   "engines": {
     "node": ">=22"
   },
-  "packageManager": "pnpm@11.18.0"
+  "packageManager": "pnpm@11.18.0",
+  "publishConfig": {
+    "access": "public"
+  }
 }

@@ -74,7 +74,7 @@ from kr_broker.base.errors import (
     ArgumentsRequired, AuthenticationError, BadRequest, BadResponse, BadSymbol, BaseError, ExchangeError, ExchangeNotAvailable, InvalidOrder,
     MarketClosed, NetworkError, NotSupported, NullResponse, OrderNotFound, RateLimitExceeded,
 )
-from kr_broker.base.exchange import assert_secure_url, kst_trade_timestamps
+from kr_broker.base.exchange import assert_secure_url, body_for_error, kst_trade_timestamps, url_for_error
 from kr_broker.base.precise import Precise
 from kr_broker.base.token_store import BrokerTokenStore, token_store_key
 from kr_broker.base.types import ApiName, Balances, Int, Market, MarketInterface, Num, Order, OrderBook, Str, Ticker, Trade, TradingFeeInterface
@@ -323,7 +323,7 @@ class KbsecAuth:
                 if _get(_get(json.loads(text), 'dataHeader'), 'processFlag') == 'A':
                     logger.info('[KBSecAuth] 토큰 폐기 성공: shape=%s', label)
                     return True
-                logger.debug('[KBSecAuth] 토큰 폐기 실패 — 다음 형태 시도: shape=%s status=%s body=%s', label, status, text[:200])
+                logger.debug('[KBSecAuth] 토큰 폐기 실패 — 다음 형태 시도: shape=%s status=%s body=%s', label, status, body_for_error(text))
             except Exception:
                 logger.debug('[KBSecAuth] 토큰 폐기 요청 오류 — 다음 형태 시도: shape=%s', label, exc_info=True)
         logger.warning('[KBSecAuth] 토큰 폐기 — 시도한 본문 형태 전부 실패: shapes=%s', [label for label, _ in candidates])
@@ -386,7 +386,7 @@ class KbsecAuth:
         try:
             parsed = json.loads(text)
         except ValueError:
-            raise ValueError(f'KB증권 토큰 응답이 JSON 이 아님: {text[:200]}') from None
+            raise ValueError(f'KB증권 토큰 응답이 JSON 이 아님: {body_for_error(text)}') from None
         # 봉투 응답(dataBody.access_token)과 평면 응답(access_token)을 모두 받는다.
         data_body = _get(parsed, 'dataBody')
         payload = parsed if data_body is None else data_body
@@ -397,7 +397,7 @@ class KbsecAuth:
             # KB 는 발급 거절을 HTTP 200 과 빈 토큰, 실패 봉투(`processFlag B`)로도 준다.
             header = _get(parsed, 'dataHeader')
             broker_code = _process_code_of(text) if is_kbsec_business_error(header if isinstance(header, dict) else None) else None
-            raise AuthenticationError(f'KB증권 토큰 응답에 access_token 없음: {text[:200]}', broker_code=broker_code)
+            raise AuthenticationError(f'KB증권 토큰 응답에 access_token 없음: {body_for_error(text)}', broker_code=broker_code)
         expires_in = _get(payload, 'expires_in')
         valid_expiry = isinstance(expires_in, (int, float)) and not isinstance(expires_in, bool) and expires_in > 0
         ttl_ms = expires_in * 1000 if valid_expiry else KBSEC_TOKEN_DEFAULT_TTL_MS
@@ -415,6 +415,10 @@ class KbsecAuth:
                 logger.warning('[KBSecAuth] 토큰 저장소 쓰기 실패 (메모리 캐시는 유효)', exc_info=True)
         logger.info('[KBSecAuth] 접근 토큰 발급 완료: shape=%s expiresInSec=%s', shape, math.floor(ttl_ms / 1000))
         return access_token
+
+
+# 통합 인자로 고를 수 없어 주문 `params` 로 바꾸게 열어 둔 필드. 주문 유형, 시장시간 구분, 거래소 라우팅이다. TS 판 `KBSEC_ORDER_OVERRIDABLE` 와 같다.
+KBSEC_ORDER_OVERRIDABLE = ('ordr_ccd', 'mkt_tm_clsf', 'sor_ordr_ccd', 'frgn_ordr_typ_cd')
 
 
 class kbsec(Exchange, ImplicitAPI):
@@ -665,10 +669,10 @@ class kbsec(Exchange, ImplicitAPI):
             raise ExchangeError(feedback, broker_code=broker_code)
         if is_kbsec_token_failure(code, header):
             broker_code = (self.safe_string(header, 'processCode') or '').strip() or None
-            raise AuthenticationError(f'{self.id} {method} {url} {code} 토큰이 무효다', detail=KBSEC_ERROR_DETAIL['TOKEN_INVALID'],
+            raise AuthenticationError(f'{self.id} {method} {url_for_error(url)} {code} 토큰이 무효다', detail=KBSEC_ERROR_DETAIL['TOKEN_INVALID'],
                                       broker_code=broker_code)
         if 200 <= code < 300 and response is None:
-            raise BadResponse(f'KB증권 응답이 JSON 이 아님 ({tr_code}): {body[:200]}')
+            raise BadResponse(f'KB증권 응답이 JSON 이 아님 ({tr_code}): {body_for_error(body)}')
         return None
 
     def _call_tr(self, tr_code: str, data_body: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
@@ -1514,6 +1518,10 @@ class kbsec(Exchange, ImplicitAPI):
         block_auction_buys = self.is_option_enabled('blockAuctionBuys') if side is not None else False
         return market_session_block_reason('kbsec', base, self.milliseconds(), master_data_of(self.options), side, block_auction_buys)
 
+    def _merge_kbsec_order_params(self, method: str, request: Dict[str, Any], params: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+        """주문·취소 요청에 `params` 를 합친다. 주문 유형, 시장시간, 라우팅(`KBSEC_ORDER_OVERRIDABLE`)만 바꿀 수 있다."""
+        return self._merge_order_params(method, request, params, KBSEC_ORDER_OVERRIDABLE)
+
     def create_order(self, symbol: str, type: str, side: str, amount: float, price: Num = None,
                            params: Optional[Dict[str, Any]] = None) -> Order:
         """주문을 낸다. `type` 은 `limit`·`market`, `side` 는 `buy`·`sell` 이다.
@@ -1579,8 +1587,8 @@ class kbsec(Exchange, ImplicitAPI):
             jb_clsf = KBSEC_ORDER_SIDE_KR['BUY'] if side == 'buy' else KBSEC_ORDER_SIDE_KR['SELL']
 
             def send(sor: str) -> Dict[str, Any]:
-                return self._call_tr(tr_code, build_kr_order_body(base, jb_clsf, amount=submitted_qty, price=effective_price, is_limit=is_limit,
-                                                                        sor=sor, override=extra))
+                return self._call_tr(tr_code, self._merge_kbsec_order_params('create_order', build_kr_order_body(
+                    base, jb_clsf, amount=submitted_qty, price=effective_price, is_limit=is_limit, sor=sor), extra))
 
             # `nxtRouting` 옵션이 켜져 있으면 SOR 에 맡긴다(KRX·NXT 가운데 유리한 쪽). 꺼져 있으면 KRX 고정이다.
             # NXT 미상장 종목이라고 이미 확인했으면 왕복을 건너뛴다.
@@ -1601,7 +1609,7 @@ class kbsec(Exchange, ImplicitAPI):
                 logger.warning('[kbsec] NXT 미상장 — KRX 로 재주문 (이후 이 종목은 KRX 직행): symbol=%s side=%s qty=%s', symbol, side, submitted_qty)
                 response = send(KBSEC_SOR['KRX'])
         else:
-            response = self._call_tr(KBSEC_TR['ORDER_US'], self.extend({
+            response = self._call_tr(KBSEC_TR['ORDER_US'], self._merge_kbsec_order_params('create_order', {
                 'trd_dl_ccd': KBSEC_ORDER_SIDE_US['BUY'] if side == 'buy' else KBSEC_ORDER_SIDE_US['SELL'],
                 'is_cd': base,
                 'frgn_ordr_typ_cd': KBSEC_ORDER_TYPE_US['LIMIT'] if is_limit else KBSEC_ORDER_TYPE_US['MARKET'],
@@ -1924,11 +1932,11 @@ class kbsec(Exchange, ImplicitAPI):
             # 원주문의 라우팅(SOR)을 싣는다. 정정과 같이 SOR 주문을 KRX 로 취소하면 거부될 수 있다.
             given_sor = self.safe_string(params, 'sor_ordr_ccd')
             sor = given_sor if given_sor is not None else self._resolve_order_sor(id, symbol)
-            response = self._call_tr(KBSEC_TR['CANCEL_KR'], build_kr_order_body(
+            response = self._call_tr(KBSEC_TR['CANCEL_KR'], self._merge_kbsec_order_params('cancel_order', build_kr_order_body(
                 market['id'] or '', KBSEC_ORDER_SIDE_KR['CANCEL'], sor=sor,
-                override=self.extend({'crct_clsf': '2', 'orgn_ordr_no': id}, params)))  # 2 전부취소
+                override={'crct_clsf': '2', 'orgn_ordr_no': id}), params))  # 2 전부취소
         else:
-            response = self._call_tr(KBSEC_TR['AMEND_CANCEL_US'], self.extend({
+            response = self._call_tr(KBSEC_TR['AMEND_CANCEL_US'], self._merge_kbsec_order_params('cancel_order', {
                 'is_cd': market['id'],
                 'orgn_ordr_no': id,
                 'crct_cncl_clsf': '2',
