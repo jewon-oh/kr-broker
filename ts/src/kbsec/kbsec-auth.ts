@@ -21,6 +21,7 @@ import type { BrokerTokenStore } from '../options';
 import { tokenStoreKey } from '../token-store-key';
 import { AuthenticationError, BaseError, ExchangeNotAvailable, NetworkError, RateLimitExceeded, RequestTimeout } from '../base/errors';
 import type { FetchSignal } from '../base/types';
+import { bodyForError } from '../base/Exchange';
 import { isKbsecBusinessError, type KbsecResponseHeader } from './kbsec-envelope';
 
 
@@ -304,7 +305,7 @@ export class KbsecAuth {
                     logger.info({ shape: label }, '[KBSecAuth] 토큰 폐기 성공');
                     return true;
                 }
-                logger.debug({ shape: label, status: res.status, body: text.slice(0, 200) }, '[KBSecAuth] 토큰 폐기 실패 — 다음 형태 시도');
+                logger.debug({ shape: label, status: res.status, body: bodyForError(text) }, '[KBSecAuth] 토큰 폐기 실패 — 다음 형태 시도');
             } catch (err) {
                 logger.debug({ err, shape: label }, '[KBSecAuth] 토큰 폐기 요청 오류 — 다음 형태 시도');
             }
@@ -400,7 +401,7 @@ export class KbsecAuth {
         try {
             parsed = JSON.parse(text);
         } catch {
-            throw new Error(`KB증권 토큰 응답이 JSON 이 아님: ${text.slice(0, 200)}`);
+            throw new Error(`KB증권 토큰 응답이 JSON 이 아님: ${bodyForError(text)}`);
         }
 
         // 봉투 응답(dataBody.access_token)과 평면 응답(access_token) 모두 수용.
@@ -409,7 +410,7 @@ export class KbsecAuth {
         if (!accessToken) {
             // KB 는 발급 거절을 HTTP 200 과 빈 토큰, 실패 봉투(`processFlag B`)로도 준다.
             const brokerCode = isKbsecBusinessError(parsed.dataHeader as KbsecResponseHeader | undefined) ? kbsecProcessCodeOf(text) : undefined;
-            throw new AuthenticationError(`KB증권 토큰 응답에 access_token 없음: ${text.slice(0, 200)}`, { brokerCode });
+            throw new AuthenticationError(`KB증권 토큰 응답에 access_token 없음: ${bodyForError(text)}`, { brokerCode });
         }
 
         const ttlMs = typeof payload.expires_in === 'number' && payload.expires_in > 0

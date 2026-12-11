@@ -61,7 +61,7 @@ from kr_broker.kis_yahoo_candles import fetch_yahoo_candles
 from kr_broker.market_calendar import refresh_market_calendar as refresh_shared_market_calendar
 from kr_broker.base import functions as fn
 from kr_broker.base.decimal_to_precision import NO_PADDING, ROUND, TICK_SIZE, decimal_to_precision
-from kr_broker.base.exchange import kst_timestamp_of, kst_trade_timestamps
+from kr_broker.base.exchange import body_for_error, kst_timestamp_of, kst_trade_timestamps
 from kr_broker.base.errors import (
     ArgumentsRequired, AuthenticationError, BadRequest, BadResponse, BadSymbol, ExchangeError, InvalidOrder, MarketClosed, NotSupported,
     NullResponse, OrderNotFound, RateLimitExceeded, RequestTimeout,
@@ -788,6 +788,11 @@ class KISAuth:
                 logger.debug('[KISAuth] 토큰 저장소 삭제 실패(프로세스 메모리 무효화는 완료)', exc_info=True)
 
 
+# 통합 인자로 고를 수 없어 주문 `params` 로 바꾸게 열어 둔 필드. 주문 유형(`ORD_DVSN`, 조건부지정가·최유리 등), 거래소 라우팅, 매도 유형이다.
+# TS 판 `KIS_ORDER_OVERRIDABLE` 와 같다.
+KIS_ORDER_OVERRIDABLE = ('ORD_DVSN', 'EXCG_ID_DVSN_CD', 'SLL_TYPE')
+
+
 class kis(Exchange, ImplicitAPI):
 
     def __init__(self, config: Optional[Dict[str, Any]] = None) -> None:
@@ -1030,7 +1035,7 @@ class kis(Exchange, ImplicitAPI):
         if not business_failure and not http_failure:
             return None
         if is_auth_request:
-            feedback = f'KIS 토큰 발급 실패: {code} {body}'
+            feedback = f'KIS 토큰 발급 실패: {code} {body_for_error(body)}'
         elif code >= 400:
             feedback = f'KIS API 오류: {code} [{msg_cd}] {msg}'
         else:
@@ -1848,6 +1853,10 @@ class kis(Exchange, ImplicitAPI):
 
     # ============ 주문 ============
 
+    def _merge_kis_order_params(self, method: str, request: Dict[str, Any], params: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+        """주문·정정·취소 요청에 `params` 를 합친다. 주문 유형과 라우팅(`KIS_ORDER_OVERRIDABLE`)만 바꿀 수 있다."""
+        return self._merge_order_params(method, request, params, KIS_ORDER_OVERRIDABLE)
+
     def create_order(self, symbol: str, type: str, side: str, amount: float, price: Num = None,
                      params: Optional[Dict[str, Any]] = None) -> Order:
         """주문. 수량은 정수 주로 내린다(소수점 매수는 받지 않는다). 거래시간 밖은 주문을 보내지 않고 `MarketClosed` 를 던진다.
@@ -1919,7 +1928,7 @@ class kis(Exchange, ImplicitAPI):
             request['EXCG_ID_DVSN_CD'] = 'SOR'  # KIS 최선집행 라우팅. NXT 에서 체결될 수 있다
             request['SLL_TYPE'] = '' if buy else '01'  # 매도유형: 01 일반매도(매수는 공란)
             request['CNDT_PRIC'] = ''  # 조건가격(스톱지정가)은 쓰지 않는다
-        response = self.private_post_uapi_domestic_stock_v1_trading_order_cash(self.extend(request, params))
+        response = self.private_post_uapi_domestic_stock_v1_trading_order_cash(self._merge_kis_order_params('_create_domestic_order', request, params))
         return self._accepted_order(response, self._market_of(instrument), 'limit' if limit_price is not None else 'market', side, quantity,
                                     limit_price)
 
@@ -1950,7 +1959,7 @@ class kis(Exchange, ImplicitAPI):
             'CNDT_PRIC': fn.js_string(trigger_price),
             'tr_id': self.tr(real_tr, demo_tr),
         })
-        response = self.private_post_uapi_domestic_stock_v1_trading_order_cash(self.extend(request, params))
+        response = self.private_post_uapi_domestic_stock_v1_trading_order_cash(self._merge_kis_order_params('create_trigger_order', request, params))
         return self._accepted_order(response, self._market_of(instrument), 'limit', side, quantity, price)
 
     def _assert_nxt_tradable(self, instrument: KisInstrument) -> None:
@@ -2060,7 +2069,7 @@ class kis(Exchange, ImplicitAPI):
             'ORD_DVSN': ord_dvsn,
             'tr_id': self.tr('T' + (slot['buy'] if buy else slot['sell'])),
         })
-        response = self.private_post_uapi_overseas_stock_v1_trading_order(self.extend(request, params))
+        response = self.private_post_uapi_overseas_stock_v1_trading_order(self._merge_kis_order_params('_create_overseas_order', request, params))
         order_type = 'limit' if ord_dvsn == KIS_OVERSEAS_ORD_DVSN['LIMIT'] else 'market'
         return self._accepted_order(response, self._market_of(instrument), order_type, side, quantity, price)
 
@@ -2086,7 +2095,7 @@ class kis(Exchange, ImplicitAPI):
         instrument = None if symbol is None else self._instrument_of(symbol)
         if instrument is not None and instrument.overseas:
             return self._cancel_overseas_order(id, instrument, params)
-        response = self.private_post_uapi_domestic_stock_v1_trading_order_rvsecncl(self.extend(self.extend(self._account_params(), {
+        response = self.private_post_uapi_domestic_stock_v1_trading_order_rvsecncl(self._merge_kis_order_params('cancel_order', self.extend(self._account_params(), {
             'KRX_FWDG_ORD_ORGNO': self.safe_string(params, 'orderOrgNo', ''),
             'ORGN_ODNO': id,
             'ORD_DVSN': KIS_ORDER_TYPE['LIMIT'],
@@ -2120,7 +2129,7 @@ class kis(Exchange, ImplicitAPI):
             if self.isSandboxModeEnabled:
                 raise ArgumentsRequired(f'{self.id} 모의투자의 해외 주문 취소에는 params.amount(취소 수량)가 필요하다')
             remaining = self._open_quantity(id, instrument)
-        response = self.private_post_uapi_overseas_stock_v1_trading_order_rvsecncl(self.extend(self.extend(self._account_params(), {
+        response = self.private_post_uapi_overseas_stock_v1_trading_order_rvsecncl(self._merge_kis_order_params('_cancel_overseas_order', self.extend(self._account_params(), {
             'OVRS_EXCG_CD': exchange,
             'PDNO': instrument.code,
             'ORGN_ODNO': id,
@@ -2157,7 +2166,7 @@ class kis(Exchange, ImplicitAPI):
         self._assert_domestic_edit_open()
         if not partial and amount is not None:
             assert_whole_remaining_edit(self.id, id, amount, self._find_open_order(instrument, id))
-        response = self.private_post_uapi_domestic_stock_v1_trading_order_rvsecncl(self.extend(self.extend(self._account_params(), {
+        response = self.private_post_uapi_domestic_stock_v1_trading_order_rvsecncl(self._merge_kis_order_params('edit_order', self.extend(self._account_params(), {
             'KRX_FWDG_ORD_ORGNO': self.safe_string(params, 'orderOrgNo', ''),
             'ORGN_ODNO': id,
             'ORD_DVSN': KIS_ORDER_TYPE['LIMIT'],
@@ -2207,7 +2216,7 @@ class kis(Exchange, ImplicitAPI):
             if remaining is None:
                 remaining = open_order.get('amount')
             quantity = self.number_to_string(0 if remaining is None else remaining)
-        response = self.private_post_uapi_overseas_stock_v1_trading_order_rvsecncl(self.extend(self.extend(self._account_params(), {
+        response = self.private_post_uapi_overseas_stock_v1_trading_order_rvsecncl(self._merge_kis_order_params('_edit_overseas_order', self.extend(self._account_params(), {
             'OVRS_EXCG_CD': exchange,
             'PDNO': instrument.code,
             'ORGN_ODNO': id,

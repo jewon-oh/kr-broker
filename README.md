@@ -111,28 +111,34 @@ new kis({}).has.fetchOHLCV; // true, false, 'emulated' 중 하나
 
 ## 설치
 
-npm에는 아직 게시하지 않았습니다. GitHub 주소로 설치하면 설치 중에 `prepare`가 `dist/`를 빌드합니다.
+npm 패키지 이름은 `@jjwohh/kr-broker`입니다. `import` 경로도 이 이름을 씁니다(`import { kis } from '@jjwohh/kr-broker'`).
 
 ```bash
-npm install github:jewon-oh/kr-broker#v0.6.0
+npm install @jjwohh/kr-broker
 # 또는
-pnpm add github:jewon-oh/kr-broker#v0.6.0
+pnpm add @jjwohh/kr-broker
 ```
 
-pnpm은 의존성의 빌드 스크립트를 기본으로 막습니다. pnpm 10은 `pnpm-workspace.yaml`의 `onlyBuiltDependencies`에 `kr-broker`를 넣고, pnpm 11은 설치 때 안내하는 `allowBuilds` 항목을 넣습니다. 위 명령은 태그 `v0.6.0`에 고정합니다. 다른 버전은 `#` 뒤의 태그를 바꾸고, `main`의 최신 커밋을 받으려면 `#` 뒤를 뺍니다. 버전 목록은 GitHub의 Releases에 있습니다.
+npm 꾸러미에는 빌드한 `dist/`가 들어 있어 설치 중에 빌드하지 않습니다. 0.7.0부터 npm에 게시하며, 게시물에는 GitHub Actions가 만든 출처 증명(provenance)이 붙습니다. 버전 목록은 npm과 GitHub의 Releases에 있습니다.
+
+게시하지 않은 커밋은 GitHub 주소로 받습니다. 이때는 설치 중에 `prepare`가 `dist/`를 빌드합니다. pnpm은 의존성의 빌드 스크립트를 기본으로 막으므로, pnpm 10은 `pnpm-workspace.yaml`의 `onlyBuiltDependencies`에 `@jjwohh/kr-broker`를 넣고, pnpm 11은 설치 때 안내하는 `allowBuilds` 항목을 넣습니다.
+
+```bash
+pnpm add github:jewon-oh/kr-broker#<커밋이나 태그>
+```
 
 Node.js 22 이상이 필요합니다.
 
 Python 판도 PyPI 대신 GitHub 주소로 설치합니다. Python 3.11 이상이 필요합니다.
 
 ```bash
-pip install "kr-broker @ git+https://github.com/jewon-oh/kr-broker.git@v0.6.0#subdirectory=python"
+pip install "kr-broker @ git+https://github.com/jewon-oh/kr-broker.git@v0.7.1#subdirectory=python"
 ```
 
 ## 빠른 시작
 
 ```ts
-import { kis } from 'kr-broker';
+import { kis } from '@jjwohh/kr-broker';
 
 const broker = new kis({
     apiKey: process.env.KIS_APP_KEY ?? '',
@@ -174,7 +180,7 @@ KB증권은 보유를 일부만 읽었으면 던지지 않고 `info.readStatus`�
 ### 주문
 
 ```ts
-import { toss } from 'kr-broker';
+import { toss } from '@jjwohh/kr-broker';
 
 const broker = new toss({
     apiKey: process.env.TOSS_CLIENT_ID ?? '',
@@ -201,12 +207,12 @@ async function main(): Promise<void> {
 main().catch(console.error);
 ```
 
-`createOrder(symbol, type, side, amount, price?, params?)`로 주문합니다. `type`은 `'limit'`과 `'market'`, `side`는 `'buy'`와 `'sell'`입니다. 증권사 고유 옵션은 `params`로 전달합니다. 한국투자증권은 정수 주 단위라서 소수 수량을 내림합니다.
+`createOrder(symbol, type, side, amount, price?, params?)`로 주문합니다. `type`은 `'limit'`과 `'market'`, `side`는 `'buy'`와 `'sell'`입니다. 증권사 고유 옵션은 `params`로 전달합니다. 라이브러리가 인자로 채우는 필드(종목, 수량, 가격, 계좌, TR, 정정·취소 구분)를 `params`로 다른 값으로 바꾸면 요청 전에 `BadRequest`입니다. 돌려주는 주문과 실제로 나간 주문이 어긋나기 때문입니다. 주문 유형(한국투자증권 `ORD_DVSN`, KB증권 `ordr_ccd` 등)과 거래소 라우팅은 바꿀 수 있습니다. 한국투자증권은 정수 주 단위라서 소수 수량을 내림합니다.
 
 ### 오류
 
 ```ts
-import { kis, InsufficientFunds, MarketClosed, NetworkError, OrderOutcomeUnknown, RateLimitExceeded } from 'kr-broker';
+import { kis, InsufficientFunds, MarketClosed, NetworkError, OrderOutcomeUnknown, RateLimitExceeded } from '@jjwohh/kr-broker';
 
 const broker = new kis({
     apiKey: process.env.KIS_APP_KEY ?? '',
@@ -249,7 +255,7 @@ buy().catch(console.error);
 ### 휴장일과 장 시간
 
 ```ts
-import { kis, checkKRXTradingHoursAt, isKrxBusinessDayKst, marketCalendarStatus } from 'kr-broker';
+import { kis, checkKRXTradingHoursAt, isKrxBusinessDayKst, marketCalendarStatus } from '@jjwohh/kr-broker';
 
 const broker = new kis({
     apiKey: process.env.KIS_APP_KEY ?? '',
@@ -330,7 +336,7 @@ await broker.close();
 `python/`에 같은 라이브러리의 Python 판이 있습니다. ccxt Python 판처럼 증권사 클래스에 설정 사전을 넘기고, 메서드는 snake_case 이름과 camelCase 이름으로 모두 부를 수 있습니다.
 
 ```bash
-pip install "kr-broker @ git+https://github.com/jewon-oh/kr-broker.git@v0.6.0#subdirectory=python"
+pip install "kr-broker @ git+https://github.com/jewon-oh/kr-broker.git@v0.7.1#subdirectory=python"
 ```
 
 ```python
@@ -416,6 +422,66 @@ python -m pytest
 ```
 
 기여는 [기여 안내](CONTRIBUTING.md), 보안 신고는 [보안 정책](SECURITY.md), 그 밖의 안내는 [문서](docs/README.md)를 보십시오.
+
+## npm 게시(관리자용)
+
+`v<버전>` 태그를 push 하면 `.github/workflows/release.yml`이 타입 검사·테스트·빌드 뒤 `npm publish --provenance --access public`으로 게시합니다. 빌드와 검사는 OIDC 권한이 없는 잡에서 돌고 tarball 만 넘기며, 게시 잡만 OIDC 토큰을 받습니다. 인증은 npm Trusted Publishing(OIDC)이라 저장소에 npm 토큰을 두지 않습니다. 태그와 `package.json`의 버전이 다르면 게시하지 않고, 이미 npm에 있는 버전이면 게시를 건너뜁니다. 하이픈이 든 버전(`0.8.0-rc.1`)은 `latest`가 아니라 `next`로 게시합니다.
+
+Trusted Publisher는 npm에 이미 있는 패키지의 설정에서만 걸 수 있습니다. 그래서 첫 게시는 관리자가 손으로 하고, 그 뒤부터 워크플로가 게시합니다. 처음 한 번은 아래 순서를 따릅니다(Windows PowerShell 기준).
+
+> npm 비밀번호, 2FA 코드, 토큰을 채팅이나 이슈, PR, 커밋에 붙이지 마십시오. 로그인과 2FA는 본인 PC의 터미널과 브라우저에서만 합니다. 이 절차에는 토큰이 필요 없습니다.
+
+1. 이 변경을 `main`에 병합합니다.
+2. PowerShell에서 Node.js와 npm 버전을 확인합니다. Node.js 22 이상이어야 합니다. pnpm이 없으면 `npm install -g pnpm`으로 설치합니다.
+
+   ```powershell
+   node --version
+   npm --version
+   ```
+
+3. 저장소 폴더에서 최신 `main`을 받고, 의존성을 설치하고, 검사를 돌립니다.
+
+   ```powershell
+   cd <저장소 폴더>
+   git switch main
+   git pull
+   pnpm install --frozen-lockfile
+   pnpm test
+   pnpm build
+   ```
+
+4. npm에 로그인하고 계정을 확인합니다. 브라우저 창이 열리면 거기서 로그인과 2FA를 마칩니다. `npm whoami`가 `jjwohh`를 출력해야 합니다.
+
+   ```powershell
+   npm login
+   npm whoami
+   ```
+
+5. 게시할 내용을 미리 보고, 첫 게시를 합니다. `--dry-run` 목록에 `dist/`, `README.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `package.json`만 있어야 합니다. 게시 때 2FA 코드를 물으면 인증 앱의 코드를 넣거나 브라우저에서 승인합니다. 손으로 게시한 버전에는 provenance가 붙지 않습니다.
+
+   ```powershell
+   npm publish --dry-run
+   npm publish --access public
+   ```
+
+6. <https://www.npmjs.com/package/@jjwohh/kr-broker>가 열리는지 확인하고, 그 페이지의 **Settings → Trusted Publisher**에서 **GitHub Actions**를 고르고 아래를 넣습니다. 모든 칸은 대소문자까지 정확해야 합니다.
+   - Organization or user: `jewon-oh`
+   - Repository: `kr-broker`
+   - Workflow filename: `release.yml` (경로 없이 파일 이름만)
+   - Environment name: 비워 둡니다
+   - Allowed actions: **`npm publish`(직접 게시)를 허용**합니다. 2026-09-03 이후 만든 설정은 기본으로 `npm stage publish`만 허용하므로, 이것을 켜지 않으면 워크플로의 `npm publish`가 거절됩니다.
+7. 첫 게시한 커밋에 태그를 붙여 push 합니다. 워크플로는 이 버전이 이미 npm에 있음을 보고 게시를 건너뛰지만, GitHub Actions 탭에서 성공하는지 확인합니다.
+
+   ```powershell
+   git tag v0.7.0
+   git push origin v0.7.0
+   ```
+
+8. (권장) Trusted Publisher로 첫 자동 게시가 성공한 뒤, 패키지 **Settings → Publishing access**에서 "Require two-factor authentication and disallow tokens"를 고릅니다. Trusted Publisher는 토큰 인증이 아니므로 그대로 동작합니다.
+
+npm은 새 Trusted Publisher 설정이 만들어진 뒤 2일 안에 그 설정으로 성공한 게시가 없으면 설정을 만료시킵니다. 6단계 뒤 2일 안에 다음 버전을 내지 않으면, 만료된 설정을 지우고 다음 버전을 내기 직전에 다시 만듭니다.
+
+다음 버전부터는 [버전 정책](docs/versioning.md)의 릴리스 절차대로 버전 번호를 올린 PR을 병합하고 `v<버전>` 태그만 push 합니다.
 
 ## 면책
 

@@ -68,12 +68,15 @@ def parse_kis_realtime_frame(raw: str) -> List[KisRealtimeRecord]:
 def parse_kis_realtime_payload(tr_id: str, count_text: str, payload: str) -> List[KisRealtimeRecord]:
     """프레임의 TR, 건수, 본문(`^` 구분)을 레코드 목록으로 바꾼다. `KisPriceWs` 는 연결이 복호까지 마친 본문을 넘긴다."""
     count_number = fn.js_number(count_text)
-    # JavaScript 의 `Math.max(1, Number(countText) || 1)`
-    count = max(1, count_number if count_number and not math.isnan(count_number) else 1)
+    # 건수는 양의 정수만 믿는다. 비었거나 숫자가 아니면 1건으로 본다. TypeScript 판과 같다.
+    count = int(count_number) if math.isfinite(count_number) and count_number == int(count_number) and count_number > 0 else 1
     fields = payload.split('^')
     out: List[KisRealtimeRecord] = []
 
     if tr_id in (KIS_WS_TR['DOMESTIC_TRADE'], KIS_WS_TR['OVERSEAS_TRADE']):
+        # 건이 값 수보다 많을 수는 없다. `1e9` 같은 건수가 루프를 붙잡거나 한 칸씩 밀린 가짜 건을 만들지 않게 프레임을 버린다.
+        if count_number > len(fields):
+            return out
         record_size = max(1, len(fields) // count)
         overseas = tr_id == KIS_WS_TR['OVERSEAS_TRADE']
         sym_idx = KIS_WS_FIELD['OVERSEAS_TRADE_SYMBOL'] if overseas else 0

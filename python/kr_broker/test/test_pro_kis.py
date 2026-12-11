@@ -21,7 +21,7 @@ from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 import kr_broker.async_support
 from kr_broker.base.errors import ArgumentsRequired, ExchangeClosedByUser, ExchangeError
 from kr_broker.kis_realtime_columns import KIS_REALTIME_COLUMNS, KIS_REALTIME_TR_ALIASES, kis_realtime_columns
-from kr_broker.kis_realtime_parser import KisOrderbookRecord, KisTradeRecord, is_ping_pong, parse_kis_realtime_frame, to_stream_symbol
+from kr_broker.kis_realtime_parser import KisOrderbookRecord, KisTradeRecord, is_ping_pong, parse_kis_realtime_frame, parse_kis_realtime_payload, to_stream_symbol
 from kr_broker.pro import kis as pro_kis_module
 from kr_broker.pro.kis import kis
 from kr_broker.pro.kis_price_ws import KisPriceWs
@@ -970,3 +970,14 @@ def test_order_notice_rejection_rejects_per_symbol_watch_orders_too() -> None:
                 await pending
 
     asyncio.run(main())
+
+
+# 건수는 서버가 주는 값이다. 터무니없는 건수가 루프를 붙잡거나 가짜 건을 만들면 안 된다. TypeScript 판과 같은 입력을 쓴다.
+@pytest.mark.parametrize('count', ['Infinity', '1e9', '1000000000', '7'])
+def test_parse_kis_realtime_payload_drops_frame_when_count_exceeds_values(count: str) -> None:
+    assert parse_kis_realtime_payload('H0STCNT0', count, '005930^093000^79000^5^100^2.5') == []
+
+
+@pytest.mark.parametrize('count', ['', 'abc', '-3', '1.5'])
+def test_parse_kis_realtime_payload_reads_one_record_when_count_is_not_positive_integer(count: str) -> None:
+    assert parse_kis_realtime_payload('H0STCNT0', count, '005930^093000^79000^5^100^2.5') == [KisTradeRecord('005930', 79000, 2.5)]
