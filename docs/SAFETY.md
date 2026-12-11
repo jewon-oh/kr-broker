@@ -67,7 +67,7 @@ const broker = new kis({ apiKey, secret, uid, sandbox: true });
 
 토스증권은 장 운영 캘린더를 받지 못하면 정적 시간표로 판정합니다. 국내는 KRX 정규장, 미국은 정규장만 엽니다.
 
-개장·마감이 평소와 다른 날은 표가 압니다. 국내는 `KRX_SPECIAL_SESSION_DAYS`(`kr-broker/krx-trading-hours`)이고 2026-11-19 수능일은 정규장이 10:00~16:30입니다. 미국은 `US_EARLY_CLOSE_DAYS`(`kr-broker/us-market-hours`)이고 2026-11-27과 2026-12-24는 13:00 ET에 닫습니다. 표에 없는 날은 평소 시각이고, 연도마다 거래소 공지를 보고 손으로 더합니다. 넥스트레이드 세션 판정(`getNxtSession`)은 수능일에도 평소 시각 그대로입니다. 그날의 넥스트레이드 시각은 공지로 확인하지 못했습니다.
+개장·마감이 평소와 다른 날은 표가 압니다. 국내는 `KRX_SPECIAL_SESSION_DAYS`(`@jjwohh/kr-broker/krx-trading-hours`)이고 2026-11-19 수능일은 정규장이 10:00~16:30입니다. 미국은 `US_EARLY_CLOSE_DAYS`(`@jjwohh/kr-broker/us-market-hours`)이고 2026-11-27과 2026-12-24는 13:00 ET에 닫습니다. 표에 없는 날은 평소 시각이고, 연도마다 거래소 공지를 보고 손으로 더합니다. 넥스트레이드 세션 판정(`getNxtSession`)은 수능일에도 평소 시각 그대로입니다. 그날의 넥스트레이드 시각은 공지로 확인하지 못했습니다.
 
 KRX 15:20~15:30은 종가 단일가 매매 시간이고, 이 시간에도 호가를 받습니다. 단일가라서 시장가의 체결가가 예상과 크게 다를 수 있습니다. 진입을 피하려면 `blockAuctionBuys`를 켭니다. 매도(청산)는 옵션을 켜도 막지 않습니다.
 

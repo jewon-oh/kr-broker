@@ -2,7 +2,7 @@
  * @fileoverview 휴장일 캘린더의 모듈 상태와 그 상태를 바꾸는 함수. `exports` 에 없는 내부 모듈이다.
  *
  * 읽기 함수와 갱신 함수는 `market-calendar.ts` 에 있다. 캘린더를 채우는 `applyMarketCalendar` 는 증권사 클래스가, 비우는
- * `resetMarketCalendar` 는 테스트가 쓴다. 테스트는 두 함수를 테스트 전용 경로(`kr-broker/testing`)로 가져온다.
+ * `resetMarketCalendar` 는 테스트가 쓴다. 테스트는 두 함수를 테스트 전용 경로(`@jjwohh/kr-broker/testing`)로 가져온다.
  */
 
 import type { StockMarketGroup } from './broker-market-group';

@@ -136,7 +136,7 @@ export const KIS_ORDER_TYPE = {
 
 // ============ 호가 단위 ============
 
-/** @deprecated 호가 단위 표는 세 증권사 공용인 `kr-broker/krx-tick-size` 로 옮겼다. `getKrxTickSize` 를 쓴다. 다음 판에서 지운다. */
+/** @deprecated 호가 단위 표는 세 증권사 공용인 `@jjwohh/kr-broker/krx-tick-size` 로 옮겼다. `getKrxTickSize` 를 쓴다. 다음 판에서 지운다. */
 export const getTickSize = getKrxTickSize;
 
 // ============ 해외주식 ============

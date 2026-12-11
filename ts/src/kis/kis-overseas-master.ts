@@ -6,7 +6,7 @@
  * - SEHK: 홍콩, SHAA: 상해, SZAA: 심천
  * - HASE: 하노이, VNSE: 호치민, TKSE: 일본
  *
- * 마스터 조회는 증권사 중립 모듈로 옮겼고, 공개 경로(`kr-broker/kis/kis-overseas-master`)를 쓰는 쪽을 위해 여기서 다시 내보낸다.
+ * 마스터 조회는 증권사 중립 모듈로 옮겼고, 공개 경로(`@jjwohh/kr-broker/kis/kis-overseas-master`)를 쓰는 쪽을 위해 여기서 다시 내보낸다.
  */
 
 import type { OverseasMarket } from '../overseas-stock-master';

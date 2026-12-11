@@ -4,6 +4,27 @@
 
 ## [Unreleased]
 
+### 바뀜(호환되지 않음)
+
+- 한국투자증권과 KB증권의 주문·정정·취소에서, 라이브러리가 인자로 채우는 필드(종목, 수량, 가격, 계좌, TR, 정정·취소 구분, 원주문 번호)를 `params`로 다른 값으로 바꾸면 요청 전에 `BadRequest`를 던집니다. 예전에는 `params`가 본문에 마지막으로 합쳐져 이 필드들까지 덮였고, 돌려주는 주문과 실제로 나간 주문이 어긋날 수 있었습니다. 토스증권은 이미 막고 있었습니다. 같은 값이거나 새 필드면 예전처럼 합칩니다. 주문 유형과 거래소 라우팅(한국투자증권 `ORD_DVSN`·`EXCG_ID_DVSN_CD`·`SLL_TYPE`, KB증권 `ordr_ccd`·`mkt_tm_clsf`·`sor_ordr_ccd`·`frgn_ordr_typ_cd`)은 통합 인자로 고를 수 없어 계속 바꿀 수 있습니다. Python 판도 같습니다.
+
+### 고침
+
+- 한국투자증권 실시간 체결 프레임의 건수를 루프 상한으로 그대로 써서, 건수가 `Infinity`나 `1e9`인 프레임 하나로 이벤트 루프가 멈췄습니다. 건수가 값 수보다 많으면 그 프레임을 버리고, 양의 정수가 아니면 1건으로 읽습니다. Python 판도 같습니다.
+- HTTP 오류, 연결 실패, 시간 초과 오류의 메시지에 전체 주소(조회 쿼리의 계좌번호 포함)와 응답 본문 전체가 실렸습니다. 이제 주소는 쿼리를 뺀 경로만 싣습니다. JSON과 폼 본문은 verbose 로그처럼 비밀 필드를 가리고 500자로 자릅니다. 평문 본문은 원문을 두고 길이만 자릅니다. 토스증권·한국투자증권 토큰 발급 실패와 KB증권 토큰 응답 오류도 같습니다. Python 판도 같습니다.
+
+## [0.7.1] - 2026-12-11
+
+### 바뀜
+
+- 코드는 0.7.0과 같습니다. GitHub Actions의 npm Trusted Publishing(OIDC)으로 게시한 첫 버전이라 npm provenance(빌드 출처 증명)가 붙습니다. 0.7.0은 손으로 게시해 증명이 없습니다.
+
+## [0.7.0] - 2026-12-09
+
+### 바뀜(호환되지 않음)
+
+- npm 패키지 이름이 `@jjwohh/kr-broker`입니다. 0.7.0부터 npm에 게시하고, GitHub 주소 대신 `npm install @jjwohh/kr-broker`로 설치합니다. `import` 경로를 `'kr-broker'`와 `'kr-broker/<하위 경로>'`에서 `'@jjwohh/kr-broker'`와 `'@jjwohh/kr-broker/<하위 경로>'`로 바꿉니다. 공개 하위 경로의 목록과 내보내는 이름은 그대로입니다. npm 꾸러미에는 빌드한 `dist/`만 들어 있고 `ts/`와 `docs/`는 빠집니다. Python 판의 이름(`kr-broker`, `kr_broker`)은 그대로입니다.
+
 ### 고침
 
 - KB증권 해외 체결 조회(`SPQM2103`)가 실패하면 토큰 무효만 빼고 모든 업무 오류를 영구 실패로 보고 그 인스턴스에서 다시 부르지 않았습니다. 주문 직후 첫 확인이 `I742`(아직 체결내역 없음)로 오면 그 프로세스의 이후 미국 주문이 전부 추정 체결이 됐습니다. 이제 `I742`는 해외 체결내역에서만 빈 결과로 읽고(HTTP 5xx 로 와도 같습니다), 영구 래치는 계정 상태를 뜻하는 `I446`(권한 없음)과 `H049`(원마켓 미신청)에만 겁니다. 그 밖의 실패는 이번 호출만 던지고 다음 호출은 KB증권을 다시 부릅니다. 조회일자 거절(`2854`)이나 페이지 상한 초과가 래치를 걸던 경우도 없어집니다. 다른 TR의 `I742`는 계속 업무 오류입니다. 보유 조회와 원마켓 증거금의 래치 판정은 그대로입니다. `isKbsecBusinessError`는 선택 인자 `trCode`를 받고, `isKbsecEmptyResult`와 `KBSEC_PERMANENT_FAILURE_CODES`를 더했습니다. TypeScript 판만 바꿨고 Python 판은 아직 같지 않습니다.
@@ -298,6 +319,8 @@
 - ccxt식 통합 자료 구조(`Market`, `Ticker`, `Order`, `Trade`, `Balances`)와 오류 계층(`ExchangeError` 계열)을 따랐고, 주문 접수 여부를 모를 때 던지는 `OrderOutcomeUnknown`을 추가했습니다.
 - 증권사 캘린더 API로 받는 휴장일, 토큰 발급 잠금, 증권사별 호출 한도를 넣었습니다.
 
-[Unreleased]: https://github.com/jewon-oh/kr-broker/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/jewon-oh/kr-broker/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/jewon-oh/kr-broker/compare/v0.7.0...v0.7.1
+[0.7.0]: https://github.com/jewon-oh/kr-broker/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/jewon-oh/kr-broker/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/jewon-oh/kr-broker/releases/tag/v0.5.0
