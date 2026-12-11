@@ -2,7 +2,8 @@
  * @fileoverview 토스 실시간 시세 WS 프레임 파서 — 순수 함수로 분리해 테스트로 고정한다.
  *
  * 토스 WS는 KIS와 달리 프레임이 전부 JSON이다(파이프 구분 텍스트·암호화가 없다). `type`으로 프레임 종류를
- * 가르고, 시세(`message`)는 `topic`(`trade:{시장}:{심볼}`·`orderbook:{시장}:{심볼}`·`personal:order:{accountSeq}`)으로
+ * 가르고, 시세(`message`)는 `topic`(`trade:{시장}:{심볼}`·`orderbook:{시장}:{심볼}`·`personal:order:{accountSeq}`·
+ * `personal:conditional-order:{accountSeq}`)으로
  * 채널·시장(또는 계좌)을 가른다.
  */
 
@@ -43,10 +44,22 @@ export interface TossOrderEventUpdate {
     order: Record<string, unknown>;
 }
 
+/**
+ * 본인 조건주문 이벤트. `conditionalOrder`는 `GET /conditional-orders/{conditionalOrderId}` 응답과 같은 모양이되, 취소되면 `status`가
+ * `CANCELED`다(취소된 조건주문은 REST 조회에 나오지 않는다). 원본 그대로 넘긴다.
+ */
+export interface TossConditionalOrderEventUpdate {
+    accountSeq: string;
+    /** `WATCHING`·`ORDERING`·`ORDERED`·`COMPLETED`·`PAUSED`·`EXPIRED`·`CANCELED`·`MODIFIED`. 미지 값도 온다(스펙 명시). */
+    event: string;
+    conditionalOrder: Record<string, unknown>;
+}
+
 export type TossWsEvent =
     | { kind: 'trade'; data: TossTradeUpdate }
     | { kind: 'orderbook'; data: TossOrderbookUpdate }
     | { kind: 'order'; data: TossOrderEventUpdate }
+    | { kind: 'conditionalOrder'; data: TossConditionalOrderEventUpdate }
     | { kind: 'subscriptions'; rejected: TossWsRejection[] }
     | { kind: 'error'; code: string; message: string }
     | { kind: 'pong' }
@@ -67,6 +80,7 @@ function toPriceLevels(value: unknown): [number, number][] {
 }
 
 const PERSONAL_ORDER_PREFIX = 'personal:order:';
+const PERSONAL_CONDITIONAL_ORDER_PREFIX = 'personal:conditional-order:';
 
 /** 프레임의 ISO 8601 시각 → ms. 없거나 못 읽으면 `undefined` 다. */
 function frameTimestamp(value: unknown): number | undefined {
@@ -75,8 +89,16 @@ function frameTimestamp(value: unknown): number | undefined {
     return Number.isNaN(parsed) ? undefined : parsed;
 }
 
-/** 시세(`message`) 프레임 하나를 옮긴다. `topic`이 `trade:`·`orderbook:`·`personal:order:` 접두가 아니면 `unknown`이다. */
+/** 시세(`message`) 프레임 하나를 옮긴다. `topic`이 `trade:`·`orderbook:`·`personal:order:`·`personal:conditional-order:` 접두가 아니면 `unknown`이다. */
 function parseMessageFrame(topic: string, data: Record<string, unknown>): TossWsEvent {
+    if (topic.startsWith(PERSONAL_CONDITIONAL_ORDER_PREFIX)) {
+        const accountSeq = topic.slice(PERSONAL_CONDITIONAL_ORDER_PREFIX.length);
+        const event = typeof data.event === 'string' ? data.event : undefined;
+        const conditionalOrder = typeof data.conditionalOrder === 'object' && data.conditionalOrder !== null
+            ? (data.conditionalOrder as Record<string, unknown>) : undefined;
+        if (accountSeq === '' || event === undefined || conditionalOrder === undefined) return UNKNOWN;
+        return { kind: 'conditionalOrder', data: { accountSeq, event, conditionalOrder } };
+    }
     if (topic.startsWith(PERSONAL_ORDER_PREFIX)) {
         const accountSeq = topic.slice(PERSONAL_ORDER_PREFIX.length);
         const event = typeof data.event === 'string' ? data.event : undefined;

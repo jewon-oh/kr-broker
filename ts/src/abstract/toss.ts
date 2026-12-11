@@ -50,6 +50,7 @@ export const TOSS_API_TREE: Dict = {
                 'commissions': { cost: 1, bucket: 'order_info', peak: true },
                 'sellable-quantity': { cost: 1, bucket: 'order_info', peak: true },
                 'orders': { cost: 1, bucket: 'order_history' },
+                'transactions': { cost: 1, bucket: 'transaction' },
                 'orders/{orderId}': { cost: 1, bucket: 'order_history' },
                 'conditional-orders': { cost: 1, bucket: 'conditional_order_history' },
                 'conditional-orders/{conditionalOrderId}': { cost: 1, bucket: 'conditional_order_history' },
@@ -103,6 +104,7 @@ export interface TossImplicitApi {
     privateAccountGetCommissions: ImplicitApiMethod;
     privateAccountGetSellableQuantity: ImplicitApiMethod;
     privateAccountGetOrders: ImplicitApiMethod;
+    privateAccountGetTransactions: ImplicitApiMethod;
     privateAccountGetOrdersOrderId: ImplicitApiMethod;
     privateAccountGetConditionalOrders: ImplicitApiMethod;
     privateAccountGetConditionalOrdersConditionalOrderId: ImplicitApiMethod;

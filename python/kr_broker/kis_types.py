@@ -23,7 +23,8 @@ KIS_WS_DOMAINS = {
 }
 # 실시간 웹소켓 구독 경로(KIS 공통 실시간 엔드포인트).
 KIS_WS_PATH = '/tryitout'
-# 실시간 TR ID. 국내는 체결가 H0STCNT0, 호가 H0STASP0 이고 해외는 지연체결가 HDFSCNT0, 지연호가 HDFSASP0 다(유료 실시간인 R* 계열은 쓰지 않는다).
+# 실시간 TR ID. 국내는 체결가 H0STCNT0, 호가 H0STASP0 이고 해외는 지연체결가 HDFSCNT0, 호가 HDFSASP0 다(미국 호가는 무료 실시간 10호가다).
+# 유료 실시간인 R* 계열은 쓰지 않는다.
 KIS_WS_TR = {
     'DOMESTIC_TRADE': 'H0STCNT0',
     'DOMESTIC_ASKING': 'H0STASP0',

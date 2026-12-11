@@ -124,7 +124,7 @@ logger = logging.getLogger('kr_broker')
 READ_TIMEOUT_MS = 20_000
 # 주문 요청 상한. 호출하는 쪽이 주문에 두는 바깥 상한(보통 30초)보다 짧아야 요청을 끊고 `OrderOutcomeUnknown` 으로 다룬다.
 ORDER_TIMEOUT_MS = 25_000
-# 요청 사이 간격(ms). KB 는 호출 제한 수치를 공개하지 않아 초당 2~3회로 낮게 잡았다.
+# 요청 사이 간격(ms). API 카탈로그는 TR 마다 `rateLimitRule`(200, 5, 3)을 적지만 단위와 뜻이 설명되지 않아 초당 2~3회로 낮게 잡았다.
 RATE_LIMIT_MS = 400
 # 토큰 발급·폐기 요청 상한. 토큰 요청이 멈추면 그 뒤의 TR 이 모두 멈추므로 조회 상한보다 짧다.
 AUTH_TIMEOUT_MS = 10_000
@@ -992,6 +992,9 @@ class kbsec(Exchange, ImplicitAPI):
         `TRADING_VALUE`(거래대금상위), `OPEN_CHANGE_RATE`(시가대비등락률상위), `EXTENDED_HOURS_CHANGE_RATE`(기간외등락률순위),
         `SURGE_PLUNGE`(급등/급락 상위) 일곱 가지를 받고, 나머지는 `NotSupported` 다.
 
+        `EXTENDED_HOURS_CHANGE_RATE`(`IVS11190`)는 사용 중단 예정이다. KB증권이 2026-09-16 공지로 이 TR 의 이용 중지를 알렸고 API 카탈로그에서도
+        빠졌다. 부르면 경고 로그를 남기고, 다음 판에서 지운다.
+
         - 등락률상위(`IVU10240`)의 정렬구분(`srt_clsf`) 기본값은 상승율(`1`)이다.
         - 프로그램매매상위(`IVS10920`)는 조회건수(`inq_cnt`) 하나만 입력받는다. 거래소·시장 구분 없이 KRX 전체를 준다.
         - 거래대금상위(`IVU10210`)는 거래소·시장·당일전일·조회건수·정렬구분을 공식 예제 기본값(KRX, 전체, 당일, 10건, `1`)대로 쓴다.
@@ -1008,6 +1011,9 @@ class kbsec(Exchange, ImplicitAPI):
         if ranking is None:
             raise NotSupported(f'{self.id} fetchRankings() 는 {fn.js_string(type)} 랭킹을 지원하지 않는다')
         tr_key, defaults, volume_key, rank_by_order = ranking
+        if type == 'EXTENDED_HOURS_CHANGE_RATE':
+            logger.warning("[kbsec] fetchRankings('EXTENDED_HOURS_CHANGE_RATE') 는 사용 중단 예정이다. KB증권이 2026-09-16 공지로 IVS11190 의 이용 중지를 알렸다. "
+                           '다음 판에서 지운다')
         body = self._call_tr(KBSEC_TR[tr_key], self.extend(defaults, params))
         return [{
             'rank': index + 1 if rank_by_order else pick_num(row, 'rnk'),
@@ -1232,7 +1238,9 @@ class kbsec(Exchange, ImplicitAPI):
                 'symbol': symbol,
                 'timestamp': None,
                 'datetime': None,
-                'last': pick_positive_num(ticker, 'now_prc', 'bdy_cls_prc', 'krx_bdy_clpr', 'expct_ccls_prc'),
+                # `krx_rgmk_clpr`(KRX 정규장 종가)은 2026-09-18 공지로 더해진 필드라 실측하지 못해 종가 뒤에 둔다. `expct_ccls_prc`(예상체결가)는
+                # 2026-09-03 공지로 호가(`IVU10070`)에서만 빠졌고 현재가(`IVU10140`) 명세에는 남아 있다.
+                'last': pick_positive_num(ticker, 'now_prc', 'bdy_cls_prc', 'krx_bdy_clpr', 'krx_rgmk_clpr', 'expct_ccls_prc'),
                 'bid': pick_num(ticker, 'b_sq1_askprc'),
                 'ask': pick_num(ticker, 's_sq1_askprc'),
                 'high': pick_num(ticker, 'hgh_prc'),

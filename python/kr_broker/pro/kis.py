@@ -203,12 +203,18 @@ class kis(kr_broker.async_support.kis):
         if tr_id == 'HDFSASP0':
             symbol = self._watch_symbol(f.get('rsym'), f"{self.common_stock_code(_tpl(f.get('symb')))}/USD")
             stamp = self.kst_stamp(f.get('kymd'), f.get('khms'))
-            bid = num('pbid1')
-            ask = num('pask1')
+            # 미국은 10호가까지 온다. 가격이 없거나 0 인 단계는 뺀다(호가가 비었거나 1호가만 주는 시장).
+            bids: List[List[float]] = []
+            asks: List[List[float]] = []
+            for level in range(1, 11):
+                bid = num(f'pbid{level}')
+                ask = num(f'pask{level}')
+                if bid is not None and bid > 0:
+                    bids.append([bid, or_zero(num(f'vbid{level}'))])
+                if ask is not None and ask > 0:
+                    asks.append([ask, or_zero(num(f'vask{level}'))])
             self._watch_hub.resolve(f'orderbook:{symbol}', self.safe_order_book({
-                'symbol': symbol, 'timestamp': stamp['timestamp'], 'datetime': stamp['datetime'],
-                'bids': [[bid, or_zero(num('vbid1'))]] if bid is not None and bid > 0 else [],
-                'asks': [[ask, or_zero(num('vask1'))]] if ask is not None and ask > 0 else [],
+                'symbol': symbol, 'timestamp': stamp['timestamp'], 'datetime': stamp['datetime'], 'bids': bids, 'asks': asks,
             }))
             return
         if tr_id in ('H0STCNI0', 'H0STCNI9', 'H0GSCNI0', 'H0GSCNI9'):

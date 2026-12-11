@@ -63,6 +63,7 @@
         "privateAccountGetCommissions": { "api": ["private", "account"], "method": "GET", "path": "commissions", "cost": 1, "bucket": "order_info", "peak": true },
         "privateAccountGetSellableQuantity": { "api": ["private", "account"], "method": "GET", "path": "sellable-quantity", "cost": 1, "bucket": "order_info", "peak": true },
         "privateAccountGetOrders": { "api": ["private", "account"], "method": "GET", "path": "orders", "cost": 1, "bucket": "order_history" },
+        "privateAccountGetTransactions": { "api": ["private", "account"], "method": "GET", "path": "transactions", "cost": 1, "bucket": "transaction" },
         "privateAccountGetOrdersOrderId": { "api": ["private", "account"], "method": "GET", "path": "orders/{orderId}", "cost": 1, "bucket": "order_history" },
         "privateAccountGetConditionalOrders": { "api": ["private", "account"], "method": "GET", "path": "conditional-orders", "cost": 1, "bucket": "conditional_order_history" },
         "privateAccountGetConditionalOrdersConditionalOrderId": { "api": ["private", "account"], "method": "GET", "path": "conditional-orders/{conditionalOrderId}", "cost": 1, "bucket": "conditional_order_history" },

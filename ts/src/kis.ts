@@ -4086,12 +4086,16 @@ export class kis extends Exchange {
             case 'HDFSASP0': {
                 const symbol = watched(f.rsym) ?? `${this.commonStockCode(String(f.symb))}/USD`;
                 const stamp = this.kstStamp(f.kymd, f.khms);
-                const bid = num('pbid1');
-                const ask = num('pask1');
-                this.watchHub.resolve(`orderbook:${symbol}`, this.safeOrderBook({
-                    symbol, timestamp: stamp.timestamp, datetime: stamp.datetime,
-                    bids: bid !== undefined && bid > 0 ? [[bid, num('vbid1') ?? 0]] : [], asks: ask !== undefined && ask > 0 ? [[ask, num('vask1') ?? 0]] : [],
-                }));
+                // 미국은 10호가까지 온다. 가격이 없거나 0 인 단계는 뺀다(호가가 비었거나 1호가만 주는 시장).
+                const bids: [number, number][] = [];
+                const asks: [number, number][] = [];
+                for (let level = 1; level <= 10; level++) {
+                    const bid = num(`pbid${level}`);
+                    const ask = num(`pask${level}`);
+                    if (bid !== undefined && bid > 0) bids.push([bid, num(`vbid${level}`) ?? 0]);
+                    if (ask !== undefined && ask > 0) asks.push([ask, num(`vask${level}`) ?? 0]);
+                }
+                this.watchHub.resolve(`orderbook:${symbol}`, this.safeOrderBook({ symbol, timestamp: stamp.timestamp, datetime: stamp.datetime, bids, asks }));
                 return;
             }
             case 'H0STCNI0':

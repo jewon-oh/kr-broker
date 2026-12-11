@@ -559,7 +559,7 @@
 
 | API 이름 | 엔드포인트 | 시장 | 상태 | 메서드 | 검증 | 제안 | 명세 | 비고 |
 |---|---|---|---|---|---|---|---|---|
-| 해외주식 실시간호가 | `WS HDFSASP0` | 미국 | 확장 | `createRealtimeStream` | `spec-only` | `watchOrderBook` (watch*) | [asking_price.py](https://github.com/koreainvestment/open-trading-api/blob/3a9be59/examples_llm/overseas_stock/asking_price/asking_price.py) | TR HDFSASP0, 모의: 예제에 모의 없음; 공개 메서드는 `createRealtimeStream(onRecord)`가 돌려주는 스트림의 `subscribe('HDFSASP0', trKey)`다. 구독 키는 예제대로 RBAQAAPL 같은 형식이다. 수신 값은 예제의 필드 순서(16개)로 이름을 붙여 원문 문자열로 넘긴다. 필드 순서는 예제 하나로만 확인했다. 실계좌 확인(2026-09-24)은 하지 못했다. 두 번째 세션이 열리자마자 끊겼고(1006), 같은 앱키와 접속키로 운영 연결이 열려 있던 때문으로 보인다. |
+| 해외주식 실시간호가 | `WS HDFSASP0` | 미국 | 확장 | `createRealtimeStream` | `spec-only` | `watchOrderBook` (watch*) | [asking_price.py](https://github.com/koreainvestment/open-trading-api/blob/3a9be59/examples_llm/overseas_stock/asking_price/asking_price.py) | TR HDFSASP0, 모의: 예제에 모의 없음; `watchOrderBook`(미국)과 `createRealtimeStream(onRecord)`의 `subscribe('HDFSASP0', trKey)`가 쓴다. 구독 키는 예제대로 RBAQAAPL 같은 형식이다. 공식 저장소 4a51f91부터 무료 실시간 10단계 호가(헤더 11개와 단계별 6개 필드)로 바뀌어 그 순서로 읽는다. 가격이 0이거나 비어 있는 단계는 버린다. 실계좌 확인은 하지 못했다. |
 | 해외주식 실시간체결통보 | `WS H0GSCNI0` | 미국 | 확장 | `createRealtimeStream` | `spec-only` | `watchMyTrades` (watch*) | [ccnl_notice.py](https://github.com/koreainvestment/open-trading-api/blob/3a9be59/examples_llm/overseas_stock/ccnl_notice/ccnl_notice.py) | TR H0GSCNI0, 모의: H0GSCNI9; 공개 메서드는 `createRealtimeStream(onRecord)`가 돌려주는 스트림의 `subscribe('H0GSCNI0', trKey)`다. 구독 키는 HTS ID다. 모의투자는 H0GSCNI9를 구독하며, 필드 목록은 같다. 수신 값은 예제의 필드 순서(25개)로 이름을 붙여 원문 문자열로 넘긴다. 암호화 프레임(맨 앞이 1)은 구독 응답의 key, iv로 AES-CBC 복호한 뒤 읽는다. 필드 순서는 예제 하나로만 확인했다. |
 | 해외주식 지연호가(아시아) | `WS HDFSASP1` | 미국 | 확장 | `createRealtimeStream` | `spec-only` | `watchOrderBook` (watch*) | [delayed_asking_price_asia.py](https://github.com/koreainvestment/open-trading-api/blob/3a9be59/examples_llm/overseas_stock/delayed_asking_price_asia/delayed_asking_price_asia.py) | TR HDFSASP1, 모의: 예제에 모의 없음; 공개 메서드는 `createRealtimeStream(onRecord)`가 돌려주는 스트림의 `subscribe('HDFSASP1', trKey)`다. 구독 키는 예제대로 DHKS00003 같은 형식이다. 수신 값은 예제의 필드 순서(16개)로 이름을 붙여 원문 문자열로 넘긴다. 필드 순서는 예제 하나로만 확인했다. 실계좌 확인(2026-09-24)은 하지 못했다. 두 번째 세션이 열리자마자 끊겼고(1006), 같은 앱키와 접속키로 운영 연결이 열려 있던 때문으로 보인다. |
 | 해외주식 실시간지연체결가 | `WS HDFSCNT0` | 미국 | 확장 | `createPriceStream` | `spec-only` | - | [delayed_ccnl.py](https://github.com/koreainvestment/open-trading-api/blob/3a9be59/examples_llm/overseas_stock/delayed_ccnl/delayed_ccnl.py) | TR HDFSCNT0, 모의: 예제에 모의 없음; createPriceStream(onTrade, 해외 지연체결); 지연 체결가만; 실연결 검증 필요 실계좌 확인(2026-09-24)은 하지 못했다. 두 번째 세션이 열리자마자 끊겼고(1006), 같은 앱키와 접속키로 운영 연결이 열려 있던 때문으로 보인다. |
@@ -655,6 +655,7 @@ ccxt의 통합 메서드로 표현하기 어려운 증권사 고유 기능입니
 - `confirmBudget` 옵션을 읽지 않아 주문 접수 뒤 체결 확인 조회를 하지 않습니다.
 - 국내 호가단위는 가격대별이라 ccxt의 단일 `precision.price`로 표현하지 못합니다.
 - 실시간 웹소켓은 같은 앱키와 접속키로 다른 프로그램이 이미 연결돼 있을 때 새 연결이 열리자마자 끊겼습니다(2026-09-24 실측, 코드 1006). 기존 연결은 유지됐습니다.
+- 국내 시간외 단일가와 NXT 시간외 주문구분(KIS 2026-09-09 공지의 `ORD_DVSN` 41~47, 27~29)은 자동으로 고르지 않습니다. 공식 예제에 코드표가 없어 실계좌로 확인하지 못했습니다. 필요하면 `params.ORD_DVSN`으로 직접 줍니다.
 
 ## 미구현 API
 

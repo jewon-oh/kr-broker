@@ -1,7 +1,8 @@
 """토스 실시간 시세 WS 프레임 파서. TypeScript 판 `ts/src/toss/toss-realtime-parser.ts` 를 옮겼다.
 
 토스 WS 는 KIS 와 달리 프레임이 전부 JSON 이다(파이프 구분 텍스트나 암호화가 없다). `type` 으로 프레임 종류를 가르고,
-시세(`message`)는 `topic`(`trade:{시장}:{심볼}`, `orderbook:{시장}:{심볼}`, `personal:order:{accountSeq}`)으로 채널과 시장(또는 계좌)을 가른다.
+시세(`message`)는 `topic`(`trade:{시장}:{심볼}`, `orderbook:{시장}:{심볼}`, `personal:order:{accountSeq}`,
+`personal:conditional-order:{accountSeq}`)으로 채널과 시장(또는 계좌)을 가른다.
 
 돌려주는 사건은 `kind` 로 가르는 사전이다. 키 이름은 TypeScript 판의 타입 선언과 같다.
 
@@ -9,6 +10,8 @@
 - `{'kind': 'orderbook', 'data': {'market', 'symbol', 'bids', 'asks', 'timestamp'}}`: 호가는 `[가격, 잔량]` 목록이다.
 - `{'kind': 'order', 'data': {'accountSeq', 'event', 'order'}}`: `order` 는 `GET /orders/{orderId}` 응답과 같은 모양의 원본이다
   (`execution.filledAt` 은 없다). 주문 구조로 바꾸는 일은 호출하는 쪽이 `parse_order` 로 한다.
+- `{'kind': 'conditionalOrder', 'data': {'accountSeq', 'event', 'conditionalOrder'}}`: `conditionalOrder` 는
+  `GET /conditional-orders/{conditionalOrderId}` 응답과 같은 모양의 원본이고, 취소되면 `status` 가 `CANCELED` 다.
 - `{'kind': 'subscriptions', 'rejected': [...]}`, `{'kind': 'error', 'code', 'message'}`, `{'kind': 'pong'}`, `{'kind': 'unknown'}`
 
 `timestamp` 는 프레임의 ISO 8601 시각을 읽은 밀리초이고, 없거나 못 읽으면 `None` 이다.
@@ -21,6 +24,7 @@ from typing import Any, Dict, List, Optional
 from kr_broker.base import functions as fn
 
 PERSONAL_ORDER_PREFIX = 'personal:order:'
+PERSONAL_CONDITIONAL_ORDER_PREFIX = 'personal:conditional-order:'
 
 
 def _unknown() -> Dict[str, Any]:
@@ -52,7 +56,15 @@ def _frame_timestamp(value: Any) -> Optional[int]:
 
 
 def _parse_message_frame(topic: str, data: Dict[str, Any]) -> Dict[str, Any]:
-    """시세(`message`) 프레임 하나를 옮긴다. `topic` 이 `trade:`, `orderbook:`, `personal:order:` 접두가 아니면 `unknown` 이다."""
+    """시세(`message`) 프레임 하나를 옮긴다. `topic` 이 `trade:`, `orderbook:`, `personal:order:`, `personal:conditional-order:` 접두가 아니면
+    `unknown` 이다."""
+    if topic.startswith(PERSONAL_CONDITIONAL_ORDER_PREFIX):
+        account_seq = topic[len(PERSONAL_CONDITIONAL_ORDER_PREFIX):]
+        event = data.get('event')
+        conditional_order = data.get('conditionalOrder')
+        if account_seq == '' or not isinstance(event, str) or not isinstance(conditional_order, dict):
+            return _unknown()
+        return {'kind': 'conditionalOrder', 'data': {'accountSeq': account_seq, 'event': event, 'conditionalOrder': conditional_order}}
     if topic.startswith(PERSONAL_ORDER_PREFIX):
         account_seq = topic[len(PERSONAL_ORDER_PREFIX):]
         event = data.get('event')

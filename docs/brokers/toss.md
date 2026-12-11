@@ -4,7 +4,7 @@
 
 > 이 문서는 생성물입니다. 손으로 고치지 않습니다. `docs/coverage/`의 자료를 고친 뒤 `pnpm docs:gen`을 실행합니다.
 
-조사일은 2026-11-02입니다. 증권사 API를 호출하지 않고 공식 명세와 저장소의 소스를 대조했습니다.
+조사일은 2026-12-11입니다. 증권사 API를 호출하지 않고 공식 명세와 저장소의 소스를 대조했습니다.
 
 전체 기능 표는 [기능별 지원](README.md#기능별-지원)에 있습니다.
 
@@ -44,8 +44,8 @@
 | 모의투자 | 지원하지 않습니다. `setSandboxMode(true)`는 `NotSupported`를 던집니다. |
 | 지원 시장 | 국내(KR), 미국(US) |
 | 호출 한도 | 계정 전체 호출 간격이 100ms(초당 10건)입니다. 여기에 그룹별 한도(`rateLimitBuckets`)를 더합니다. 개장 직후 09:00부터 09:10까지는 일부 그룹의 한도가 절반입니다. |
-| 공식 API | 45개 중 통합 18개, 확장 24개, 암묵과 내부 3개, 미구현 0개 |
-| 커버리지 | 통합과 확장 기준 93.3%, 암묵과 내부 포함 기준 100.0% |
+| 공식 API | 47개 중 통합 19개, 확장 25개, 암묵과 내부 3개, 미구현 0개 |
+| 커버리지 | 통합과 확장 기준 93.6%, 암묵과 내부 포함 기준 100.0% |
 
 ## 커버리지 요약
 
@@ -65,17 +65,17 @@
 | Order | 3 | 3 | 0 | 0 | 0 | 100.0% (3/3) | 100.0% (3/3) |
 | Conditional Order | 3 | 3 | 0 | 0 | 0 | 100.0% (3/3) | 100.0% (3/3) |
 | Conditional Order History | 2 | 2 | 0 | 0 | 0 | 100.0% (2/2) | 100.0% (2/2) |
-| Order History | 2 | 2 | 0 | 0 | 0 | 100.0% (2/2) | 100.0% (2/2) |
+| Order History | 3 | 3 | 0 | 0 | 0 | 100.0% (3/3) | 100.0% (3/3) |
 | Order Info | 3 | 2 | 1 | 0 | 0 | 100.0% (3/3) | 100.0% (3/3) |
-| Realtime | 3 | 0 | 3 | 0 | 0 | 100.0% (3/3) | 100.0% (3/3) |
-| **합계** | 45 | 18 | 24 | 3 | 0 | 93.3% (42/45) | 100.0% (45/45) |
+| Realtime | 4 | 0 | 4 | 0 | 0 | 100.0% (4/4) | 100.0% (4/4) |
+| **합계** | 47 | 19 | 25 | 3 | 0 | 93.6% (44/47) | 100.0% (47/47) |
 
 ## 출처
 
 | 출처 | 주소 |
 |---|---|
-| 토스증권 REST 명세(OpenAPI 3) v1.2.28 | https://openapi.tossinvest.com/openapi-docs/latest/openapi.json |
-| 토스증권 웹소켓 명세(AsyncAPI 3) v1.2.2 | https://openapi.tossinvest.com/openapi-docs/latest/asyncapi.json |
+| 토스증권 REST 명세(OpenAPI 3) v1.2.32 | https://openapi.tossinvest.com/openapi-docs/latest/openapi.json |
+| 토스증권 웹소켓 명세(AsyncAPI 3) v1.2.3 | https://openapi.tossinvest.com/openapi-docs/latest/asyncapi.json |
 | 토스증권 개요 문서(호출 한도, 오류 코드, 웹소켓 가이드) | https://openapi.tossinvest.com/openapi-docs/overview.md |
 
 ## 카테고리별 공식 API
@@ -122,7 +122,7 @@
 | API 이름 | 엔드포인트 | 시장 | 상태 | 메서드 | 검증 | 제안 | 명세 | 비고 |
 |---|---|---|---|---|---|---|---|---|
 | 주식 랭킹(상위 100) | `GET /api/v1/rankings` | 국내, 미국 | 확장 | `fetchRankings` | `real` | - | [명세](https://openapi.tossinvest.com/openapi-docs/latest/openapi.json#/paths/~1api~1v1~1rankings/get) | `excludeInvestmentCaution`은 `params`로 전달됩니다. |
-| 투자자별 순매수·순매도 랭킹(국내) | `GET /api/v1/rankings/investor-trading` | 국내 | 확장 | `fetchInvestorTradingRankings` | `spec-only` | - | [명세](https://openapi.tossinvest.com/openapi-docs/latest/openapi.json#/paths/~1api~1v1~1rankings~1investor-trading/get) | 외국인·기관·개인의 순매수와 순매도 상위를 한 번에 줍니다(목록마다 최대 100위, 거래액은 KRX·NXT 통합 원화). 시세는 없습니다. 2026-11-02 명세(v1.2.28)에서 처음 확인했습니다. `count` 기본값은 100입니다. |
+| 투자자별 순매수·순매도 랭킹(국내) | `GET /api/v1/rankings/investor-trading` | 국내 | 확장 | `fetchInvestorTradingRankings` | `spec-only` | - | [명세](https://openapi.tossinvest.com/openapi-docs/latest/openapi.json#/paths/~1api~1v1~1rankings~1investor-trading/get) | 외국인·기관·개인의 순매수와 순매도 상위를 한 번에 줍니다(목록마다 최대 100위, 거래액은 KRX·NXT 통합 원화). 시세는 없습니다. 2026-11-02 명세(v1.2.32)에서 처음 확인했습니다. `count` 기본값은 100입니다. |
 
 ### Sector
 
@@ -183,6 +183,7 @@
 |---|---|---|---|---|---|---|---|---|
 | 주문 목록 | `GET /api/v1/orders` | 국내, 미국 | 통합 | `fetchOpenOrders` | `real` | - | [명세](https://openapi.tossinvest.com/openapi-docs/latest/openapi.json#/paths/~1api~1v1~1orders/get) | `fetchClosedOrders`(전량 체결만), `fetchCanceledOrders`, `fetchMyTrades`(일부 체결된 미체결 포함)도 같은 API 다. OPEN은 서버가 전량을 주고 CLOSED는 100건씩 최대 10쪽을 받습니다. |
 | 주문 상세 | `GET /api/v1/orders/{orderId}` | 국내, 미국 | 통합 | `fetchOrder` | `real` | - | [명세](https://openapi.tossinvest.com/openapi-docs/latest/openapi.json#/paths/~1api~1v1~1orders~1{orderId}/get) | 주문 접수 뒤 체결 확인 폴링과 취소 접수 뒤 확정 조회도 이 API를 씁니다. `editOrder`도 정정 전에 이 API로 체결 수량과 잔량을 읽습니다. 상태 `CANCEL_REJECTED`와 `REPLACE_REJECTED`는 `rejected`로 옮깁니다. 명세는 두 상태를 거절된 취소나 정정 요청을 기록한 별도 레코드로 정의하고, 원주문은 이전 상태로 돌아간다고 적습니다. |
+| 거래 내역 | `GET /api/v1/transactions` | 국내, 미국 | 통합 | `fetchLedger` | `spec-only` | - | [명세](https://openapi.tossinvest.com/openapi-docs/latest/openapi.json#/paths/~1api~1v1~1transactions/get) | `limit` 100과 `cursor`로 최대 10쪽까지 이어 받고 옵션 `ledgerMaxPages`로 쪽 수를 바꿉니다. `since`와 `params.until`은 한국 날짜(`from`, `to`)로 보냅니다. `params.transactionTypes`로 유형을 거릅니다. 취소 거래는 방향을 뒤집고, 미결제 거래는 `status: 'pending'`입니다. 거래마다 고유 id가 없어 `id`는 비웁니다. 실계좌 확인은 하지 못했습니다. |
 
 ### Order Info
 
@@ -199,6 +200,7 @@
 | 실시간 체결 | `WS trade:kr, trade:us` | 국내, 미국 | 확장 | `createPriceStream` | `real` | - | [명세](https://openapi.tossinvest.com/openapi-docs/latest/asyncapi.json#/channels/realtime-trade) | createPriceStream(onTrade)로 받는다. KIS(ts/src/kis/kis-price-ws.ts)와 별개 구현이다 — 토스는 인증이 handshake 헤더라 `ws` 패키지가 필수다(표준 WebSocket은 헤더를 못 싣는다). 선언형 full-replace 구독, 계정당 동시 연결 2개, 연결당 구독 100건, 선언 5회/초. 실계좌(2026-09-24)에서 미국은 45초 동안 체결 17건을 받았고 가격과 수량에 이상이 없었다. 국내는 거래일(2026-09-28)에 60초 동안 체결 1,737건을 받았다. |
 | 실시간 호가 | `WS orderbook:kr, orderbook:us` | 국내, 미국 | 확장 | `createPriceStream` | `real` | - | [명세](https://openapi.tossinvest.com/openapi-docs/latest/asyncapi.json#/channels/realtime-orderbook) | createPriceStream(onOrderbook)로 받는다. 구독 초기 스냅샷이 없어 REST 호가로 먼저 조회해야 한다(호출부 책임, 클라이언트가 자동으로 채우지 않는다). 실계좌(2026-09-24)에서 미국은 45초 동안 호가 12건(매도, 매수 각 10단계)을 받았고 가격 정렬에 이상이 없었다. 국내는 거래일(2026-09-28)에 호가 4,779건을 받았다. 그 가운데 159건은 매수 1호가가 매도 1호가 이상이었다. 원인은 확인하지 못했고, 이 스트림은 그런 호가를 거르지 않는다. |
 | 본인 주문 이벤트 | `WS personal:order:{accountSeq}` | 국내, 미국 | 확장 | `createPriceStream` | `spec-only` | - | [명세](https://openapi.tossinvest.com/openapi-docs/latest/asyncapi.json#/channels/realtime-order) | `watchOrders` 대신 시세와 같은 `createPriceStream(onOrder)`로 받는다(trade·orderbook과 한 WS 연결을 공유). `order`는 REST 주문 조회와 같은 원본이라 ccxt Order가 필요하면 `parseOrder`를 호출부가 부른다. 끊긴 구간의 이벤트는 다시 전달되지 않는다(재연결 후 REST로 재동기화 필요). 실계좌(2026-09-24)에서 구독은 받아들여졌고, 주문이 없어 수신은 없었다. |
+| 본인 조건주문 이벤트 | `WS personal:conditional-order:{accountSeq}` | 국내, 미국 | 확장 | `createPriceStream` | `spec-only` | - | [asyncapi.json](https://openapi.tossinvest.com/openapi-docs/latest/asyncapi.json) | `createPriceStream(onConditionalOrder)`로 받습니다. `conditionalOrder`는 조건주문 상세 조회와 같은 원본입니다. 수정하면 새 `conditionalOrderId`가 생겨 이전 id의 `CANCELED`와 함께 올 수 있습니다. 끊긴 구간의 이벤트는 다시 오지 않아 재연결 뒤 `fetchOpenOrders(..., { trigger: true })`로 맞춰야 합니다. 실계좌 확인은 하지 못했습니다. |
 
 ## 이 증권사에서만 쓰는 기능
 
@@ -225,7 +227,7 @@ ccxt의 통합 메서드로 표현하기 어려운 증권사 고유 기능입니
 | 참고 환율 | 부분 | 1개 | 통합증거금 환산과 고액 주문 판정에 내부에서만 씁니다. 공개 메서드는 없습니다. |
 | 통합증거금 | 부분 | 2개 | `krwIntegratedMargin` 옵션이 원화 예수금의 달러 환산분을 합산합니다. 토스증권이 USD 매수 가능 금액에 원화 환산분을 넣는지는 문서에 없어 확인 불가입니다. |
 | 클라이언트당 토큰 1개 | 지원 | 1개 | 재발급하면 이전 토큰이 무효가 됩니다. 저장소 잠금(`tokenStore`)과 401 응답 뒤 1회 재시도로 대응합니다. |
-| 실시간 체결, 호가, 본인 주문 웹소켓 | 부분 | 3개 | 체결, 호가, 본인 주문 이벤트를 모두 createPriceStream으로 지원합니다. 호가 구독 초기 스냅샷은 없어 REST로 먼저 조회해야 합니다. |
+| 실시간 체결, 호가, 본인 주문과 조건주문 웹소켓 | 부분 | 4개 | 체결, 호가, 본인 주문과 조건주문 이벤트를 모두 createPriceStream으로 지원합니다. 호가 구독 초기 스냅샷은 없어 REST로 먼저 조회해야 합니다. |
 | 주문 정정(국내 수량과 가격, 미국 가격만) | 지원 | 1개 | `editOrder`로 냅니다. 조건주문 정정(`params.trigger`)은 아직 안 씁니다. |
 
 ## 알려진 한계

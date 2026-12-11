@@ -54,7 +54,7 @@ interface ExtensionContracts {
 
 /** 기반 클래스에는 없지만 ccxt 통합 메서드인 이름. 모양은 ccxt 매뉴얼이 정하므로 확장 메서드 계약에서 뺀다. */
 const CCXT_UNIFIED_OUTSIDE_BASE: ReadonlySet<string> = new Set([
-    'fetchTrades', 'createMarketBuyOrderWithCost', 'watchTicker', 'watchTrades', 'watchOrderBook', 'watchOrders',
+    'fetchTrades', 'fetchLedger', 'createMarketBuyOrderWithCost', 'watchTicker', 'watchTrades', 'watchOrderBook', 'watchOrders',
 ]);
 
 /** 계약마다 `has` 가 `true` 인 증권사. 런타임 검사가 `has` 와 이 표를 대조하고, 타입 검사가 표의 조합마다 모양을 본다. */

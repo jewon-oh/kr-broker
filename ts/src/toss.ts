@@ -92,8 +92,10 @@ import {
     type Balances,
     type Dict,
     type Dictionary,
+    type Currency,
     type ErrorClass,
     type Int,
+    type LedgerEntry,
     type Market,
     type MarketInterface,
     type Num,
@@ -175,6 +177,8 @@ import {
     type TossOrderStatus,
     type TossPaginatedConditionalOrders,
     type TossPaginatedOrders,
+    type TossPaginatedTransactions,
+    type TossTransaction,
     type TossRankingItem,
     type TossRankingType,
     type TossInvestorTradingRankings,
@@ -241,6 +245,20 @@ const CLOSED_ORDER_PAGE_LIMIT = 100;
 
 /** 체결 완료 주문 조회의 페이지 수 상한. 넘으면 로그를 남기고 자른다. */
 const MAX_CLOSED_ORDER_PAGES = 10;
+/** 거래내역(`GET /transactions`) 한 쪽의 크기(공식 최대 100)와 `fetchLedger` 가 이어 받는 쪽 수의 기본 상한. */
+const TRANSACTION_PAGE_LIMIT = 100;
+const MAX_TRANSACTION_PAGES = 10;
+/** 거래 유형마다 현금(증권 입출고는 증권)이 계좌로 들어오는지. 공식 명세의 `netAmount` 설명을 따른다. 취소 내역은 반대다. */
+const TRANSACTION_INFLOW: Readonly<Record<string, boolean>> = {
+    SELL: true, DEPOSIT: true, EXCHANGE_IN: true, DIVIDEND: true, INTEREST: true, SECURITIES_TRANSFER_IN: true,
+    BUY: false, WITHDRAWAL: false, EXCHANGE_OUT: false, FEE: false, SECURITIES_TRANSFER_OUT: false,
+};
+/** 거래 유형을 ccxt 원장 유형으로. ccxt 에 없는 배당·이자·환전은 소문자 이름을 그대로 쓴다. */
+const TRANSACTION_LEDGER_TYPE: Readonly<Record<string, string>> = {
+    BUY: 'trade', SELL: 'trade', DEPOSIT: 'transaction', WITHDRAWAL: 'transaction',
+    SECURITIES_TRANSFER_IN: 'transfer', SECURITIES_TRANSFER_OUT: 'transfer',
+    EXCHANGE_IN: 'exchange', EXCHANGE_OUT: 'exchange', DIVIDEND: 'dividend', INTEREST: 'interest', FEE: 'fee',
+};
 
 /** 미체결 조건주문 조회의 페이지 크기. 공식 기본은 20건이고 최대는 100건이다. */
 const CONDITIONAL_ORDER_PAGE_LIMIT = 100;
@@ -452,6 +470,7 @@ export class toss extends Exchange {
                 fetchCanceledOrders: true,
                 fetchMyTrades: 'emulated',
                 fetchTrades: true,
+                fetchLedger: true,
                 fetchMarketCalendar: true,
                 fetchStockWarnings: true,
             },
@@ -476,6 +495,7 @@ export class toss extends Exchange {
                 auth: { rateLimit: 334 },
                 account: { rateLimit: 1100 },
                 asset: { rateLimit: 1100 },
+                transaction: { rateLimit: 250 },
                 stock: { rateLimit: 250 },
                 stock_all: { rateLimit: 1100 },
                 market_info: { rateLimit: 500 },
@@ -618,6 +638,7 @@ export class toss extends Exchange {
                 commissionsTtl: COMMISSIONS_TTL_MS,
                 fxRateTtl: FX_RATE_TTL_MS,
                 closedOrdersMaxPages: MAX_CLOSED_ORDER_PAGES,
+                ledgerMaxPages: MAX_TRANSACTION_PAGES,
                 conditionalOrdersMaxPages: MAX_CONDITIONAL_ORDER_PAGES,
                 listedMarkets: LISTED_MARKETS,
             },
@@ -2634,6 +2655,86 @@ export class toss extends Exchange {
         return this.filterBySinceLimit(until === undefined ? trades : trades.filter((trade) => (trade.timestamp as number) <= until), since, limit) as Trade[];
     }
 
+    /**
+     * 계좌 거래내역(`GET /transactions`)을 ccxt 원장으로 준다. 매매, 입출금, 환전, 배당, 이자, 수수료, 증권 입출고가 국내·미국 한 목록으로 온다.
+     *
+     * - `amount` 는 수수료와 세금을 반영한 정산 금액(`netAmount`)이고 `direction` 이 현금이 들어왔는지(`in`) 나갔는지(`out`)다. 취소 내역
+     *   (`info.isCancellation`)은 원래 유형을 유지하므로 방향을 뒤집는다. `fee` 는 수수료와 세금의 합이다.
+     * - 증권 입출고는 현금이 아니라 종목이 움직이므로 `currency` 가 종목 코드(없으면 ISIN), `amount` 가 수량이다. 잔고(`fetchBalance`)의 종목 키와 같다.
+     * - 미결제 내역은 `status: 'pending'`, 결제 완료는 `'ok'` 다. 시각(`timestamp`)은 결제 처리 시각이라 주문·체결 시각과 다르며, 미결제는 비어 있다.
+     * - 거래 식별자는 증권사가 주지 않아 `id` 가 비어 있다.
+     *
+     * `code` 는 통화(`KRW`, `USD`)나 종목 코드로 거른다. 기간은 한국 날짜 단위의 결제일(미결제는 예상 결제일) 기준이다. `since` 는 그날부터,
+     * `params.until`(ms)은 그날까지다. `params.transactionTypes`(배열이나 쉼표 문자열)로 유형을 좁힌다. 결과는 오래된 것부터이고 미결제가 맨 뒤다.
+     * `limit` 은 `since` 가 있으면 앞에서부터, 없으면 가장 최근 것부터 센다. 쪽은 100건씩 `options.ledgerMaxPages`(기본 10)까지 받고, 넘으면 로그를 남기고 자른다.
+     */
+    async fetchLedger(code: Str = undefined, since: Int = undefined, limit: Int = undefined, params: Dict = {}): Promise<LedgerEntry[]> {
+        const request: Dict = { limit: TRANSACTION_PAGE_LIMIT };
+        if (since !== undefined) request.from = kstDate(since);
+        const until = this.safeInteger(params, 'until');
+        if (until !== undefined) request.to = kstDate(until);
+        const types = this.safeValue(params, 'transactionTypes');
+        if (types !== undefined) request.transactionTypes = Array.isArray(types) ? types.join(',') : types;
+        const query = this.omit(params, ['until', 'transactionTypes']);
+        const maxPages = this.safeInteger(this.options, 'ledgerMaxPages', MAX_TRANSACTION_PAGES) as number;
+        const collected: LedgerEntry[] = [];
+        const requested = new Set<string>();
+        let cursor: string | undefined;
+        let complete = false;
+        for (let page = 0; page < maxPages; page++) {
+            const response = this.unwrap<TossPaginatedTransactions>(await this.privateAccountGetTransactions(this.extend(request, { cursor }, query)));
+            for (const row of response?.transactions ?? []) {
+                const entry = this.parseLedgerEntry(row as unknown as Dict);
+                if (code === undefined || entry.currency === code) collected.push(entry);
+            }
+            if (!response?.hasNext || !response?.nextCursor) { complete = true; break; }
+            // 기간 없이 개수만 정했다면 최신 쪽부터 오므로 그만큼 모았을 때 멈춘다.
+            if (since === undefined && limit !== undefined && collected.length >= limit) { complete = true; break; }
+            if (requested.has(response.nextCursor)) {
+                logger.warn({ collected: collected.length, cursor: response.nextCursor }, '[toss] 거래내역의 다음 커서가 이미 요청한 커서다. 같은 쪽을 되풀이하지 않고 멈춘다');
+                complete = true;
+                break;
+            }
+            cursor = response.nextCursor;
+            requested.add(cursor);
+        }
+        if (!complete) logger.warn({ collected: collected.length }, '[toss] 거래내역이 페이지 상한을 넘어 오래된 내역은 자른다');
+        // 서버는 미결제를 먼저, 그 뒤 결제 완료를 최신순으로 준다. 뒤집으면 오래된 것부터이고 미결제가 맨 뒤다.
+        const ascending = collected.reverse();
+        if (limit === undefined) return ascending;
+        return since === undefined ? ascending.slice(-limit) : ascending.slice(0, limit);
+    }
+
+    /** 거래내역 한 건을 원장 한 줄로 옮긴다. 방향과 유형은 공식 명세의 거래 유형 설명을 따른다. */
+    parseLedgerEntry(item: Dict, _currency: Currency = undefined): LedgerEntry {
+        const row = item as unknown as TossTransaction;
+        const kind = String(row.transactionType);
+        const inflow = TRANSACTION_INFLOW[kind];
+        const direction = inflow === undefined ? undefined : (inflow !== (row.isCancellation === true) ? 'in' : 'out');
+        const securities = kind === 'SECURITIES_TRANSFER_IN' || kind === 'SECURITIES_TRANSFER_OUT';
+        const timestamp = this.parse8601(this.safeString(item, 'transactionTime'));
+        const commission = this.safeString(item, 'commission', '0') as string;
+        const tax = this.safeString(item, 'tax', '0') as string;
+        const currency = this.safeString(item, 'currency');
+        return {
+            info: item,
+            id: undefined,
+            timestamp,
+            datetime: this.iso8601(timestamp),
+            direction,
+            account: undefined,
+            referenceId: undefined,
+            referenceAccount: undefined,
+            type: TRANSACTION_LEDGER_TYPE[kind] ?? kind.toLowerCase(),
+            currency: securities ? (this.safeString(item, 'symbol') ?? this.safeString(item, 'isinCode')) : currency,
+            amount: this.safeNumber(item, securities ? 'quantity' : 'netAmount') ?? (securities ? undefined : this.safeNumber(item, 'amount')),
+            before: undefined,
+            after: undefined,
+            status: row.settled === true ? 'ok' : 'pending',
+            fee: { currency, cost: this.parseNumber(Precise.stringAdd(commission, tax)) },
+        };
+    }
+
     /** 체결된 주문 하나를 거래 하나로 옮긴다. 체결 시각은 최종 체결 시각(없으면 주문 시각)이다. */
     override parseTrade(trade: Dict, market: Market = undefined): Trade {
         market = this.safeMarket(this.safeString(trade, 'symbol'), market);
@@ -2751,8 +2852,10 @@ export class toss extends Exchange {
      * 심볼이 아니라 토스 원본 코드다(미국은 대문자 티커, 국내는 6자리 숫자). 본인 주문 구독(`{channel: 'order', accountSeq}`)은
      * 종목이 아니라 계좌 `accountSeq`를 넣는다 — 인증된 호출을 한 번 한 뒤의 `this.uid`나 `GET /accounts` 응답에서 얻는다.
      * `onOrder`가 주는 `order`는 REST 주문 조회와 같은 원본이라, ccxt `Order`가 필요하면 `this.parseOrder(order)`를 부른다.
+     * 본인 조건주문 구독(`{channel: 'conditionalOrder', accountSeq}`)은 `onConditionalOrder`로 REST 조건주문 상세와 같은 원본을 준다.
+     * 끊긴 사이의 이벤트는 다시 오지 않으므로, 다시 연결되면 `fetchOpenOrders(..., { trigger: true })` 등으로 상태를 맞춘다.
      */
-    createPriceStream(handlers: Pick<TossPriceWsOptions, 'onTrade' | 'onOrderbook' | 'onOrder'> = {}): TossPriceWs {
+    createPriceStream(handlers: Pick<TossPriceWsOptions, 'onTrade' | 'onOrderbook' | 'onOrder' | 'onConditionalOrder'> = {}): TossPriceWs {
         return new TossPriceWs({
             getAccessToken: () => this.tokenAuthFor().getAccessToken(),
             ...handlers,

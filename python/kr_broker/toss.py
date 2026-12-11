@@ -62,7 +62,7 @@ from kr_broker.base.errors import (
 from kr_broker.base.precise import Precise
 from kr_broker.base.token_store import BrokerTokenStore, token_store_key
 from kr_broker.base.types import (
-    ApiName, Balances, Int, Market, MarketInterface, Num, Order, OrderBook, Str, Strings, Ticker, Tickers, Trade, TradingFeeInterface,
+    ApiName, Balances, Int, LedgerEntry, Market, MarketInterface, Num, Order, OrderBook, Str, Strings, Ticker, Tickers, Trade, TradingFeeInterface,
 )
 from kr_broker.broker_market_group import symbol_base_code
 from kr_broker.broker_time import KST_OFFSET_MS, candle_period_utc_ms, is_daily_or_longer_timeframe
@@ -94,6 +94,20 @@ FX_RATE_TTL_MS = 5 * 60 * 1000
 # 체결 완료 주문과 미체결 조건주문의 페이지 크기(토스가 받는 최대값)와 페이지 수 상한.
 CLOSED_ORDER_PAGE_LIMIT = 100
 MAX_CLOSED_ORDER_PAGES = 10
+# 거래내역(`GET /transactions`) 한 쪽의 크기(공식 최대 100)와 `fetch_ledger` 가 이어 받는 쪽 수의 기본 상한.
+TRANSACTION_PAGE_LIMIT = 100
+MAX_TRANSACTION_PAGES = 10
+# 거래 유형마다 현금(증권 입출고는 증권)이 계좌로 들어오는지. 공식 명세의 `netAmount` 설명을 따른다. 취소 내역은 반대다.
+TRANSACTION_INFLOW: Dict[str, bool] = {
+    'SELL': True, 'DEPOSIT': True, 'EXCHANGE_IN': True, 'DIVIDEND': True, 'INTEREST': True, 'SECURITIES_TRANSFER_IN': True,
+    'BUY': False, 'WITHDRAWAL': False, 'EXCHANGE_OUT': False, 'FEE': False, 'SECURITIES_TRANSFER_OUT': False,
+}
+# 거래 유형을 ccxt 원장 유형으로. ccxt 에 없는 배당·이자·환전은 소문자 이름을 그대로 쓴다.
+TRANSACTION_LEDGER_TYPE: Dict[str, str] = {
+    'BUY': 'trade', 'SELL': 'trade', 'DEPOSIT': 'transaction', 'WITHDRAWAL': 'transaction',
+    'SECURITIES_TRANSFER_IN': 'transfer', 'SECURITIES_TRANSFER_OUT': 'transfer',
+    'EXCHANGE_IN': 'exchange', 'EXCHANGE_OUT': 'exchange', 'DIVIDEND': 'dividend', 'INTEREST': 'interest', 'FEE': 'fee',
+}
 CONDITIONAL_ORDER_PAGE_LIMIT = 100
 MAX_CONDITIONAL_ORDER_PAGES = 10
 # 캔들의 페이지당 봉 수와 페이지 수 상한, `limit` 이 없을 때의 봉 수.
@@ -404,6 +418,7 @@ class toss(Exchange, ImplicitAPI):
                 'fetchCanceledOrders': True,
                 'fetchMyTrades': 'emulated',
                 'fetchTrades': True,
+                'fetchLedger': True,
                 'fetchMarketCalendar': True,
                 'fetchStockWarnings': True,
             },
@@ -424,6 +439,7 @@ class toss(Exchange, ImplicitAPI):
                 'auth': {'rateLimit': 334},
                 'account': {'rateLimit': 1100},
                 'asset': {'rateLimit': 1100},
+                'transaction': {'rateLimit': 250},
                 'stock': {'rateLimit': 250},
                 'stock_all': {'rateLimit': 1100},
                 'market_info': {'rateLimit': 500},
@@ -537,6 +553,7 @@ class toss(Exchange, ImplicitAPI):
                 'commissionsTtl': COMMISSIONS_TTL_MS,
                 'fxRateTtl': FX_RATE_TTL_MS,
                 'closedOrdersMaxPages': MAX_CLOSED_ORDER_PAGES,
+                'ledgerMaxPages': MAX_TRANSACTION_PAGES,
                 'conditionalOrdersMaxPages': MAX_CONDITIONAL_ORDER_PAGES,
                 'listedMarkets': LISTED_MARKETS,
             },
@@ -2094,6 +2111,100 @@ class toss(Exchange, ImplicitAPI):
             'cost': None, 'fee': None,
         }, market)
 
+    def fetch_ledger(self, code: Str = None, since: Int = None, limit: Int = None,
+                           params: Optional[Dict[str, Any]] = None) -> List[LedgerEntry]:
+        """계좌 거래내역(`GET /transactions`)을 ccxt 원장으로 준다. 매매, 입출금, 환전, 배당, 이자, 수수료, 증권 입출고가 국내·미국 한 목록으로 온다.
+
+        - `amount` 는 수수료와 세금을 반영한 정산 금액(`netAmount`)이고 `direction` 이 현금이 들어왔는지(`in`) 나갔는지(`out`)다. 취소 내역
+          (`info['isCancellation']`)은 원래 유형을 유지하므로 방향을 뒤집는다. `fee` 는 수수료와 세금의 합이다.
+        - 증권 입출고는 현금이 아니라 종목이 움직이므로 `currency` 가 종목 코드(없으면 ISIN), `amount` 가 수량이다. 잔고(`fetch_balance`)의 종목 키와 같다.
+        - 미결제 내역은 `status: 'pending'`, 결제 완료는 `'ok'` 다. 시각(`timestamp`)은 결제 처리 시각이라 주문·체결 시각과 다르며, 미결제는 비어 있다.
+        - 거래 식별자는 증권사가 주지 않아 `id` 가 비어 있다.
+
+        `code` 는 통화(`KRW`, `USD`)나 종목 코드로 거른다. 기간은 한국 날짜 단위의 결제일(미결제는 예상 결제일) 기준이다. `since` 는 그날부터,
+        `params['until']`(ms)은 그날까지다. `params['transactionTypes']`(목록이나 쉼표 문자열)로 유형을 좁힌다. 결과는 오래된 것부터이고 미결제가 맨 뒤다.
+        `limit` 은 `since` 가 있으면 앞에서부터, 없으면 가장 최근 것부터 센다. 쪽은 100건씩 `options['ledgerMaxPages']`(기본 10)까지 받고, 넘으면 로그를 남기고 자른다."""
+        params = params or {}
+        request: Dict[str, Any] = {'limit': TRANSACTION_PAGE_LIMIT}
+        if since is not None:
+            request['from'] = kst_date(since)
+        until = self.safe_integer(params, 'until')
+        if until is not None:
+            request['to'] = kst_date(until)
+        types = self.safe_value(params, 'transactionTypes')
+        if types is not None:
+            request['transactionTypes'] = ','.join(types) if isinstance(types, (list, tuple)) else types
+        query = self.omit(params, ['until', 'transactionTypes'])
+        option_pages = self.safe_integer(self.options, 'ledgerMaxPages', MAX_TRANSACTION_PAGES)
+        max_pages = MAX_TRANSACTION_PAGES if option_pages is None else option_pages
+        collected: List[LedgerEntry] = []
+        requested: Set[str] = set()
+        cursor = None
+        complete = False
+        for _ in range(max_pages):
+            response = self.unwrap(self.private_account_get_transactions(self.extend(request, {'cursor': cursor}, query)))
+            for row in self.safe_list(response, 'transactions', []) or []:
+                entry = self.parse_ledger_entry(row)
+                if code is None or entry['currency'] == code:
+                    collected.append(entry)
+            if not self.safe_value(response, 'hasNext') or not self.safe_value(response, 'nextCursor'):
+                complete = True
+                break
+            # 기간 없이 개수만 정했다면 최신 쪽부터 오므로 그만큼 모았을 때 멈춘다.
+            if since is None and limit is not None and len(collected) >= limit:
+                complete = True
+                break
+            if response['nextCursor'] in requested:
+                logger.warning('[toss] 거래내역의 다음 커서가 이미 요청한 커서다. 같은 쪽을 되풀이하지 않고 멈춘다(%d건)', len(collected))
+                complete = True
+                break
+            cursor = response['nextCursor']
+            requested.add(cursor)
+        if not complete:
+            logger.warning('[toss] 거래내역이 페이지 상한을 넘어 오래된 내역은 자른다(%d건)', len(collected))
+        # 서버는 미결제를 먼저, 그 뒤 결제 완료를 최신순으로 준다. 뒤집으면 오래된 것부터이고 미결제가 맨 뒤다.
+        ascending = list(reversed(collected))
+        if limit is None:
+            return ascending
+        return ascending[-limit:] if since is None else ascending[:limit]
+
+    def parse_ledger_entry(self, item: Dict[str, Any], currency: Any = None) -> LedgerEntry:
+        """거래내역 한 건을 원장 한 줄로 옮긴다. 방향과 유형은 공식 명세의 거래 유형 설명을 따른다."""
+        kind = str(self.safe_string(item, 'transactionType'))
+        inflow = TRANSACTION_INFLOW.get(kind)
+        direction = None if inflow is None else ('in' if inflow != (item.get('isCancellation') is True) else 'out')
+        securities = kind in ('SECURITIES_TRANSFER_IN', 'SECURITIES_TRANSFER_OUT')
+        timestamp = self.parse8601(self.safe_string(item, 'transactionTime'))
+        commission = self.safe_string(item, 'commission', '0') or '0'
+        tax = self.safe_string(item, 'tax', '0') or '0'
+        row_currency = self.safe_string(item, 'currency')
+        if securities:
+            symbol = self.safe_string(item, 'symbol')
+            entry_currency = symbol if symbol is not None else self.safe_string(item, 'isinCode')
+            amount = self.safe_number(item, 'quantity')
+        else:
+            entry_currency = row_currency
+            amount = self.safe_number(item, 'netAmount')
+            if amount is None:
+                amount = self.safe_number(item, 'amount')
+        return {
+            'info': item,
+            'id': None,
+            'timestamp': timestamp,
+            'datetime': self.iso8601(timestamp),
+            'direction': direction,
+            'account': None,
+            'referenceId': None,
+            'referenceAccount': None,
+            'type': TRANSACTION_LEDGER_TYPE.get(kind, kind.lower()),
+            'currency': entry_currency,
+            'amount': amount,
+            'before': None,
+            'after': None,
+            'status': 'ok' if item.get('settled') is True else 'pending',
+            'fee': {'currency': row_currency, 'cost': self.parse_number(Precise.string_add(commission, tax))},
+        }
+
     def parse_trade(self, trade: Dict[str, Any], market: Market = None) -> Trade:
         """체결된 주문 하나를 거래 하나로 옮긴다. 체결 시각은 최종 체결 시각(없으면 주문 시각)이다."""
         market = self.safe_market(self.safe_string(trade, 'symbol'), market)
@@ -2257,6 +2368,8 @@ class toss(Exchange, ImplicitAPI):
         fetchClosedOrders = fetch_closed_orders
         fetchCanceledOrders = fetch_canceled_orders
         fetchMyTrades = fetch_my_trades
+        fetchLedger = fetch_ledger
+        parseLedgerEntry = parse_ledger_entry
         fetchTrades = fetch_trades
         parseTrade = parse_trade
         cancelOrder = cancel_order

@@ -166,6 +166,26 @@ class Trade(TypedDict):
     fees: List[Fee]
 
 
+class LedgerEntry(TypedDict):
+    """계좌 원장 한 줄(ccxt `LedgerEntry` 와 같은 모양). 현금이 움직인 방향(`direction`: `in`·`out`)과 크기(`amount`, 부호 없음)를 적는다.
+    증권사 고유 값(종목, 수량, 결제일 등)은 `info` 에 둔다."""
+    info: Any
+    id: Str
+    timestamp: Int
+    datetime: Str
+    direction: Str
+    account: Str
+    referenceId: Str
+    referenceAccount: Str
+    type: Str
+    currency: Str
+    amount: Float
+    before: Float
+    after: Float
+    status: Str
+    fee: Optional[Fee]
+
+
 class Order(TypedDict):
     id: Str
     clientOrderId: Str

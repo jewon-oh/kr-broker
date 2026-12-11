@@ -466,8 +466,20 @@ KIS_REALTIME_COLUMNS: Dict[str, Tuple[str, ...]] = {
         'ord_dtl_dtime', 'oprt_dtl_dtime', 'work_empl', 'ccld_dt', 'ccno', 'api_ccno', 'ccld_qty', 'fm_ccld_pric', 'crcy_cd', 'trst_fee', 'ord_mdia_online_yn',
         'fm_ccld_amt', 'fuop_item_dvsn_cd',
     ),
-    # 해외주식 실시간호가
-    'HDFSASP0': ('rsym', 'symb', 'zdiv', 'xymd', 'xhms', 'kymd', 'khms', 'bvol', 'avol', 'bdvl', 'advl', 'pbid1', 'pask1', 'vbid1', 'vask1', 'dbid1', 'dask1'),
+    # 해외주식 실시간호가. 미국은 무료 실시간 매수·매도 각 10호가다(포털 문서, 공식 예제 2026-11-13 커밋 `4a51f91`).
+    'HDFSASP0': (
+        'rsym', 'symb', 'zdiv', 'xymd', 'xhms', 'kymd', 'khms', 'bvol', 'avol', 'bdvl', 'advl',
+        'pbid1', 'pask1', 'vbid1', 'vask1', 'dbid1', 'dask1',
+        'pbid2', 'pask2', 'vbid2', 'vask2', 'dbid2', 'dask2',
+        'pbid3', 'pask3', 'vbid3', 'vask3', 'dbid3', 'dask3',
+        'pbid4', 'pask4', 'vbid4', 'vask4', 'dbid4', 'dask4',
+        'pbid5', 'pask5', 'vbid5', 'vask5', 'dbid5', 'dask5',
+        'pbid6', 'pask6', 'vbid6', 'vask6', 'dbid6', 'dask6',
+        'pbid7', 'pask7', 'vbid7', 'vask7', 'dbid7', 'dask7',
+        'pbid8', 'pask8', 'vbid8', 'vask8', 'dbid8', 'dask8',
+        'pbid9', 'pask9', 'vbid9', 'vask9', 'dbid9', 'dask9',
+        'pbid10', 'pask10', 'vbid10', 'vask10', 'dbid10', 'dask10',
+    ),
     # 해외주식 지연호가(아시아)
     'HDFSASP1': ('rsym', 'symb', 'zdiv', 'xymd', 'xhms', 'kymd', 'khms', 'bvol', 'avol', 'bdvl', 'advl', 'pbid1', 'pask1', 'vbid1', 'vask1', 'dbid1', 'dask1'),
 }

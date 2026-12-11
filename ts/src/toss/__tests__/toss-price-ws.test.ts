@@ -135,6 +135,26 @@ describe('TossPriceWs — 연결과 구독 선언', () => {
         expect(onOrder).toHaveBeenCalledWith('3', 'FILL', order);
         ws1.stop();
     });
+    it('본인 조건주문 구독은 personal:conditional-order 로 선언되고, 이벤트는 onConditionalOrder 로 넘긴다', async () => {
+        const onConditionalOrder = vi.fn();
+        const onOrder = vi.fn();
+        const ws1 = new TossPriceWs({ getAccessToken: vi.fn().mockResolvedValue('tok-1'), onOrder, onConditionalOrder });
+        ws1.start([{ channel: 'order', accountSeq: '3' }, { channel: 'conditionalOrder', accountSeq: '3' }]);
+        await vi.advanceTimersByTimeAsync(0);
+        const ws = FakeWs.instances[0]!;
+        ws.emit('open');
+
+        expect(lastFrame(ws)).toEqual([
+            { type: 'personal:order', codes: ['3'] },
+            { type: 'personal:conditional-order', codes: ['3'] },
+        ]);
+        const conditionalOrder = { conditionalOrderId: 'C1', symbol: 'AAPL', status: 'WATCHING' };
+        ws.emit('message', { data: JSON.stringify({ type: 'message', topic: 'personal:conditional-order:3', data: { event: 'WATCHING', accountSeq: '3', conditionalOrder } }) });
+
+        expect(onConditionalOrder).toHaveBeenCalledWith('3', 'WATCHING', conditionalOrder);
+        expect(onOrder).not.toHaveBeenCalled();
+        ws1.stop();
+    });
 });
 
 describe('TossPriceWs — keepalive', () => {

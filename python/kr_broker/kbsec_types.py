@@ -20,7 +20,8 @@ from kr_broker.us_market_hours import et_ymd
 KBSEC_API_BASE = 'https://developer.kbsec.com:32484'
 # OAuth2 토큰 발급 경로.
 KBSEC_TOKEN_PATH = '/oauth2/token'
-# 토큰 폐기 경로. 공식 문서에 없어 실측으로 확인했다(잘못된 경로는 `E991`, 이 경로는 본문에 따라 `E021`·`T022` 를 준다).
+# 토큰 폐기 경로. 공식 전체 API 문서(JSON V2)에 `revoke.json` 으로 실려 있다. 그 전에는 실측으로 확인했다(잘못된 경로는 `E991`, 이 경로는
+# 본문에 따라 `E021`·`T022` 를 준다).
 KBSEC_REVOKE_PATH = '/oauth2/revoke'
 # TR 호출 경로 앞부분. 뒤에 TR 코드를 소문자로 붙인다.
 KBSEC_TR_PATH_PREFIX = '/api/v1/'

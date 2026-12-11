@@ -225,8 +225,8 @@ export const KIS_WS_PATH = '/tryitout';
 /**
  * WS 실시간 TR ID.
  * - 국내: 체결가 H0STCNT0 / 호가 H0STASP0
- * - 해외: 지연체결가 HDFSCNT0 / 지연호가 HDFSASP0
- * (실시간(유료) 해외는 R* 계열이나, 이 패키지는 지연체결(D 접두)을 쓴다)
+ * - 해외: 지연체결가 HDFSCNT0 / 호가 HDFSASP0(미국은 무료 실시간 매수·매도 각 10호가다. 아시아 무료 지연호가는 HDFSASP1)
+ * (실시간(유료) 해외는 R* 계열이나, 이 패키지는 무료 TR 을 쓴다. 구독 키는 지연(D 접두)이다)
  */
 export const KIS_WS_TR = {
     DOMESTIC_TRADE: 'H0STCNT0',

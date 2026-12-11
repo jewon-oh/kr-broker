@@ -1,7 +1,8 @@
 /**
  * @fileoverview 토스 실시간 시세 WebSocket 클라이언트
  *
- * 단일 WS 연결로 체결(`trade:us`·`trade:kr`), 호가(`orderbook:us`·`orderbook:kr`), 본인 주문 이벤트(`personal:order`)를
+ * 단일 WS 연결로 체결(`trade:us`·`trade:kr`), 호가(`orderbook:us`·`orderbook:kr`), 본인 주문 이벤트(`personal:order`),
+ * 본인 조건주문 이벤트(`personal:conditional-order`)를
  * 구독해 콜백으로 emit한다.
  * 공식 AsyncAPI 스펙(`openapi.tossinvest.com/openapi-docs/latest/asyncapi.json`)을 그대로 따른다.
  *
@@ -89,7 +90,13 @@ export interface TossWsOrderSub {
     accountSeq: string;
 }
 
-export type TossWsSub = TossWsMarketSub | TossWsOrderSub;
+/** 본인 조건주문 이벤트 구독. 주문 이벤트처럼 `codes`에 계좌 `accountSeq`를 넣는다. */
+export interface TossWsConditionalOrderSub {
+    channel: 'conditionalOrder';
+    accountSeq: string;
+}
+
+export type TossWsSub = TossWsMarketSub | TossWsOrderSub | TossWsConditionalOrderSub;
 
 export interface TossPriceWsOptions {
     getAccessToken: () => Promise<string>;
@@ -98,6 +105,11 @@ export interface TossPriceWsOptions {
     onOrderbook?: (market: 'us' | 'kr', symbol: string, bids: [number, number][], asks: [number, number][], timestamp: number | undefined) => void;
     /** `order`는 `GET /orders/{orderId}` 응답과 같은 모양(원본). ccxt `Order`로 바꾸려면 `exchange.parseOrder(order)`를 호출부에서 부른다. */
     onOrder?: (accountSeq: string, event: string, order: Record<string, unknown>) => void;
+    /**
+     * `conditionalOrder`는 `GET /conditional-orders/{conditionalOrderId}` 응답과 같은 모양(원본)이고, 취소되면 `status`가 `CANCELED`다.
+     * 수정(`MODIFIED`)은 새 `conditionalOrderId`를 만들 수 있고, 그러면 이전 id의 `CANCELED`와 새 id의 이벤트가 함께 온다.
+     */
+    onConditionalOrder?: (accountSeq: string, event: string, conditionalOrder: Record<string, unknown>) => void;
 }
 
 export class TossPriceWs {
@@ -202,7 +214,9 @@ export class TossPriceWs {
         if (!this.ws || this.ws.readyState !== WS_OPEN) return;
         const grouped = new Map<string, string[]>();
         for (const sub of this.subs) {
-            const [key, code] = sub.channel === 'order' ? ['personal:order', sub.accountSeq] : [`${sub.channel}:${sub.market}`, sub.symbol];
+            const [key, code] = sub.channel === 'order' ? ['personal:order', sub.accountSeq]
+                : sub.channel === 'conditionalOrder' ? ['personal:conditional-order', sub.accountSeq]
+                    : [`${sub.channel}:${sub.market}`, sub.symbol];
             const codes = grouped.get(key) ?? [];
             codes.push(code);
             grouped.set(key, codes);
@@ -234,6 +248,9 @@ export class TossPriceWs {
                 break;
             case 'order':
                 this.opts.onOrder?.(event.data.accountSeq, event.data.event, event.data.order);
+                break;
+            case 'conditionalOrder':
+                this.opts.onConditionalOrder?.(event.data.accountSeq, event.data.event, event.data.conditionalOrder);
                 break;
             case 'subscriptions':
                 if (event.rejected.length > 0) logger.warn({ rejected: event.rejected }, '[TossPriceWs] 일부 구독이 거부됐다');

@@ -127,6 +127,29 @@ describe('watchOrderBook', () => {
         expect(book.asks).toEqual([[71100, 1], [71200, 2]]);
         expect(book.symbol).toBe('005930/KRW');
     });
+
+    it('미국 호가 TR(HDFSASP0)은 10단계를 읽고, 가격이 0 이거나 없는 단계는 뺀다', async () => {
+        const { ex, stream, emit } = withFakeStream();
+        const fields: Record<string, string> = { rsym: 'DNASAAPL', symb: 'AAPL', kymd: '20260924', khms: '223000' };
+        for (let i = 1; i <= 3; i++) {
+            fields[`pbid${i}`] = String(228.5 - i / 100);
+            fields[`pask${i}`] = String(228.5 + i / 100);
+            fields[`vbid${i}`] = String(i * 10);
+            fields[`vask${i}`] = String(i);
+        }
+        fields.pbid4 = '0';
+        fields.vbid4 = '0';
+
+        const pending = ex.watchOrderBook('AAPL/USD');
+        await flush();
+        emit('HDFSASP0', fields);
+        const book = await pending;
+
+        expect(stream.subscribe).toHaveBeenCalledWith('HDFSASP0', 'DNASAAPL');
+        expect(book.bids).toEqual([[228.49, 10], [228.48, 20], [228.47, 30]]);
+        expect(book.asks).toEqual([[228.51, 1], [228.52, 2], [228.53, 3]]);
+        expect(book.timestamp).toBe(Date.parse('2026-09-24T13:30:00Z'));
+    });
 });
 
 describe('watchOrders', () => {

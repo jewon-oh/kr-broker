@@ -7,10 +7,15 @@
 ### 추가
 
 - Python 판에 주문 전 토큰 준비 마감(`orderTokenDeadline`, 기본 15초)과 `OrderTokenNotReady`를 더했습니다. TypeScript 판과 같이 토큰 저장소 장애로 토큰 준비가 마감을 넘기면 주문을 보내지 않습니다. 토스증권과 KB증권이 토큰 거절 뒤 다시 보낼 때도 두 시도가 한 마감을 나눠 씁니다. 비동기 판은 마감에서 바로 던지고, 동기 판은 토큰 준비를 끊을 수 없어 준비가 끝난 뒤 마감을 넘겼으면 던집니다.
+- 토스증권 `fetchLedger(code?, since?, limit?, params?)`를 더했습니다. 거래 내역 API(`GET /transactions`)로 매매, 입출금, 환전, 배당, 이자, 수수료, 증권 이체를 ccxt `LedgerEntry`로 돌려줍니다. 100건씩 최대 10쪽(옵션 `ledgerMaxPages`)까지 받고, `since`와 `params.until`은 한국 날짜로, `params.transactionTypes`는 유형 거르기로 보냅니다. 취소 거래는 방향을 뒤집고 미결제 거래는 `status: 'pending'`입니다. 거래마다 고유 id가 없어 `id`는 비어 있습니다. 실계좌로는 확인하지 못했습니다. Python 판도 같습니다.
+- 토스증권 `createPriceStream`에 본인 조건주문 이벤트(`personal:conditional-order`) 콜백 `onConditionalOrder(accountSeq, event, conditionalOrder)`를 더했습니다. 구독은 `{ channel: 'conditionalOrder', accountSeq }`로 합니다. 끊긴 구간의 이벤트는 다시 오지 않으므로 재연결 뒤 `fetchOpenOrders(..., { trigger: true })`로 맞춥니다. Python 판은 `create_price_stream(on_conditional_order=...)`입니다.
 
 ### 바뀜
 
 - 한국투자증권 `fetchMarkets`는 `options.masterData` 없이 부르면 경고 로그를 남깁니다. 결과는 예전처럼 보충 ETF 몇 종목뿐입니다. Python 판도 같습니다.
+- 한국투자증권 미국 실시간 호가(`HDFSASP0`)를 무료 실시간 10단계로 읽습니다. 공식 예제(4a51f91)에 맞춰 필드 목록을 2~10단계까지 늘렸고, `watchOrderBook`은 가격이 0이거나 비어 있는 단계를 뺀 최대 10단계를 돌려줍니다. 1단계 필드 이름은 그대로입니다. Python 판도 같습니다.
+- KB증권 `fetchRankings('EXTENDED_HOURS_CHANGE_RATE')`(`IVS11190`)는 부를 때마다 경고 로그를 남깁니다. KB증권이 2026-09-16 공지로 이 TR의 사용 중단을 예고했고, 다음 판에서 지웁니다. Python 판도 같습니다.
+- KB증권 국내 `fetchTicker`의 `last`는 현재가와 기존 종가 필드(`bdy_cls_prc`, `krx_bdy_clpr`)가 모두 비면 새 필드 `krx_rgmk_clpr`를 읽고, 그것도 비면 예상 체결가로 넘어갑니다. Python 판도 같습니다.
 
 ### 바뀜(호환되지 않음)
 

@@ -157,7 +157,8 @@ const READ_TIMEOUT_MS = 20_000;
 const ORDER_TIMEOUT_MS = 25_000;
 
 /**
- * 요청 사이 간격(ms, 비용 1 기준). KB 는 호출 제한 수치를 공개하지 않는다. 초당 2~3회로 낮게 시작하고 실측으로 조정한다.
+ * 요청 사이 간격(ms, 비용 1 기준). API 카탈로그는 TR 마다 `rateLimitRule`(`requestLimit` 200, `refreshPeriod` 5, `waitingPeriod` 3)을 적지만
+ * 단위와 뜻은 카탈로그와 개발 가이드 어디에도 설명이 없다. 그래서 초당 2~3회로 낮게 시작하고 실측으로 조정한다.
  * 과거에는 이 증권사에 전용 값이 없어 다른 거래소의 기본값(초당 10회)이 적용됐다.
  */
 const RATE_LIMIT_MS = 400;
@@ -2271,6 +2272,9 @@ export class kbsec extends Exchange {
      * 종목 순위. 국내만 지원한다. `FLUCTUATION`(등락률상위)·`VOLUME`(거래량상위)·`PROGRAM_TRADING`(프로그램매매상위)·
      * `TRADING_VALUE`(거래대금상위)·`OPEN_CHANGE_RATE`(시가대비등락률상위)·`EXTENDED_HOURS_CHANGE_RATE`(기간외등락률순위)·
      * `SURGE_PLUNGE`(급등/급락 상위) 일곱 가지를 받고, 나머지는 `NotSupported` 다.
+     *
+     * `EXTENDED_HOURS_CHANGE_RATE`(`IVS11190`)는 사용 중단 예정이다. KB증권이 2026-09-16 공지로 이 TR 의 이용 중지를 알렸고 API 카탈로그에서도
+     * 빠졌다. 부르면 경고 로그를 남기고, 다음 판에서 지운다.
      */
     async fetchRankings(type: KbsecRankingType, params: Dict = {}): Promise<KbsecRankingItem[]> {
         switch (type) {
@@ -2383,6 +2387,7 @@ export class kbsec extends Exchange {
      * 없어(명세에 없음) 배열 순서(1부터)를 순위로 쓴다 — `srt_clsf`대로 이미 정렬된 응답이라는 전제다.
      */
     private async fetchExtendedHoursChangeRateRanking(params: Dict): Promise<KbsecRankingItem[]> {
+        logger.warn('[kbsec] fetchRankings(\'EXTENDED_HOURS_CHANGE_RATE\') 는 사용 중단 예정이다. KB증권이 2026-09-16 공지로 IVS11190 의 이용 중지를 알렸다. 다음 판에서 지운다');
         const body = await this.callTr(KBSEC_TR.RANK_EXTENDED_HOURS_CHANGE_RATE, {
             mkt_clsf: '1', srt_clsf: '1', thdy_bdy_clsf: '1', inq_cnt: '10',
             ...params,
@@ -2631,7 +2636,8 @@ export class kbsec extends Exchange {
         const isUs = market !== undefined && this.isUs(market);
         // 해외는 출력 필드가 국내와 완전히 다르다(`_p4` 계열). 국내 이름으로 읽으면 전부 파싱에 실패한다.
         // 국내 실측 필드는 `now_prc`(현재가)와 `bdy_cls_prc`·`krx_bdy_clpr`(전일·당일 종가)다. 장 밖에서는 `now_prc` 가 '000000000' 으로 오므로
-        // **양수인 첫 후보**를 골라야 종가 폴백에 닿는다.
+        // **양수인 첫 후보**를 골라야 종가 폴백에 닿는다. `krx_rgmk_clpr`(KRX 정규장 종가)은 2026-09-18 공지로 더해진 필드라 실측하지 못해 그 뒤에 둔다.
+        // `expct_ccls_prc`(예상체결가)는 2026-09-03 공지로 호가(`IVU10070`)에서만 빠졌고 현재가(`IVU10140`) 명세에는 남아 있다.
         const result = isUs
             ? this.safeTicker({
                 symbol: market?.symbol,
@@ -2652,7 +2658,7 @@ export class kbsec extends Exchange {
                 symbol: market?.symbol,
                 timestamp: undefined,
                 datetime: undefined,
-                last: pickPositiveNum(ticker, 'now_prc', 'bdy_cls_prc', 'krx_bdy_clpr', 'expct_ccls_prc'),
+                last: pickPositiveNum(ticker, 'now_prc', 'bdy_cls_prc', 'krx_bdy_clpr', 'krx_rgmk_clpr', 'expct_ccls_prc'),
                 bid: pickNum(ticker, 'b_sq1_askprc'),
                 ask: pickNum(ticker, 's_sq1_askprc'),
                 high: pickNum(ticker, 'hgh_prc'),

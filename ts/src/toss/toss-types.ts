@@ -282,6 +282,37 @@ export interface TossPaginatedOrders {
     hasNext?: boolean;
 }
 
+/** `GET /transactions` 의 거래 한 건. 금액은 전부 `currency` 통화이고 부호 없는 문자열이다. */
+export interface TossTransaction {
+    transactionType: 'BUY' | 'SELL' | 'SECURITIES_TRANSFER_IN' | 'SECURITIES_TRANSFER_OUT' | 'DEPOSIT' | 'WITHDRAWAL'
+        | 'EXCHANGE_IN' | 'EXCHANGE_OUT' | 'DIVIDEND' | 'INTEREST' | 'FEE' | string;
+    marketCountry: 'KR' | 'US' | string;
+    currency: 'KRW' | 'USD' | string;
+    symbol: string | null;
+    assetClass: 'STOCK' | 'OPTION' | 'BOND' | string | null;
+    isinCode: string | null;
+    quantity: string | null;
+    filledPrice: string | null;
+    amount: string | null;
+    commission: string;
+    tax: string;
+    netAmount: string | null;
+    exchangeRate: string | null;
+    /** 한국 날짜(`YYYY-MM-DD`). 미결제는 예상 결제일이다. */
+    settlementDate: string;
+    settled: boolean;
+    /** 결제 완료 내역의 처리 시각. 미결제는 `null` 이다. */
+    transactionTime: string | null;
+    isCancellation: boolean;
+}
+
+/** `GET /transactions` 응답. */
+export interface TossPaginatedTransactions {
+    transactions?: TossTransaction[];
+    nextCursor?: string | null;
+    hasNext?: boolean;
+}
+
 /** `POST /orders` 응답. */
 export interface TossOrderCreateResponse {
     orderId: string;
