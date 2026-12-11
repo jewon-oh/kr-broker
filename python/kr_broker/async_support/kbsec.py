@@ -416,6 +416,10 @@ class KbsecAuth:
         return access_token
 
 
+# 통합 인자로 고를 수 없어 주문 `params` 로 바꾸게 열어 둔 필드. 주문 유형, 시장시간 구분, 거래소 라우팅이다. TS 판 `KBSEC_ORDER_OVERRIDABLE` 와 같다.
+KBSEC_ORDER_OVERRIDABLE = ('ordr_ccd', 'mkt_tm_clsf', 'sor_ordr_ccd', 'frgn_ordr_typ_cd')
+
+
 class kbsec(Exchange, ImplicitAPI):
 
     def __init__(self, config: Optional[Dict[str, Any]] = None) -> None:
@@ -1513,6 +1517,10 @@ class kbsec(Exchange, ImplicitAPI):
         block_auction_buys = await self.is_option_enabled('blockAuctionBuys') if side is not None else False
         return market_session_block_reason('kbsec', base, self.milliseconds(), master_data_of(self.options), side, block_auction_buys)
 
+    def _merge_kbsec_order_params(self, method: str, request: Dict[str, Any], params: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+        """주문·취소 요청에 `params` 를 합친다. 주문 유형, 시장시간, 라우팅(`KBSEC_ORDER_OVERRIDABLE`)만 바꿀 수 있다."""
+        return self._merge_order_params(method, request, params, KBSEC_ORDER_OVERRIDABLE)
+
     async def create_order(self, symbol: str, type: str, side: str, amount: float, price: Num = None,
                            params: Optional[Dict[str, Any]] = None) -> Order:
         """주문을 낸다. `type` 은 `limit`·`market`, `side` 는 `buy`·`sell` 이다.
@@ -1578,8 +1586,8 @@ class kbsec(Exchange, ImplicitAPI):
             jb_clsf = KBSEC_ORDER_SIDE_KR['BUY'] if side == 'buy' else KBSEC_ORDER_SIDE_KR['SELL']
 
             async def send(sor: str) -> Dict[str, Any]:
-                return await self._call_tr(tr_code, build_kr_order_body(base, jb_clsf, amount=submitted_qty, price=effective_price, is_limit=is_limit,
-                                                                        sor=sor, override=extra))
+                return await self._call_tr(tr_code, self._merge_kbsec_order_params('create_order', build_kr_order_body(
+                    base, jb_clsf, amount=submitted_qty, price=effective_price, is_limit=is_limit, sor=sor), extra))
 
             # `nxtRouting` 옵션이 켜져 있으면 SOR 에 맡긴다(KRX·NXT 가운데 유리한 쪽). 꺼져 있으면 KRX 고정이다.
             # NXT 미상장 종목이라고 이미 확인했으면 왕복을 건너뛴다.
@@ -1600,7 +1608,7 @@ class kbsec(Exchange, ImplicitAPI):
                 logger.warning('[kbsec] NXT 미상장 — KRX 로 재주문 (이후 이 종목은 KRX 직행): symbol=%s side=%s qty=%s', symbol, side, submitted_qty)
                 response = await send(KBSEC_SOR['KRX'])
         else:
-            response = await self._call_tr(KBSEC_TR['ORDER_US'], self.extend({
+            response = await self._call_tr(KBSEC_TR['ORDER_US'], self._merge_kbsec_order_params('create_order', {
                 'trd_dl_ccd': KBSEC_ORDER_SIDE_US['BUY'] if side == 'buy' else KBSEC_ORDER_SIDE_US['SELL'],
                 'is_cd': base,
                 'frgn_ordr_typ_cd': KBSEC_ORDER_TYPE_US['LIMIT'] if is_limit else KBSEC_ORDER_TYPE_US['MARKET'],
@@ -1923,11 +1931,11 @@ class kbsec(Exchange, ImplicitAPI):
             # 원주문의 라우팅(SOR)을 싣는다. 정정과 같이 SOR 주문을 KRX 로 취소하면 거부될 수 있다.
             given_sor = self.safe_string(params, 'sor_ordr_ccd')
             sor = given_sor if given_sor is not None else await self._resolve_order_sor(id, symbol)
-            response = await self._call_tr(KBSEC_TR['CANCEL_KR'], build_kr_order_body(
+            response = await self._call_tr(KBSEC_TR['CANCEL_KR'], self._merge_kbsec_order_params('cancel_order', build_kr_order_body(
                 market['id'] or '', KBSEC_ORDER_SIDE_KR['CANCEL'], sor=sor,
-                override=self.extend({'crct_clsf': '2', 'orgn_ordr_no': id}, params)))  # 2 전부취소
+                override={'crct_clsf': '2', 'orgn_ordr_no': id}), params))  # 2 전부취소
         else:
-            response = await self._call_tr(KBSEC_TR['AMEND_CANCEL_US'], self.extend({
+            response = await self._call_tr(KBSEC_TR['AMEND_CANCEL_US'], self._merge_kbsec_order_params('cancel_order', {
                 'is_cd': market['id'],
                 'orgn_ordr_no': id,
                 'crct_cncl_clsf': '2',

@@ -664,6 +664,20 @@ export class Exchange {
     }
 
     /**
+     * 주문·정정·취소 요청에 `params` 를 합친다. 라이브러리가 인자로 채운 필드(종목, 수량, 가격, 계좌, TR, 정정·취소 구분)를 다른 값으로
+     * 바꾸려 하면 요청 전에 `BadRequest` 다. 그대로 두면 돌려주는 주문과 실제로 나간 주문이 어긋난다. 같은 값이거나 새 필드면 합친다.
+     * `overridable` 은 통합 인자로 고를 수 없어 `params` 로 바꾸게 열어 둔 필드(주문 유형, 거래소 라우팅)다.
+     */
+    protected mergeOrderParams(method: string, request: Dict, params: Dict, overridable: readonly string[] = []): Dict {
+        for (const key of Object.keys(params)) {
+            if (key in request && params[key] !== request[key] && !overridable.includes(key)) {
+                throw new BadRequest(`${this.id} ${method}() 의 params.${key} 는 받지 않는다. 인자로 정하는 필드다`);
+            }
+        }
+        return this.extend(request, params);
+    }
+
+    /**
      * 주문 요청(`config.order`)이면 토큰 준비 마감 시각(`orderTokenUntil`)을 지금부터 `orderTokenDeadline` 뒤로 채운 설정을 돌려준다. 이미 있으면 그대로다.
      * 토큰이 거절되면 다시 발급해 한 번 더 보내는 증권사 클래스(`fetch2` 재정의)가 첫 시도 앞에서 부르고, 두 시도에 같은 설정을 넘긴다.
      */

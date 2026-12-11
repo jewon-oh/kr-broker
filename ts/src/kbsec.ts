@@ -1676,6 +1676,9 @@ const UNSUPPORTED_CONDITIONAL_PARAMS = ['triggerPrice', 'stopPrice', 'stopLossPr
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export interface kbsec extends KbsecImplicitApi {}
 
+/** 통합 인자로 고를 수 없어 주문 `params` 로 바꾸게 열어 둔 필드. 주문 유형, 시장시간 구분, 거래소 라우팅이다. */
+const KBSEC_ORDER_OVERRIDABLE = ['ordr_ccd', 'mkt_tm_clsf', 'sor_ordr_ccd', 'frgn_ordr_typ_cd'] as const;
+
 export class kbsec extends Exchange {
     /** 발급한 토큰을 들고 있는 인증 객체. 앱키·시크릿이 바뀌면 다시 만든다. */
     private authInstance: KbsecAuth | undefined = undefined;
@@ -4517,6 +4520,11 @@ export class kbsec extends Exchange {
         return price;
     }
 
+    /** 주문·취소 요청에 `params` 를 합친다. 주문 유형, 시장시간, 라우팅(`KBSEC_ORDER_OVERRIDABLE`)만 바꿀 수 있다. */
+    private mergeKbsecOrderParams(method: string, request: Dict, params: Dict): Dict {
+        return this.mergeOrderParams(method, request, params, KBSEC_ORDER_OVERRIDABLE);
+    }
+
     /**
      * 주문을 낸다. `type` 은 `limit`·`market`, `side` 는 `buy`·`sell` 이다.
      *
@@ -4585,14 +4593,14 @@ export class kbsec extends Exchange {
         let response: Dict;
         if (isKr) {
             const trCode = side === 'buy' ? KBSEC_TR.BUY_KR : KBSEC_TR.SELL_KR;
-            const send = (sor: string): Promise<Dict> => this.callTr(trCode, buildKrOrderBody({
+            const send = (sor: string): Promise<Dict> => this.callTr(trCode, this.mergeKbsecOrderParams('createOrder', buildKrOrderBody({
                 base,
                 amount: submittedQty,
                 price: effectivePrice,
                 isLimit,
                 jbClsf: side === 'buy' ? KBSEC_ORDER_SIDE_KR.BUY : KBSEC_ORDER_SIDE_KR.SELL,
                 sor,
-            }, extra));
+            }), extra));
             // `nxtRouting` 옵션이 켜져 있으면 SOR 에 맡긴다(KRX/NXT 중 유리한 쪽). 꺼져 있으면 KRX 고정이다.
             // 단 NXT 미상장 종목이 이미 확인됐으면 왕복을 건너뛴다.
             const wantSor = sorOverride === undefined && await this.isOptionEnabled('nxtRouting') && !this.nxtIneligible.has(base);
@@ -4608,15 +4616,14 @@ export class kbsec extends Exchange {
                 response = await send(KBSEC_SOR.KRX);
             }
         } else {
-            response = await this.callTr(KBSEC_TR.ORDER_US, {
+            response = await this.callTr(KBSEC_TR.ORDER_US, this.mergeKbsecOrderParams('createOrder', {
                 trd_dl_ccd: side === 'buy' ? KBSEC_ORDER_SIDE_US.BUY : KBSEC_ORDER_SIDE_US.SELL,
                 is_cd: base,
                 frgn_ordr_typ_cd: isLimit ? KBSEC_ORDER_TYPE_US.LIMIT : KBSEC_ORDER_TYPE_US.MARKET,
                 // 국내와 같은 이유로 내림이다. `kbsecNum` 은 반올림이라 요청 수량보다 많이 살 수 있다.
                 frgn_ordr_q: kbsecNum(submittedQty),
                 frgn_ordr_prc_p4: isLimit ? kbsecNum(effectivePrice ?? 0, 4) : '0',
-                ...extra,
-            });
+            }, extra));
         }
         const orderId = pickStr(response, 'ordr_no', 'odno');
         logger.info({ symbol, side, amount, submittedQty, orderId }, `[kbsec] ✅ ${isKr ? '국내' : '해외'} 주문 접수`);
@@ -4958,17 +4965,16 @@ export class kbsec extends Exchange {
         if (!this.isUs(market)) {
             // 원주문의 라우팅(SOR)을 싣는다. 정정과 같이 SOR 주문을 KRX 로 취소하면 거부될 수 있다.
             const sor = safeString(params, 'sor_ordr_ccd') ?? await this.resolveOrderSor(id, symbol);
-            response = await this.callTr(KBSEC_TR.CANCEL_KR, buildKrOrderBody(
+            response = await this.callTr(KBSEC_TR.CANCEL_KR, this.mergeKbsecOrderParams('cancelOrder', buildKrOrderBody(
                 { base: market.id as string, jbClsf: KBSEC_ORDER_SIDE_KR.CANCEL, sor },
-                { crct_clsf: '2', orgn_ordr_no: id, ...params }, // 2=전부취소
-            ));
+                { crct_clsf: '2', orgn_ordr_no: id }, // 2=전부취소
+            ), params));
         } else {
-            response = await this.callTr(KBSEC_TR.AMEND_CANCEL_US, {
+            response = await this.callTr(KBSEC_TR.AMEND_CANCEL_US, this.mergeKbsecOrderParams('cancelOrder', {
                 is_cd: market.id,
                 orgn_ordr_no: id,
                 crct_cncl_clsf: '2',
-                ...params,
-            });
+            }, params));
         }
         logger.info({ orderId: id, symbol }, '[kbsec] ✅ 주문 취소');
         return this.safeOrder({ id, symbol: market.symbol, status: 'canceled', trades: [], info: response }, market);

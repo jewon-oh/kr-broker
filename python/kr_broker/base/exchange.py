@@ -631,6 +631,16 @@ class Exchange:
         """증권사 응답의 오류 봉투를 오류 클래스로 던진다. `None` 을 돌려주면 HTTP 상태 표가 이어서 본다. 기본 구현은 아무것도 하지 않는다."""
         return None
 
+    def _merge_order_params(self, method: str, request: Dict[str, Any], params: Optional[Dict[str, Any]],
+                            overridable: Tuple[str, ...] = ()) -> Dict[str, Any]:
+        """주문·정정·취소 요청에 `params` 를 합친다. 라이브러리가 인자로 채운 필드(종목, 수량, 가격, 계좌, TR, 정정·취소 구분)를 다른 값으로
+        바꾸려 하면 요청 전에 `BadRequest` 다. 그대로 두면 돌려주는 주문과 실제로 나간 주문이 어긋난다. 같은 값이거나 새 필드면 합친다.
+        `overridable` 은 통합 인자로 고를 수 없어 `params` 로 바꾸게 열어 둔 필드(주문 유형, 거래소 라우팅)다. TS 판 `mergeOrderParams` 와 같다."""
+        for key, value in (params or {}).items():
+            if key in request and value != request[key] and key not in overridable:
+                raise BadRequest(f'{self.id} {method}() 의 params.{key} 는 받지 않는다. 인자로 정하는 필드다')
+        return self.extend(request, params or {})
+
     def handle_http_status_code(self, code: int, reason: str, url: str, method: str, body: str) -> None:
         """상태 표(`httpExceptions`)의 오류를 던진다. 표에 없는 3xx(따르지 않은 리다이렉트)와 5xx 는 `ExchangeNotAvailable` 이다."""
         error_class = self.httpExceptions.get(str(code)) or (ExchangeNotAvailable if code >= 500 or 300 <= code < 400 else None)

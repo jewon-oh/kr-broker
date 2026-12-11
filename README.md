@@ -207,7 +207,7 @@ async function main(): Promise<void> {
 main().catch(console.error);
 ```
 
-`createOrder(symbol, type, side, amount, price?, params?)`로 주문합니다. `type`은 `'limit'`과 `'market'`, `side`는 `'buy'`와 `'sell'`입니다. 증권사 고유 옵션은 `params`로 전달합니다. 한국투자증권은 정수 주 단위라서 소수 수량을 내림합니다.
+`createOrder(symbol, type, side, amount, price?, params?)`로 주문합니다. `type`은 `'limit'`과 `'market'`, `side`는 `'buy'`와 `'sell'`입니다. 증권사 고유 옵션은 `params`로 전달합니다. 라이브러리가 인자로 채우는 필드(종목, 수량, 가격, 계좌, TR, 정정·취소 구분)를 `params`로 다른 값으로 바꾸면 요청 전에 `BadRequest`입니다. 돌려주는 주문과 실제로 나간 주문이 어긋나기 때문입니다. 주문 유형(한국투자증권 `ORD_DVSN`, KB증권 `ordr_ccd` 등)과 거래소 라우팅은 바꿀 수 있습니다. 한국투자증권은 정수 주 단위라서 소수 수량을 내림합니다.
 
 ### 오류
 

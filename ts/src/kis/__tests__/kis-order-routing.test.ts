@@ -10,6 +10,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 const { mockFetch } = vi.hoisted(() => ({ mockFetch: vi.fn() }));
 global.fetch = mockFetch as unknown as typeof fetch;
 
+import { BadRequest } from '../../base/errors';
 import { KIS_MASTER_FIXTURE } from '../../__tests__/support/kis-master-fixture';
 import { bodyOf, dataOk, headersOf, MARKET_TIMES, newKis as newKisBase, tokenOk } from './support/kis-test-utils';
 
@@ -107,5 +108,12 @@ describe('createOrder — 접수 응답', () => {
         await newKis().createOrder('005930', 'limit', 'buy', 1, 70000, { ORD_DVSN: '02' });
 
         expect(bodyOf(mockFetch, 1).ORD_DVSN).toBe('02');
+    });
+
+    // 종목·수량·가격·TR 을 `params` 가 다른 값으로 덮으면 돌려주는 주문과 실제로 나간 주문이 어긋난다. 요청 전에 막는다.
+    it.each([{ PDNO: '000660' }, { ORD_QTY: '100' }, { ORD_UNPR: '1' }, { tr_id: 'TTTC0011U' }])('계산한 필드를 바꾸는 params %o 는 받지 않는다', async (params) => {
+        mockFetch.mockResolvedValueOnce(tokenOk()).mockResolvedValueOnce(dataOk({ output: { ODNO: '4' } }));
+
+        await expect(newKis().createOrder('005930', 'limit', 'buy', 1, 70000, params)).rejects.toThrow(BadRequest);
     });
 });

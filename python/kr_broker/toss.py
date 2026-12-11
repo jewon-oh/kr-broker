@@ -45,13 +45,14 @@ import math
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Set, Tuple, cast
 
 from kr_broker.abstract.toss import ImplicitAPI
-from kr_broker.base.exchange import Exchange, body_for_error
+from kr_broker.base.exchange import Exchange
 from kr_broker.base.runtime import maybe_await, new_lock
 from kr_broker.base.token_store import refresh_token_with_lock
 from kr_broker.execution_confirm import confirm_execution_detailed
 from kr_broker.extended_session_limit import build_extended_session_limit
 from kr_broker.base import functions as fn
 from kr_broker.base.decimal_to_precision import DECIMAL_PLACES, NO_PADDING, ROUND, TICK_SIZE, TRUNCATE, decimal_to_precision
+from kr_broker.base.exchange import body_for_error
 from kr_broker.base.errors import (
     AccountNotEnabled, ArgumentsRequired, AuthenticationError, BadRequest, BadResponse, BadSymbol, DuplicateOrderId, ExchangeError,
     ExchangeNotAvailable, InsufficientFunds, InvalidOrder, ManualInteractionNeeded, MarketClosed, NotSupported, NullResponse,

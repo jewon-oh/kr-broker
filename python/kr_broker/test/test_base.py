@@ -461,3 +461,13 @@ def test_url_and_body_for_error_hide_query_and_secrets() -> None:
     assert body_for_error('{"access_token":"t0ken","msg":"x"}') == '{"access_token":"***","msg":"x"}'
     assert body_for_error('Bad Gateway') == 'Bad Gateway'
     assert body_for_error('x' * 600) == 'x' * 500 + '…(600자)'
+
+
+# 라이브러리가 채운 주문 필드를 `params` 가 다른 값으로 덮으면 돌려주는 주문과 실제로 나간 주문이 어긋난다. TS 판 `mergeOrderParams` 와 같다.
+def test_merge_order_params_rejects_changes_to_computed_fields() -> None:
+    exchange = Exchange()
+    request = {'PDNO': '005930', 'ORD_QTY': '1', 'ORD_DVSN': '00'}
+    with pytest.raises(BadRequest):
+        exchange._merge_order_params('create_order', request, {'PDNO': '000660'})
+    assert exchange._merge_order_params('create_order', request, {'PDNO': '005930', 'EXTRA': 'x'})['EXTRA'] == 'x'
+    assert exchange._merge_order_params('create_order', request, {'ORD_DVSN': '02'}, ('ORD_DVSN',))['ORD_DVSN'] == '02'
