@@ -93,7 +93,7 @@ KB증권은 NXT에 상장되지 않은 종목의 SOR 주문을 증권사가 거�
 
 호가단위 표는 일반 주식용입니다. 종목이 주식이 아니라고 알면(ETF, ETN 등) `priceToPrecision()`은 가격을 그대로 돌려줍니다. 한국투자증권과 KB증권은 `options.masterData`로, 토스증권은 `loadMarkets()`로 불러온 종목 유형으로 종목 종류를 압니다. 종류를 모르면 일반 주식 표로 반올림합니다.
 
-주문(`createOrder`, `editOrder`)은 가격을 바꾸지 않습니다. 호가에 맞춘 가격이 필요하면 `priceToPrecision()`을 직접 부릅니다. 종목이 일반 주식인 것을 알고 가격이 표에 맞지 않으면, 라이브러리는 주문 요청을 보내지 않고 `InvalidOrder`(`detail: 'price-tick-invalid'`)를 던집니다. 종목 종류를 모르거나 주식이 아니면 가격을 그대로 보내고 판단을 증권사에 맡깁니다. 증권사가 거절하면 토스증권은 `detail`에 `price-tick-invalid`를, KB증권은 `PRICE_INVALID`를 담습니다.
+주문(`createOrder`, `editOrder`)은 가격을 호가에 맞추지 않습니다. 호가에 맞춘 가격이 필요하면 `priceToPrecision()`을 직접 부릅니다. KB증권은 요청 형식에 맞춰 국내 가격을 정수로, 미국 가격을 소수 넷째 자리로 반올림해 보냅니다. 종목이 일반 주식인 것을 알고 가격이 표에 맞지 않으면, 라이브러리는 주문 요청을 보내지 않고 `InvalidOrder`(`detail: 'price-tick-invalid'`)를 던집니다. 종목 종류를 모르거나 주식이 아니면 가격을 그대로 보내고 판단을 증권사에 맡깁니다. 증권사가 거절하면 토스증권은 `detail`에 `price-tick-invalid`를, KB증권은 `PRICE_INVALID`를 담습니다.
 
 호가단위 표는 2023년 개편을 알린 증권사 공지와 보도로 확인했고, KRX 규정 원문과 대조하지는 않았습니다. 규정이 바뀌면 주문 전 검사가 올바른 주문을 막을 수 있습니다.
 
