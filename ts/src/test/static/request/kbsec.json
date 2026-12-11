@@ -9554,6 +9554,44 @@
             }
         },
         {
+            "description": "createOrder 국내는 종목 유형을 몰라도 원 단위가 아닌 지정가(70000.5)를 반올림해 내지 않고 요청 없이 InvalidOrder 다",
+            "now": 1790038800000,
+            "method": "createOrder",
+            "args": [
+                "005930/KRW",
+                "limit",
+                "buy",
+                1,
+                70000.5,
+                null
+            ],
+            "http": [],
+            "error": {
+                "class": "InvalidOrder",
+                "detail": "price-tick-invalid",
+                "brokerCode": null
+            }
+        },
+        {
+            "description": "createTriggerOrder 국내는 원 단위가 아닌 조건가격(67999.5)을 반올림해 내지 않고 요청 없이 InvalidOrder 다",
+            "now": 1790038800000,
+            "method": "createTriggerOrder",
+            "args": [
+                "005930/KRW",
+                "limit",
+                "sell",
+                1,
+                68000,
+                67999.5
+            ],
+            "http": [],
+            "error": {
+                "class": "InvalidOrder",
+                "detail": "price-tick-invalid",
+                "brokerCode": null
+            }
+        },
+        {
             "description": "fetchBalance 는 예수금(SSQM0004)의 주문가능현금을 KRW free 로, 계좌자산평가(SSQM2952)의 실보유수량(ec_q)을 국내 보유로, 해외 잔고평가(SPQM2226)의 종목 그리드를 해외 보유로 싣는다. USD 는 예수금 그리드의 USD 행이고 주문가능금액이 free, 예수금이 total 이다. 합계 행(코드와 수량 없음)은 버린 보유로 세지 않는다",
             "method": "fetchBalance",
             "args": [],

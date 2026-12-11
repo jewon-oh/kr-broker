@@ -431,7 +431,7 @@ export class toss extends Exchange {
                 option: false,
                 sandbox: false,
                 fetchMarkets: true,
-                fetchCurrencies: false,
+                fetchCurrencies: 'emulated',
                 fetchTicker: true,
                 fetchTickers: true,
                 fetchOrderBook: true,

@@ -212,6 +212,31 @@
       }
     },
     {
+      "id": "fetchCurrencies",
+      "name": "통화 목록",
+      "group": "시세",
+      "hasKeys": [
+        "fetchCurrencies"
+      ],
+      "methods": [
+        "fetchCurrencies"
+      ],
+      "cells": {
+        "kis": {
+          "status": "대체",
+          "constraint": "통화 목록 API가 없어 종목에서 만든 목록(`currencies`)을 돌려줍니다"
+        },
+        "toss": {
+          "status": "대체",
+          "constraint": "통화 목록 API가 없어 종목에서 만든 목록(`currencies`)을 돌려줍니다"
+        },
+        "kbsec": {
+          "status": "대체",
+          "constraint": "통화 목록 API가 없어 종목에서 만든 목록(`currencies`)을 돌려줍니다"
+        }
+      }
+    },
+    {
       "id": "createPriceStream",
       "name": "실시간 시세",
       "group": "시세",

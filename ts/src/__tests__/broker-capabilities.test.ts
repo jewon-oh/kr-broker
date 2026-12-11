@@ -125,6 +125,14 @@ describe.each(BROKERS)('%s — has 와 실제 구현의 일치', (_name, make) =
 
         expect(isImplemented(exchange, 'fetchMarkets'), `${exchange.id}.fetchMarkets: has=${String(declared)}`).toBe(declared === true);
     });
+
+    it('fetchCurrencies 는 따로 받지 않고 종목에서 만든 통화 목록을 돌려주므로 emulated 다', async () => {
+        const exchange = make();
+
+        expect(isImplemented(exchange, 'fetchCurrencies')).toBe(false);
+        expect(exchange.has.fetchCurrencies).toBe('emulated');
+        expect(await exchange.fetchCurrencies()).toBe(exchange.currencies);
+    });
 });
 
 describe.each(BROKERS)('%s — has 에 올린 확장 메서드', (name, make) => {

@@ -16,6 +16,8 @@
 
 - `editOrder`의 `params`에 조건 인자(`triggerPrice`, `stopPrice`, `stopLossPrice`, `takeProfitPrice`, `stopLoss`, `takeProfit`)를 주면 세 증권사 모두 요청 전에 `NotSupported`를 던집니다. 예전에는 한국투자증권이 이 키를 정정 본문에 합쳐 조건 없이 가격만 바꾼 정정이 나갈 수 있었고, KB증권은 버렸습니다. 토스증권은 `params.trigger` 없이 준 `triggerPrice`를 본문에 합쳤습니다. 조건주문 정정은 예전처럼 `params.trigger: true`로 냅니다. Python 판도 같습니다.
 - 한국투자증권 미국 `editOrder`에 `amount`와 `params.amount`를 함께 주면 요청 전에 `BadRequest`를 던집니다. 예전에는 `params.amount`를 대조 없이 보내고 `amount`를 말없이 버렸습니다. 하나만 줍니다. Python 판도 같습니다.
+- KB증권 국내 주문(`createOrder`, `editOrder`, `createTriggerOrder`)에 원 단위가 아닌 가격이나 조건가격을 주면 요청 전에 `InvalidOrder`(`detail: 'price-tick-invalid'`)를 던집니다. 예전에는 종목 종류를 모르면 정수로 반올림해 보내서 70,050.5원이 70,051원으로 나갔습니다. `createTriggerOrder`도 이제 `createOrder`처럼, 일반 주식인 것을 알면 가격과 조건가격이 호가 단위 표에 맞는지 요청 전에 검사합니다. Python 판도 같습니다.
+- 세 증권사의 `has.fetchCurrencies`가 `false`에서 `'emulated'`로 바뀌었습니다. `fetchCurrencies()`는 전부터 종목에서 만든 통화 목록(`currencies`)을 돌려줬으므로 동작은 같고, 표만 실제 동작과 맞췄습니다. `has.fetchCurrencies`로 분기하던 코드는 이제 참으로 봅니다. Python 판도 같습니다.
 
 ### 고침
 

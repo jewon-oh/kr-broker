@@ -1735,7 +1735,7 @@ export class kbsec extends Exchange {
                 option: false,
                 sandbox: false,
                 fetchMarkets: false,
-                fetchCurrencies: false,
+                fetchCurrencies: 'emulated',
                 fetchTicker: true,
                 fetchTickers: false,
                 fetchOrderBook: true,
@@ -2050,12 +2050,20 @@ export class kbsec extends Exchange {
 
     /**
      * 국내 지정가가 호가 단위 표에 맞지 않으면 요청 전에 `InvalidOrder` 다. KB 는 종목 유형을 알려 주는 경로가 없어 `options.masterData` 가
-     * 주식(`STOCK`)이라고 알려 줄 때만 검사한다. 모르면 서버(`1896` 주문단가 오류)에 맡긴다.
+     * 주식(`STOCK`)이라고 알려 줄 때만 호가 단위 표로 검사한다. 종목 유형을 모르거나 주식이 아니어도 국내 가격은 원 단위 정수라, 소수가 있으면
+     * `InvalidOrder` 다. 주문 본문은 정수로 반올림해 싣기 때문에, 이 검사가 없으면 70050.5 원이 70051 원으로 바뀌어 나간다.
      */
-    private assertKrxTickAligned(market: MarketInterface, price: Num, method: string): void {
-        if (price === undefined || this.isUs(market) || this.domesticSecurityType(market) !== 'STOCK') return;
-        const violation = krxTickViolation(price);
-        if (violation !== null) throw new InvalidOrder(`${this.id} ${method}() ${violation} (${market.symbol})`, { detail: KRX_TICK_INVALID_DETAIL });
+    private assertKrxTickAligned(market: MarketInterface, price: Num, method: string, label = 'price'): void {
+        if (price === undefined || this.isUs(market)) return;
+        const what = label === 'price' ? '' : `${label} `;
+        if (this.domesticSecurityType(market) === 'STOCK') {
+            const violation = krxTickViolation(price);
+            if (violation !== null) throw new InvalidOrder(`${this.id} ${method}() ${what}${violation} (${market.symbol})`, { detail: KRX_TICK_INVALID_DETAIL });
+            return;
+        }
+        if (!Number.isInteger(price)) {
+            throw new InvalidOrder(`${this.id} ${method}() ${what}국내 가격은 원 단위 정수다: ${price} (${market.symbol})`, { detail: KRX_TICK_INVALID_DETAIL });
+        }
     }
 
     /** 종목기본정보(`SIQM4900`) 원문 한 행. `fetchStocks`·`fetchTradingRestriction`이 함께 쓴다. 국내만 지원한다. */
@@ -4644,6 +4652,8 @@ export class kbsec extends Exchange {
         const base = market.id as string;
         const isKr = !this.isUs(market);
         this.checkOrderArguments(market, 'limit', side, amount, price, params);
+        this.assertKrxTickAligned(market, price, 'createTriggerOrder');
+        this.assertKrxTickAligned(market, triggerPrice, 'createTriggerOrder', 'triggerPrice');
 
         if (isKr) await this.refreshMarketCalendar();
         const closed = marketSessionBlockReason('kbsec', base, new Date(this.milliseconds()), masterDataOf(this.options), {

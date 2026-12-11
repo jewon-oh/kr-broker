@@ -3686,7 +3686,7 @@ export class kis extends Exchange {
                 createTriggerOrder: true,
                 fetchBalance: true,
                 fetchMarkets: true,
-                fetchCurrencies: false,
+                fetchCurrencies: 'emulated',
                 fetchTicker: true,
                 fetchTickers: true,
                 fetchOrderBook: true,

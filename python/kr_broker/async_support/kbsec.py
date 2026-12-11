@@ -474,7 +474,7 @@ class kbsec(Exchange, ImplicitAPI):
                 'option': False,
                 'sandbox': False,
                 'fetchMarkets': False,
-                'fetchCurrencies': False,
+                'fetchCurrencies': 'emulated',
                 'fetchTicker': True,
                 'fetchTickers': False,
                 'fetchOrderBook': True,
@@ -750,14 +750,22 @@ class kbsec(Exchange, ImplicitAPI):
             return self.number_to_string(price)
         return decimal_to_precision(price, ROUND, get_krx_tick_size(fn.js_number(price)), TICK_SIZE, NO_PADDING)
 
-    def _assert_krx_tick_aligned(self, market: MarketInterface, price: Num, method: str) -> None:
+    def _assert_krx_tick_aligned(self, market: MarketInterface, price: Num, method: str, label: str = 'price') -> None:
         """국내 지정가가 호가 단위 표에 맞지 않으면 요청 전에 `InvalidOrder` 다. KB 는 종목 유형을 알려 주는 경로가 없어 `options['masterData']` 가
-        주식(`STOCK`)이라고 알려 줄 때만 검사한다. 모르면 서버(`1896` 주문단가 오류)에 맡긴다. 가격을 바꿔 내지 않는다."""
-        if price is None or self._is_us(market) or self._domestic_security_type(market) != 'STOCK':
+        주식(`STOCK`)이라고 알려 줄 때만 호가 단위 표로 검사한다. 종목 유형을 모르거나 주식이 아니어도 국내 가격은 원 단위 정수라, 소수가 있으면
+        `InvalidOrder` 다. 주문 본문은 정수로 반올림해 싣기 때문에, 이 검사가 없으면 70050.5 원이 70051 원으로 바뀌어 나간다."""
+        if price is None or self._is_us(market):
             return
-        violation = krx_tick_violation(price)
-        if violation is not None:
-            raise InvalidOrder(f"{self.id} {method}() {violation} ({market['symbol']})", detail=KRX_TICK_INVALID_DETAIL)
+        what = '' if label == 'price' else f'{label} '
+        if self._domestic_security_type(market) == 'STOCK':
+            violation = krx_tick_violation(price)
+            if violation is not None:
+                raise InvalidOrder(f"{self.id} {method}() {what}{violation} ({market['symbol']})", detail=KRX_TICK_INVALID_DETAIL)
+            return
+        value = fn.js_number(price)
+        if not (math.isfinite(value) and float(value).is_integer()):
+            raise InvalidOrder(f"{self.id} {method}() {what}국내 가격은 원 단위 정수다: {fn.js_string(price)} ({market['symbol']})",
+                               detail=KRX_TICK_INVALID_DETAIL)
 
     async def fetch_investor_trading(self, symbol: str, since: Int = None, limit: Int = None,
                                params: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
@@ -1643,6 +1651,8 @@ class kbsec(Exchange, ImplicitAPI):
         base = market['id'] or ''
         is_kr = not self._is_us(market)
         self.check_order_arguments(market, 'limit', side, amount, price, params)
+        self._assert_krx_tick_aligned(market, price, 'createTriggerOrder')
+        self._assert_krx_tick_aligned(market, trigger_price, 'createTriggerOrder', 'triggerPrice')
 
         if is_kr:
             await self.refresh_market_calendar()

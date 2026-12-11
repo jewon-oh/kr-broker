@@ -835,7 +835,7 @@ class kis(Exchange, ImplicitAPI):
                 'createTriggerOrder': True,
                 'fetchBalance': True,
                 'fetchMarkets': True,
-                'fetchCurrencies': False,
+                'fetchCurrencies': 'emulated',
                 'fetchTicker': True,
                 'fetchTickers': True,
                 'fetchOrderBook': True,

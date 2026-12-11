@@ -382,7 +382,7 @@ class toss(Exchange, ImplicitAPI):
                 'watchOrderBook': False,
                 'watchOrders': False,
                 'fetchMarkets': True,
-                'fetchCurrencies': False,
+                'fetchCurrencies': 'emulated',
                 'fetchTicker': True,
                 'fetchTickers': True,
                 'fetchOrderBook': True,
