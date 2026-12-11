@@ -132,7 +132,7 @@ Node.js 22 이상이 필요합니다.
 Python 판도 PyPI 대신 GitHub 주소로 설치합니다. Python 3.11 이상이 필요합니다.
 
 ```bash
-pip install "kr-broker @ git+https://github.com/jewon-oh/kr-broker.git@v0.7.0#subdirectory=python"
+pip install "kr-broker @ git+https://github.com/jewon-oh/kr-broker.git@v0.7.1#subdirectory=python"
 ```
 
 ## 빠른 시작
@@ -336,7 +336,7 @@ await broker.close();
 `python/`에 같은 라이브러리의 Python 판이 있습니다. ccxt Python 판처럼 증권사 클래스에 설정 사전을 넘기고, 메서드는 snake_case 이름과 camelCase 이름으로 모두 부를 수 있습니다.
 
 ```bash
-pip install "kr-broker @ git+https://github.com/jewon-oh/kr-broker.git@v0.7.0#subdirectory=python"
+pip install "kr-broker @ git+https://github.com/jewon-oh/kr-broker.git@v0.7.1#subdirectory=python"
 ```
 
 ```python

@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-11
+
+### 바뀜
+
+- 코드는 0.7.0과 같습니다. GitHub Actions의 npm Trusted Publishing(OIDC)으로 게시한 첫 버전이라 npm provenance(빌드 출처 증명)가 붙습니다. 0.7.0은 손으로 게시해 증명이 없습니다.
+
 ## [0.7.0] - 2026-12-09
 
 ### 바뀜(호환되지 않음)
@@ -304,7 +310,8 @@
 - ccxt식 통합 자료 구조(`Market`, `Ticker`, `Order`, `Trade`, `Balances`)와 오류 계층(`ExchangeError` 계열)을 따랐고, 주문 접수 여부를 모를 때 던지는 `OrderOutcomeUnknown`을 추가했습니다.
 - 증권사 캘린더 API로 받는 휴장일, 토큰 발급 잠금, 증권사별 호출 한도를 넣었습니다.
 
-[Unreleased]: https://github.com/jewon-oh/kr-broker/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/jewon-oh/kr-broker/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/jewon-oh/kr-broker/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/jewon-oh/kr-broker/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/jewon-oh/kr-broker/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/jewon-oh/kr-broker/releases/tag/v0.5.0
