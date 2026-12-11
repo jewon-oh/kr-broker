@@ -17416,6 +17416,626 @@
                 "class": "OrderOutcomeUnknown",
                 "brokerCode": null
             }
+        },
+        {
+            "description": "fetchOverseasRankings('VOLUME') 는 GSA10150 에 거래소코드, 기준일 01, 종목건수를 보내고 당일거래량을 volume 으로 읽는다",
+            "method": "fetchOverseasRankings",
+            "args": [
+                "VOLUME",
+                "NASDAQ",
+                2
+            ],
+            "http": [
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/gsa10150",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"krx_cd\":\"NAS\",\"std_dy\":\"01\",\"vlm\":\"\",\"is_cnt\":\"2\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0024",
+                                "processMessage": "정상적으로 조회가 완료되었습니다."
+                            },
+                            "dataBody": {
+                                "msg": "정상적으로 조회가 완료되었습니다.",
+                                "mrkt_prc_clsf": "15분지연",
+                                "out2": [
+                                    {
+                                        "now_prc_p4": "   0.2120",
+                                        "bdy_cmpr_p4": "   0.0860",
+                                        "avr_cmpr_p4": "   879.06",
+                                        "thdy_vlm": "380799846",
+                                        "is_cd": "MERC",
+                                        "eng_is_nm": "MERCER INTERNATIONAL INC",
+                                        "s_askprc_p4": "   0.2024",
+                                        "b_askprc_p4": "   0.1962",
+                                        "hngl_is_nm": "머서 인터내셔널",
+                                        "bdy_cmpr_ccd": "2",
+                                        "krx_cd": "NAS",
+                                        "up_dwn_r_p2": "    68.25",
+                                        "avr_vlm": "43318983"
+                                    },
+                                    {
+                                        "now_prc_p4": "   0.1067",
+                                        "bdy_cmpr_p4": "   0.0247",
+                                        "avr_cmpr_p4": "  2260.74",
+                                        "thdy_vlm": "234562966",
+                                        "is_cd": "HUBC",
+                                        "eng_is_nm": "HUB CYBER SECURITY LTD",
+                                        "s_askprc_p4": "   0.1200",
+                                        "b_askprc_p4": "   0.1141",
+                                        "hngl_is_nm": "허브 사이버 시큐리티",
+                                        "bdy_cmpr_ccd": "2",
+                                        "krx_cd": "NAS",
+                                        "up_dwn_r_p2": "    30.12",
+                                        "avr_vlm": "10375484"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            ],
+            "output": [
+                {
+                    "rank": 1,
+                    "symbol": "MERC/USD",
+                    "exchange": "NAS",
+                    "name": "머서 인터내셔널",
+                    "englishName": "MERCER INTERNATIONAL INC",
+                    "last": 0.212,
+                    "change": 0.086,
+                    "percentage": 68.25,
+                    "volume": 380799846,
+                    "info": {
+                        "now_prc_p4": "   0.2120",
+                        "bdy_cmpr_p4": "   0.0860",
+                        "avr_cmpr_p4": "   879.06",
+                        "thdy_vlm": "380799846",
+                        "is_cd": "MERC",
+                        "eng_is_nm": "MERCER INTERNATIONAL INC",
+                        "s_askprc_p4": "   0.2024",
+                        "b_askprc_p4": "   0.1962",
+                        "hngl_is_nm": "머서 인터내셔널",
+                        "bdy_cmpr_ccd": "2",
+                        "krx_cd": "NAS",
+                        "up_dwn_r_p2": "    68.25",
+                        "avr_vlm": "43318983"
+                    }
+                },
+                {
+                    "rank": 2,
+                    "symbol": "HUBC/USD",
+                    "exchange": "NAS",
+                    "name": "허브 사이버 시큐리티",
+                    "englishName": "HUB CYBER SECURITY LTD",
+                    "last": 0.1067,
+                    "change": 0.0247,
+                    "percentage": 30.12,
+                    "volume": 234562966,
+                    "info": {
+                        "now_prc_p4": "   0.1067",
+                        "bdy_cmpr_p4": "   0.0247",
+                        "avr_cmpr_p4": "  2260.74",
+                        "thdy_vlm": "234562966",
+                        "is_cd": "HUBC",
+                        "eng_is_nm": "HUB CYBER SECURITY LTD",
+                        "s_askprc_p4": "   0.1200",
+                        "b_askprc_p4": "   0.1141",
+                        "hngl_is_nm": "허브 사이버 시큐리티",
+                        "bdy_cmpr_ccd": "2",
+                        "krx_cd": "NAS",
+                        "up_dwn_r_p2": "    30.12",
+                        "avr_vlm": "10375484"
+                    }
+                }
+            ]
+        },
+        {
+            "description": "fetchOverseasRankings('NEW_LOW') 는 GSS10180 에 구분 2(한글명 기준 신저)와 돌파구분 0 을 보낸다",
+            "method": "fetchOverseasRankings",
+            "args": [
+                "NEW_LOW",
+                "NYSE",
+                1
+            ],
+            "http": [
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/gss10180",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"krx_cd\":\"NYS\",\"clsf\":\"2\",\"clsf2\":\"0\",\"std_dy\":\"01\",\"vlm\":\"\",\"is_cnt\":\"1\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0024",
+                                "processMessage": "정상적으로 조회가 완료되었습니다."
+                            },
+                            "dataBody": {
+                                "msg": "정상적으로 조회가 완료되었습니다.",
+                                "mrkt_prc_clsf": "15분지연",
+                                "out2": [
+                                    {
+                                        "now_prc_p4": "   0.3744",
+                                        "bdy_cmpr_p4": "   0.1338",
+                                        "hgh_prc_p4": "   0.3880",
+                                        "is_cd": "HPAI",
+                                        "cmpr_r_p2": "    44.06",
+                                        "eng_is_nm": "HELPORT AI LTD",
+                                        "hngl_is_nm": "헬포트 AI",
+                                        "sprc_p4": "   0.2599",
+                                        "vlm": "112645",
+                                        "lw_prc_p4": "   0.3605",
+                                        "bdy_cmpr_ccd": "2",
+                                        "sprc_cmpr_p4": "   0.1145",
+                                        "krx_cd": "NAS",
+                                        "up_dwn_r_p2": "    55.61"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            ],
+            "output": [
+                {
+                    "rank": 1,
+                    "symbol": "HPAI/USD",
+                    "exchange": "NAS",
+                    "name": "헬포트 AI",
+                    "englishName": "HELPORT AI LTD",
+                    "last": 0.3744,
+                    "change": 0.1338,
+                    "percentage": 55.61,
+                    "volume": 112645,
+                    "info": {
+                        "now_prc_p4": "   0.3744",
+                        "bdy_cmpr_p4": "   0.1338",
+                        "hgh_prc_p4": "   0.3880",
+                        "is_cd": "HPAI",
+                        "cmpr_r_p2": "    44.06",
+                        "eng_is_nm": "HELPORT AI LTD",
+                        "hngl_is_nm": "헬포트 AI",
+                        "sprc_p4": "   0.2599",
+                        "vlm": "112645",
+                        "lw_prc_p4": "   0.3605",
+                        "bdy_cmpr_ccd": "2",
+                        "sprc_cmpr_p4": "   0.1145",
+                        "krx_cd": "NAS",
+                        "up_dwn_r_p2": "    55.61"
+                    }
+                }
+            ]
+        },
+        {
+            "description": "fetchOverseasRankings('MARKET_CAP') 는 GSA10170 을 부르고 종가현재가를 last 로 읽는다",
+            "method": "fetchOverseasRankings",
+            "args": [
+                "MARKET_CAP",
+                "AMEX",
+                1
+            ],
+            "http": [
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/gsa10170",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"krx_cd\":\"AMX\",\"is_cnt\":\"1\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0024",
+                                "processMessage": "정상적으로 조회가 완료되었습니다."
+                            },
+                            "dataBody": {
+                                "msg": "정상적으로 조회가 완료되었습니다.",
+                                "out2": [
+                                    {
+                                        "hngl_is_nm": "엔비디아",
+                                        "opn_prc_tl_amt": "4981229000000",
+                                        "bdy_cmpr_p4": "   4.6300",
+                                        "vlm": "66513951",
+                                        "bdy_cmpr_ccd": "2",
+                                        "krx_cd": "NAS",
+                                        "is_cd": "NVDA",
+                                        "up_dwn_r_p2": "     2.29",
+                                        "cls_prc_now_prc_p4": " 206.6900",
+                                        "eng_is_nm": "NVIDIA CORP"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            ],
+            "output": [
+                {
+                    "rank": 1,
+                    "symbol": "NVDA/USD",
+                    "exchange": "NAS",
+                    "name": "엔비디아",
+                    "englishName": "NVIDIA CORP",
+                    "last": 206.69,
+                    "change": 4.63,
+                    "percentage": 2.29,
+                    "volume": 66513951,
+                    "info": {
+                        "hngl_is_nm": "엔비디아",
+                        "opn_prc_tl_amt": "4981229000000",
+                        "bdy_cmpr_p4": "   4.6300",
+                        "vlm": "66513951",
+                        "bdy_cmpr_ccd": "2",
+                        "krx_cd": "NAS",
+                        "is_cd": "NVDA",
+                        "up_dwn_r_p2": "     2.29",
+                        "cls_prc_now_prc_p4": " 206.6900",
+                        "eng_is_nm": "NVIDIA CORP"
+                    }
+                }
+            ]
+        },
+        {
+            "description": "fetchOverseasRankings('TRADING_VALUE', 'ALL') 는 GSA10600 에 미국 전체 AA 와 구분 a 를 보내고 params.rnk 로 하위를 고른다",
+            "method": "fetchOverseasRankings",
+            "args": [
+                "TRADING_VALUE",
+                "ALL",
+                1,
+                {
+                    "rnk": "2"
+                }
+            ],
+            "http": [
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/gsa10600",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"frex_clsf\":\"AA\",\"clsf\":\"a\",\"rnk\":\"2\",\"is_cnt\":\"1\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0024",
+                                "processMessage": "정상적으로 조회가 완료되었습니다."
+                            },
+                            "dataBody": {
+                                "msg": "정상적으로 조회가 완료되었습니다.",
+                                "out2": [
+                                    {
+                                        "now_prc_p4": "   0.2406",
+                                        "eps_p4": "  -0.0235",
+                                        "opn_prc_tl_amt_krw": "12178274681",
+                                        "wk52_min_prc_p4": "   0.2313",
+                                        "hgh_prc_p4": "   0.2599",
+                                        "per_p4": "   0.0000",
+                                        "mkt_aft_up_dwn_r_p2": "    47.88",
+                                        "wk1_bfr_cls_prc_p4": "   0.2804",
+                                        "mkt_aft_ccls_prc_p4": "   0.3558",
+                                        "wk52_max_prc_p4": "   4.5700",
+                                        "opn_prc_tl_amt": "9057847",
+                                        "sprc_p4": "   0.2350",
+                                        "lw_prc_p4": "   0.2313",
+                                        "bdy_cmpr_ccd": "2",
+                                        "yr1_bfr_cls_prc_p4": "   2.9000",
+                                        "dl_spsn_ccd": "0",
+                                        "mrkt_prc_clsf": "실시간",
+                                        "bdy_cmpr_p4": "   0.0056",
+                                        "is_cd": "HPAI",
+                                        "mms6_bfr_cls_prc_p4": "   1.4800",
+                                        "mkt_aft_cmpr_p4": "   0.1152",
+                                        "eng_is_nm": "HELPORT AI LTD",
+                                        "hngl_is_nm": "헬포트 AI",
+                                        "bdy_vlm": "11823",
+                                        "mkt_aft_cmpr_ccd": "2",
+                                        "mkt_clsf": "2",
+                                        "dl_tw_amt": "3448961",
+                                        "vlm": "14335470",
+                                        "opn_prc_p4": "   0.2350",
+                                        "tsyr_first_bsnss_dt_cls_prc_p4": "   4.1200",
+                                        "is_dvdnd_yld_p4": "     5.00",
+                                        "krx_cd": "NAS",
+                                        "up_dwn_r_p2": "     2.38",
+                                        "mms1_bfr_cls_prc_p4": "   0.3041",
+                                        "crncy": "USD"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            ],
+            "output": [
+                {
+                    "rank": 1,
+                    "symbol": "HPAI/USD",
+                    "exchange": "NAS",
+                    "name": "헬포트 AI",
+                    "englishName": "HELPORT AI LTD",
+                    "last": 0.2406,
+                    "change": 0.0056,
+                    "percentage": 2.38,
+                    "volume": 14335470,
+                    "info": {
+                        "now_prc_p4": "   0.2406",
+                        "eps_p4": "  -0.0235",
+                        "opn_prc_tl_amt_krw": "12178274681",
+                        "wk52_min_prc_p4": "   0.2313",
+                        "hgh_prc_p4": "   0.2599",
+                        "per_p4": "   0.0000",
+                        "mkt_aft_up_dwn_r_p2": "    47.88",
+                        "wk1_bfr_cls_prc_p4": "   0.2804",
+                        "mkt_aft_ccls_prc_p4": "   0.3558",
+                        "wk52_max_prc_p4": "   4.5700",
+                        "opn_prc_tl_amt": "9057847",
+                        "sprc_p4": "   0.2350",
+                        "lw_prc_p4": "   0.2313",
+                        "bdy_cmpr_ccd": "2",
+                        "yr1_bfr_cls_prc_p4": "   2.9000",
+                        "dl_spsn_ccd": "0",
+                        "mrkt_prc_clsf": "실시간",
+                        "bdy_cmpr_p4": "   0.0056",
+                        "is_cd": "HPAI",
+                        "mms6_bfr_cls_prc_p4": "   1.4800",
+                        "mkt_aft_cmpr_p4": "   0.1152",
+                        "eng_is_nm": "HELPORT AI LTD",
+                        "hngl_is_nm": "헬포트 AI",
+                        "bdy_vlm": "11823",
+                        "mkt_aft_cmpr_ccd": "2",
+                        "mkt_clsf": "2",
+                        "dl_tw_amt": "3448961",
+                        "vlm": "14335470",
+                        "opn_prc_p4": "   0.2350",
+                        "tsyr_first_bsnss_dt_cls_prc_p4": "   4.1200",
+                        "is_dvdnd_yld_p4": "     5.00",
+                        "krx_cd": "NAS",
+                        "up_dwn_r_p2": "     2.38",
+                        "mms1_bfr_cls_prc_p4": "   0.3041",
+                        "crncy": "USD"
+                    }
+                }
+            ]
+        },
+        {
+            "description": "fetchOverseasRankings('VOLUME', 'ALL') 는 요청 없이 BadRequest 다(미국 전체는 해외시세분석 순위만 받는다)",
+            "method": "fetchOverseasRankings",
+            "args": [
+                "VOLUME",
+                "ALL"
+            ],
+            "http": [],
+            "error": {
+                "class": "BadRequest",
+                "brokerCode": null
+            }
+        },
+        {
+            "description": "fetchOverseasReservedOrders 는 SPQO2105 에 예약일자를 보내고 연속키(cn_key)로 다음 쪽을 받는다. 연속키가 공백이면 멈춘다",
+            "method": "fetchOverseasReservedOrders",
+            "args": [
+                null,
+                1789983600000
+            ],
+            "http": [
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/spqo2105",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"rsrv_dt\":\"20260921\",\"stnd_is_cd\":\"\",\"trd_clsf\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"cn_key\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0024",
+                                "processMessage": "정상적으로 조회가 완료되었습니다."
+                            },
+                            "dataBody": {
+                                "cn_key": "K0001",
+                                "o_msg": "정상적으로 조회되었습니다.",
+                                "grid_cnt1": "0001",
+                                "o_lngth": "00437",
+                                "o_clsf": "SC",
+                                "Record1": [
+                                    {
+                                        "msg": "정상예약",
+                                        "hndl_p_eno": "B2C open",
+                                        "cncl_tm": "      ",
+                                        "is_nm": "엔비디아",
+                                        "trd_clsf": "매수",
+                                        "snd_tms_clsf": "        00",
+                                        "rsrv_ordr_sq": "0001673496",
+                                        "is_no": "NVDA",
+                                        "aplc_exch_r": "                ",
+                                        "end_tm": "     N",
+                                        "strt_tm": "      ",
+                                        "frgn_ordr_prc_p4": "0000000220.0000",
+                                        "rsrv_tm": "103051",
+                                        "mkt_clsf": "   ",
+                                        "ordr_q": "000000000000010",
+                                        "frgn_stp_prc_p4": "0000000.0000",
+                                        "bskt_ordr_no": "AS0000",
+                                        "ordr_typ_nm": "지정가"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/spqo2105",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"rsrv_dt\":\"20260921\",\"stnd_is_cd\":\"\",\"trd_clsf\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"cn_key\":\"K0001\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0024",
+                                "processMessage": "정상적으로 조회가 완료되었습니다."
+                            },
+                            "dataBody": {
+                                "cn_key": "                                                  ",
+                                "o_msg": "정상적으로 조회되었습니다.",
+                                "grid_cnt1": "0001",
+                                "o_lngth": "00437",
+                                "o_clsf": "SC",
+                                "Record1": [
+                                    {
+                                        "msg": "취소",
+                                        "hndl_p_eno": "B2C open",
+                                        "cncl_tm": "104500",
+                                        "is_nm": "애플",
+                                        "trd_clsf": "매도",
+                                        "snd_tms_clsf": "        00",
+                                        "rsrv_ordr_sq": "0001673497",
+                                        "is_no": "AAPL",
+                                        "aplc_exch_r": "                ",
+                                        "end_tm": "     N",
+                                        "strt_tm": "      ",
+                                        "frgn_ordr_prc_p4": "0000000250.5000",
+                                        "rsrv_tm": "103051",
+                                        "mkt_clsf": "   ",
+                                        "ordr_q": "000000000000002",
+                                        "frgn_stp_prc_p4": "0000000.0000",
+                                        "bskt_ordr_no": "AS0000",
+                                        "ordr_typ_nm": "지정가"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            ],
+            "output": {
+                "rows": [
+                    {
+                        "id": "0001673496",
+                        "symbol": "NVDA/USD",
+                        "name": "엔비디아",
+                        "side": "buy",
+                        "sideName": "매수",
+                        "orderTypeName": "지정가",
+                        "quantity": 10,
+                        "price": 220,
+                        "stopPrice": 0,
+                        "reservedTime": "103051",
+                        "canceledTime": "",
+                        "message": "정상예약",
+                        "info": {
+                            "msg": "정상예약",
+                            "hndl_p_eno": "B2C open",
+                            "cncl_tm": "      ",
+                            "is_nm": "엔비디아",
+                            "trd_clsf": "매수",
+                            "snd_tms_clsf": "        00",
+                            "rsrv_ordr_sq": "0001673496",
+                            "is_no": "NVDA",
+                            "aplc_exch_r": "                ",
+                            "end_tm": "     N",
+                            "strt_tm": "      ",
+                            "frgn_ordr_prc_p4": "0000000220.0000",
+                            "rsrv_tm": "103051",
+                            "mkt_clsf": "   ",
+                            "ordr_q": "000000000000010",
+                            "frgn_stp_prc_p4": "0000000.0000",
+                            "bskt_ordr_no": "AS0000",
+                            "ordr_typ_nm": "지정가"
+                        }
+                    },
+                    {
+                        "id": "0001673497",
+                        "symbol": "AAPL/USD",
+                        "name": "애플",
+                        "side": "sell",
+                        "sideName": "매도",
+                        "orderTypeName": "지정가",
+                        "quantity": 2,
+                        "price": 250.5,
+                        "stopPrice": 0,
+                        "reservedTime": "103051",
+                        "canceledTime": "104500",
+                        "message": "취소",
+                        "info": {
+                            "msg": "취소",
+                            "hndl_p_eno": "B2C open",
+                            "cncl_tm": "104500",
+                            "is_nm": "애플",
+                            "trd_clsf": "매도",
+                            "snd_tms_clsf": "        00",
+                            "rsrv_ordr_sq": "0001673497",
+                            "is_no": "AAPL",
+                            "aplc_exch_r": "                ",
+                            "end_tm": "     N",
+                            "strt_tm": "      ",
+                            "frgn_ordr_prc_p4": "0000000250.5000",
+                            "rsrv_tm": "103051",
+                            "mkt_clsf": "   ",
+                            "ordr_q": "000000000000002",
+                            "frgn_stp_prc_p4": "0000000.0000",
+                            "bskt_ordr_no": "AS0000",
+                            "ordr_typ_nm": "지정가"
+                        }
+                    }
+                ],
+                "truncated": false
+            }
+        },
+        {
+            "description": "fetchOverseasReservedOrders 에 국내 종목을 주면 요청 없이 BadRequest 다",
+            "method": "fetchOverseasReservedOrders",
+            "args": [
+                "005930/KRW"
+            ],
+            "http": [],
+            "error": {
+                "class": "BadRequest",
+                "brokerCode": null
+            }
         }
     ]
 }

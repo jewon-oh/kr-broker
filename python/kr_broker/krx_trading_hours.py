@@ -206,6 +206,20 @@ def is_nxt_extended_tradable(now_ms: Optional[int] = None) -> bool:
     return get_nxt_session(now_ms) in ('pre-market', 'after-market')
 
 
+KRX_AFTER_OPEN_HOUR = 16
+KRX_AFTER_CLOSE_HOUR = 20
+
+
+def is_krx_after_market_open(now_ms: Optional[int] = None) -> bool:
+    """KRX 애프터마켓(16:00~20:00 KST)이 열려 있는가. 2026-09-14 에 시간외 단일가를 대신해 생겼다. 주말과 휴장일은 닫혀 있다.
+    수능일처럼 정규장 시각이 바뀌는 날의 애프터마켓 시각은 확인하지 못해 평소 시각으로 판정한다."""
+    wall = _kst_wall(_now(now_ms))
+    if _is_weekend(wall) or _is_krx_holiday(wall):
+        return False
+    minutes = wall.hour * 60 + wall.minute
+    return KRX_AFTER_OPEN_HOUR * 60 <= minutes < KRX_AFTER_CLOSE_HOUR * 60
+
+
 def krx_auction_buy_block_reason(now_ms: int, side: Optional[str]) -> Optional[str]:
     """종가 동시호가(15:20~15:30)의 신규 매수를 막는 사유. 매수가 아니거나 동시호가가 아니면 `None`.
     KRX 는 이 시간에도 호가를 받는다. 진입을 피하려는 정책이라 증권사 클래스는 `options['blockAuctionBuys']` 가 켜졌을 때만 건다."""
@@ -218,12 +232,16 @@ def krx_auction_buy_block_reason(now_ms: int, side: Optional[str]) -> Optional[s
 def krx_order_block_reason(now_ms: int, side: Optional[str] = None, block_auction_buys: bool = False,
                            sessions: Sequence[str] = ('regular',)) -> Optional[str]:
     """KRX 주문을 지금 막는 사유. 보내도 되면 `None`. 세 증권사가 같은 시각에 같은 판정을 내도록 한 곳에 둔다.
-    `sessions` 는 주문을 받는 세션(`'regular'` KRX 정규장, `'nxt'` NXT 프리·메인·애프터마켓)이고 하나라도 열려 있으면 보낸다.
+    `sessions` 는 주문을 받는 세션(`'regular'` KRX 정규장, `'nxt'` NXT 프리·메인·애프터마켓, `'krx-after'` KRX 애프터마켓 16:00~20:00)이고
+    하나라도 열려 있으면 보낸다.
     시장 규칙은 늘 판정하고, 동시호가 신규 매수 차단은 `block_auction_buys` 를 켰을 때만 건다."""
     regular = check_krx_trading_hours_at(now_ms) if 'regular' in sessions else None
     nxt = get_nxt_session(now_ms) if 'nxt' in sessions else None
     nxt_open = nxt in ('pre-market', 'main', 'after-market')
-    if not (regular is not None and regular['tradable']) and not nxt_open:
+    krx_after_open = 'krx-after' in sessions and is_krx_after_market_open(now_ms)
+    if not (regular is not None and regular['tradable']) and not nxt_open and not krx_after_open:
+        if regular is None and nxt is None:
+            return 'KRX 애프터마켓 거래시간 외 (16:00~20:00)'
         if regular is None:
             return f"NXT 거래시간 외 (session={nxt if nxt is not None else 'closed'})"
         if nxt is None:

@@ -106,6 +106,7 @@ import {
     KIS_CUSTOMER_TYPE,
     KIS_DEFAULT_ACCOUNT_SUFFIX,
     KIS_ORDER_TYPE,
+    KIS_KRX_AFTER_MARKET_ORDER_TYPE,
     KIS_OVERSEAS_DEFAULT_FEE_RATE,
     KIS_OVERSEAS_ORD_DVSN,
     KIS_PRESENT_BALANCE_PARAMS,
@@ -4789,9 +4790,12 @@ export class kis extends Exchange {
      * 주문. 수량은 정수 주로 내린다(소수점 매수는 지원하지 않는다). 거래시간 밖은 주문을 보내지 않고 `MarketClosed` 를 던진다.
      *
      * `params`:
-     * - `session`: `'regular'` 이나 `'nxt'`. 다른 값은 `BadRequest` 다. 생략하면 `options.nxtRouting` 과 NXT 확장세션 시각으로 자동 판정한다(국내).
+     * - `session`: `'regular'`, `'nxt'`, `'afterMarket'`. 다른 값은 `BadRequest` 다. 생략하면 `options.nxtRouting` 과 NXT 확장세션 시각으로 자동 판정한다(국내).
      *   `'nxt'` 는 NXT 프리마켓(08:00~08:50), 메인마켓(09:00~15:20), 애프터마켓(15:30~20:00)에만 낸다. 그 밖의 시각과 휴장일은 `MarketClosed` 다.
      *   확장세션이면 종목이 NXT 에서 거래되는지 먼저 확인하고, 아니면 `MarketClosed` 를 던진다(실전만).
+     *   `'afterMarket'` 은 KRX 애프터마켓(16:00~20:00, 2026-09-14 신설)에 거래소구분 `KRX`로 낸다. 자동 판정은 이 세션을 고르지 않는다.
+     *   지정가는 `ORD_DVSN=41`이다. 애프터마켓에는 시장가가 없어 `market`은 `params.ORD_DVSN`으로 `44`~`47`(최유리·최우선 지정가)을 골라야 하고,
+     *   `41`~`47` 밖의 값은 `BadRequest` 다. **실계좌 미검증**이다.
      * - 조건 인자(`triggerPrice`, `stopPrice`, `stopLossPrice`, `takeProfitPrice`, `stopLoss`, `takeProfit`)는 요청 없이 `NotSupported` 다. 본문에 합치면 조건 없는
      *   일반 주문이 바로 나갈 수 있다. 스탑지정가는 `createTriggerOrder` 로 낸다.
      * - 그 밖의 키는 요청 본문에 그대로 합친다.
@@ -4840,10 +4844,11 @@ export class kis extends Exchange {
 
     private async createDomesticOrder(instrument: KisInstrument, type: OrderType, side: OrderSide, quantity: number, price: Num, params: Dict): Promise<Order> {
         const session = this.safeString(params, 'session');
-        if (session !== undefined && session !== 'regular' && session !== 'nxt') {
-            throw new BadRequest(`${this.id} createOrder() 의 params.session 은 'regular' 이나 'nxt' 여야 한다: ${session}`);
+        if (session !== undefined && session !== 'regular' && session !== 'nxt' && session !== 'afterMarket') {
+            throw new BadRequest(`${this.id} createOrder() 의 params.session 은 'regular', 'nxt', 'afterMarket' 가운데 하나여야 한다: ${session}`);
         }
         params = this.omit(params, 'session');
+        if (session === 'afterMarket') return this.createKrxAfterMarketOrder(instrument, type, side, quantity, price, params);
         // 확장세션(NXT 프리 08:00~08:50, 애프터 15:30~20:00)은 정규장 게이트 대신 NXT 게이트를 거쳐 SOR 로 낸다. `nxtRouting` 옵션이 꺼져 있으면 정규장 규칙이다.
         const extended = session === 'nxt'
             || (session === undefined && (await this.isOptionEnabled('nxtRouting')) && isNxtExtendedTradable(new Date(this.milliseconds())));
@@ -4875,6 +4880,55 @@ export class kis extends Exchange {
         }
         const response = await this.privatePostUapiDomesticStockV1TradingOrderCash(this.mergeKisOrderParams('createDomesticOrder', request, params));
         return this.acceptedOrder(response, this.marketOf(instrument), limitPrice !== undefined ? 'limit' : 'market', side, quantity, limitPrice);
+    }
+
+    /**
+     * KRX 애프터마켓(16:00~20:00) 주문. 거래소구분 `KRX`와 신형 TR(`TTTC0011U`/`TTTC0012U`)로 낸다. 지정가는 `41`이고, 그 밖의 유형은
+     * `params.ORD_DVSN`(`41`~`47`)으로 고른다. 시장가가 없어 `market`에 주문구분을 주지 않으면 요청 없이 `InvalidOrder`다.
+     * 최유리·최우선 지정가(`44`~`47`)는 단가를 `0`으로 보낸다. 주문 가능 여부(ETP 제외 등)는 서버가 판정한다.
+     *
+     * 일곱 유형 모두 지정가 계열이라 돌려주는 주문의 `type`은 `limit`이다. 최유리·최우선 지정가는 가격을 거래소가 정해 `price`가 비어 있다.
+     * `timeInForce`는 IOC 유형(`42`, `45`)이 `IOC`, FOK 유형(`43`, `46`)이 `FOK`이고 나머지는 비어 있다.
+     */
+    private async createKrxAfterMarketOrder(
+        instrument: KisInstrument, type: OrderType, side: OrderSide, quantity: number, price: Num, params: Dict,
+    ): Promise<Order> {
+        const allowed: readonly string[] = Object.values(KIS_KRX_AFTER_MARKET_ORDER_TYPE);
+        const requested = this.safeString(params, 'ORD_DVSN');
+        if (requested !== undefined && !allowed.includes(requested)) {
+            throw new BadRequest(`${this.id} KRX 애프터마켓 주문의 ORD_DVSN 은 41~47 이어야 한다: ${requested}`);
+        }
+        const limit = type === 'limit';
+        if (!limit && requested === undefined) {
+            throw new InvalidOrder(`${this.id} KRX 애프터마켓에는 시장가가 없다. 지정가로 내거나 params.ORD_DVSN 으로 최유리·최우선 지정가(44~47)를 고른다`);
+        }
+        const ordDvsn = requested ?? KIS_KRX_AFTER_MARKET_ORDER_TYPE.LIMIT;
+        const priced = ordDvsn === KIS_KRX_AFTER_MARKET_ORDER_TYPE.LIMIT || ordDvsn === KIS_KRX_AFTER_MARKET_ORDER_TYPE.LIMIT_IOC
+            || ordDvsn === KIS_KRX_AFTER_MARKET_ORDER_TYPE.LIMIT_FOK;
+        if (priced && (price === undefined || !(price > 0))) {
+            throw new ArgumentsRequired(`${this.id} KRX 애프터마켓 지정가 주문(ORD_DVSN ${ordDvsn})은 price 가 필요하다`);
+        }
+        await this.refreshMarketCalendar();
+        const reason = krxOrderBlockReason({ now: new Date(this.milliseconds()), sessions: ['krx-after'] });
+        if (reason !== null) throw new MarketClosed(reason);
+        const buy = side === 'buy';
+        const [realTr, demoTr] = buy ? DOMESTIC_ORDER_TR.extended.buy : DOMESTIC_ORDER_TR.extended.sell;
+        const limitPrice = priced ? price : undefined;
+        const request: Dict = {
+            ...this.accountParams(),
+            PDNO: instrument.code,
+            ORD_DVSN: ordDvsn,
+            ORD_QTY: String(quantity),
+            ORD_UNPR: limitPrice !== undefined ? String(limitPrice) : '0',
+            EXCG_ID_DVSN_CD: 'KRX',
+            SLL_TYPE: buy ? '' : '01',
+            CNDT_PRIC: '',
+            tr_id: this.tr(realTr, demoTr),
+        };
+        const response = await this.privatePostUapiDomesticStockV1TradingOrderCash(this.mergeKisOrderParams('createDomesticOrder', request, params));
+        const timeInForce = ordDvsn === KIS_KRX_AFTER_MARKET_ORDER_TYPE.LIMIT_IOC || ordDvsn === KIS_KRX_AFTER_MARKET_ORDER_TYPE.BEST_IOC ? 'IOC'
+            : ordDvsn === KIS_KRX_AFTER_MARKET_ORDER_TYPE.LIMIT_FOK || ordDvsn === KIS_KRX_AFTER_MARKET_ORDER_TYPE.BEST_FOK ? 'FOK' : undefined;
+        return this.acceptedOrder(response, this.marketOf(instrument), 'limit', side, quantity, limitPrice, timeInForce);
     }
 
     /**
@@ -10019,7 +10073,9 @@ export class kis extends Exchange {
     }
 
     /** 주문 접수 응답을 주문으로 옮긴다. 접수 응답에는 체결 정보가 없으므로 요청값을 싣되 `filled` 는 비워 둔다. */
-    private acceptedOrder(response: Dict, market: MarketInterface, type: string, side: OrderSide, amount: number, price: Num): Order {
+    private acceptedOrder(
+        response: Dict, market: MarketInterface, type: string, side: OrderSide, amount: number, price: Num, timeInForce: Str = undefined,
+    ): Order {
         const output = this.safeDict(response, 'output', {}) as Dict;
         if (this.safeString(output, 'ODNO') === undefined) {
             logger.warn({ response }, '[kis] 주문은 접수됐으나 응답에 주문번호(ODNO)가 없다');
@@ -10032,6 +10088,7 @@ export class kis extends Exchange {
             price,
             amount,
             status: 'open',
+            timeInForce,
             info: response,
         }), market);
     }

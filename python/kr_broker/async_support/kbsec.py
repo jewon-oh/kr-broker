@@ -178,6 +178,16 @@ def _kbsec_two_digit_side(code: str) -> str:
     return KBSEC_TWO_DIGIT_SIDE.get(code, 'unknown')
 
 
+# 미국 거래소 이름 → 해외 순위 TR 의 거래소코드(`krx_cd`).
+_KBSEC_US_EXCHANGE_CODE: Dict[str, str] = {'NASDAQ': 'NAS', 'NYSE': 'NYS', 'AMEX': 'AMX'}
+# 해외시세분석(`GSA10600`)의 해외거래소구분(`frex_clsf`). `ALL` 은 미국 전체(`AA`)다.
+_KBSEC_US_ANALYSIS_EXCHANGE_CODE: Dict[str, str] = {'ALL': 'AA', 'NASDAQ': 'AB', 'NYSE': 'AC', 'AMEX': 'AD'}
+# 해외시세분석(`GSA10600`)으로 받는 순위의 구분(`clsf`).
+_KBSEC_US_ANALYSIS_CLSF: Dict[str, str] = {
+    'CHANGE_RATE': '1', 'WEEK52_HIGH': '4', 'WEEK52_LOW': '5', 'PER': '6', 'EPS': '7', 'DIVIDEND_YIELD': '8', 'TRADING_VALUE': 'a',
+}
+
+
 def _code_of(table: Dict[str, str], key: Any) -> Str:
     """코드 표에서 이름의 코드. 표에 없는 이름이면 `None` 이다(TypeScript 판에서 표를 읽은 값이 `undefined` 인 것과 같다)."""
     return table.get(key) if isinstance(key, str) else None
@@ -1161,6 +1171,58 @@ class kbsec(Exchange, ImplicitAPI):
             'info': body,
         }
 
+    async def fetch_overseas_rankings(self, type: str, exchange: str = 'NASDAQ', limit: Any = 10,
+                                      params: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+        """미국 종목 순위. `type` 에 따라 거래량상위(`GSA10150`), 시가총액상위(`GSA10170`), 신고/신저(`GSS10180`), 해외시세분석(`GSA10600`) 가운데
+        하나를 부른다. `VOLUME`, `MARKET_CAP`, `NEW_HIGH`, `NEW_LOW` 와 해외시세분석의 `CHANGE_RATE`, `WEEK52_HIGH`, `WEEK52_LOW`, `PER`, `EPS`,
+        `DIVIDEND_YIELD`, `TRADING_VALUE` 를 받는다. 종목건수(`is_cnt`)는 `limit`(기본 10)이다. `exchange` 는 `NASDAQ`, `NYSE`, `AMEX` 이고,
+        해외시세분석 순위만 `ALL`(미국 전체)도 받는다.
+
+        - 거래량상위와 신고/신저의 기준일(`std_dy`)은 예시 입력대로 전일(`01`)이다. 해외시세분석의 순위(`rnk`)는 상위(`1`)이고 하위는 `params['rnk'] = '2'` 다.
+        - 신고/신저의 구분(`clsf`)은 명세가 엇갈린다(한글명 `1` 신고·`2` 신저, 설명 열 `0` 신고·`1` 신저). 예시 응답이 `1` 로 오른 종목을 받았으므로
+          `NEW_HIGH` 는 `1`, `NEW_LOW` 는 `2` 를 보낸다. 돌파구분(`clsf2`)은 예시 입력의 `0` 이다. 실계좌로는 확인하지 못했다.
+
+        순위(`rank`)는 응답에 순위 필드가 없어 배열 순서(1부터)를 쓴다."""
+        params = {} if params is None else params
+        limit = 10 if limit is None else limit
+        count = fn.js_string(limit)
+        analysis = _code_of(_KBSEC_US_ANALYSIS_CLSF, type)
+        if analysis is not None:
+            frex = _code_of(_KBSEC_US_ANALYSIS_EXCHANGE_CODE, exchange)
+            if frex is None:
+                raise BadRequest(f'{self.id} fetchOverseasRankings() 의 거래소는 ALL, NASDAQ, NYSE, AMEX 가운데 하나다: {fn.js_string(exchange)}')
+            tr_code = KBSEC_TR['MARKET_ANALYSIS_US']
+            request: Dict[str, Any] = {'frex_clsf': frex, 'clsf': analysis, 'rnk': '1', 'is_cnt': count}
+        else:
+            krx = None if exchange == 'ALL' else _code_of(_KBSEC_US_EXCHANGE_CODE, exchange)
+            if krx is None:
+                raise BadRequest(f"{self.id} fetchOverseasRankings('{fn.js_string(type)}') 의 거래소는 NASDAQ, NYSE, AMEX 가운데 하나다: {fn.js_string(exchange)}")
+            if type == 'VOLUME':
+                tr_code = KBSEC_TR['RANK_VOLUME_US']
+                request = {'krx_cd': krx, 'std_dy': '01', 'vlm': '', 'is_cnt': count}
+            elif type == 'MARKET_CAP':
+                tr_code = KBSEC_TR['RANK_MARKET_CAP_US']
+                request = {'krx_cd': krx, 'is_cnt': count}
+            elif type in ('NEW_HIGH', 'NEW_LOW'):
+                tr_code = KBSEC_TR['NEW_HIGH_LOW_US']
+                request = {'krx_cd': krx, 'clsf': '1' if type == 'NEW_HIGH' else '2', 'clsf2': '0', 'std_dy': '01', 'vlm': '', 'is_cnt': count}
+            else:
+                raise NotSupported(f'{self.id} fetchOverseasRankings() 는 {fn.js_string(type)} 순위를 지원하지 않는다')
+        body = await self._call_tr(tr_code, self.extend(request, params))
+        rows = pick_grid(body, lambda first: 'is_cd' in first)['rows']
+        return [{
+            'rank': index + 1,
+            'symbol': f"{pick_str(row, 'is_cd')}/USD",
+            'exchange': pick_str(row, 'krx_cd'),
+            'name': pick_str(row, 'hngl_is_nm'),
+            'englishName': pick_str(row, 'eng_is_nm'),
+            'last': pick_num(row, 'now_prc_p4', 'cls_prc_now_prc_p4'),
+            'change': pick_num(row, 'bdy_cmpr_p4'),
+            'percentage': pick_num(row, 'up_dwn_r_p2'),
+            'volume': pick_num(row, 'thdy_vlm', 'vlm'),
+            'info': row,
+        } for index, row in enumerate(rows)]
+
     async def fetch_holidays(self, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """미국 공휴일관리(`SPAM2508`). 처리구분은 설명대로 조회(`4`)를 보낸다(공식 예제는 `1`). ISO코드는 설명에 있는 미국(`US`)만 보낸다.
         종료일자(`end_dt`)는 필수 입력이라 `params['until']`(ms)의 한국 날짜를 보내고, 없으면 오늘이다. 등록일자와 공휴일구분코드처럼 설명이 없는
@@ -2002,29 +2064,30 @@ class kbsec(Exchange, ImplicitAPI):
         return isinstance(err, ExchangeError) and not (isinstance(err, AuthenticationError) and err.detail == KBSEC_ERROR_DETAIL['TOKEN_INVALID'])
 
     async def _collect_tr_pages(self, tr_code: str, request: Dict[str, Any], parse: Callable[[Dict[str, Any]], Any], max_pages: Optional[int] = None,
-                                rows_of: Callable[[Dict[str, Any]], List[Dict[str, Any]]] = pick_array) -> Dict[str, Any]:
+                                rows_of: Callable[[Dict[str, Any]], List[Dict[str, Any]]] = pick_array,
+                                key_field: str = 'nxt_key') -> Dict[str, Any]:
         """다음키(`nxt_key`)가 있는 목록 TR 을 끝까지 읽어 `{'rows', 'truncated'}` 로 돌려준다. 첫 페이지만 보면 2페이지 이후 행이 빠진다.
 
         - 다음키가 빈 값이면 멈춘다(KB 는 마지막 페이지에 공백을 주고, `pick_str` 가 잘라 낸다).
         - 같은 다음키가 되풀이되면 그 페이지는 버리고 `truncated` 로 표시한다. 담으면 같은 행이 두 번 들어간다.
         - 페이지 상한은 `max_pages`(기본 `options['holdingsMaxPages']`)다. 상한에 걸리면 `truncated` 로 표시한다.
-        - 호출하는 쪽이 `request` 에 넣은 `nxt_key` 는 무시하고 처음부터 읽는다.
+        - 호출하는 쪽이 `request` 에 넣은 다음키는 무시하고 처음부터 읽는다. 다음키 필드는 `key_field`(기본 `nxt_key`)다.
         - 행은 첫 배열에서 읽는다. 그리드가 둘 이상인 TR 은 `rows_of` 로 행 그리드를 고른다.
 
         조회 실패는 그대로 던진다(빈 목록으로 삼키지 않는다).
         """
         page_limit: int = self.options['holdingsMaxPages'] if max_pages is None else max_pages
-        base = self.omit(request, 'nxt_key')
+        base = self.omit(request, key_field)
         rows: List[Any] = []
         next_key = ''
         truncated = False
         for page in range(page_limit):
             # 연속구분(`cn_clsf`)을 받는 TR 은 둘째 페이지부터 `1`(연속)을 보낸다.
             continued = {'cn_clsf': KBSEC_CONT_NEXT} if next_key != '' and 'cn_clsf' in base else {}
-            body = await self._call_tr(tr_code, self.extend(base, continued, {'nxt_key': next_key}))
+            body = await self._call_tr(tr_code, self.extend(base, continued, {key_field: next_key}))
             page_rows = [parse(row) for row in rows_of(body)]
             prev_key = next_key
-            next_key = pick_str(body, 'nxt_key')
+            next_key = pick_str(body, key_field)
             if next_key != '' and next_key == prev_key:
                 truncated = True
                 break
@@ -3458,6 +3521,46 @@ class kbsec(Exchange, ImplicitAPI):
             logger.warning('[kbsec] 예약주문 접수 목록 연속조회가 잘렸다: rows=%s from=%s to=%s', len(result['rows']), date_from, date_to)
         return result
 
+    async def fetch_overseas_reserved_orders(self, symbol: Str = None, since: Int = None,
+                                             params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """미국 예약주문 목록(`SPQO2105`). 결과는 `{'rows', 'truncated'}` 다. 예약일자(`rsrv_dt`)는 `since` 의 한국 날짜이고 없으면 비워 보낸다.
+        `symbol` 을 주면 표준종목코드(`stnd_is_cd`)로 거른다. 매매구분과 원화통합증거금신청여부는 비워 보내고 `params` 로 채울 수 있다.
+        연속키(`cn_key`)로 `options['holdingsMaxPages']` 쪽까지 받는다. **라이브 미검증**이다. `cancel_reserved_order` 의 취소주문번호로
+        이 목록의 예약주문일련번호(`id`)를 넣으면 되는지는 명세에 없어 확인하지 못했다."""
+        params = {} if params is None else params
+        code = ''
+        if symbol is not None:
+            market = self.market(symbol)
+            if not self._is_us(market):
+                raise BadRequest(f'{self.id} fetchOverseasReservedOrders() 는 미국 종목만 받는다: {symbol}')
+            code = cast(str, market['id'])
+        date = kst_ymd(since) if since is not None else ''
+
+        def parse(row: Dict[str, Any]) -> Dict[str, Any]:
+            side_name = pick_str(row, 'trd_clsf')
+            return {
+                'id': pick_str(row, 'rsrv_ordr_sq'),
+                'symbol': f"{pick_str(row, 'is_no')}/USD",
+                'name': pick_str(row, 'is_nm'),
+                'side': 'buy' if side_name == '매수' else 'sell' if side_name == '매도' else 'unknown',
+                'sideName': side_name,
+                'orderTypeName': pick_str(row, 'ordr_typ_nm'),
+                'quantity': pick_num(row, 'ordr_q'),
+                'price': pick_num(row, 'frgn_ordr_prc_p4'),
+                'stopPrice': pick_num(row, 'frgn_stp_prc_p4'),
+                'reservedTime': pick_str(row, 'rsrv_tm'),
+                'canceledTime': pick_str(row, 'cncl_tm'),
+                'message': pick_str(row, 'msg'),
+                'info': row,
+            }
+
+        result = await self._collect_tr_pages(KBSEC_TR['RESERVED_ORDERS_US'], self.extend({
+            'rsrv_dt': date, 'stnd_is_cd': code, 'trd_clsf': '', 'krw_unty_mgn_rqst_f': '',
+        }, params), parse, key_field='cn_key')
+        if result['truncated']:
+            logger.warning('[kbsec] 미국 예약주문 목록 연속조회가 잘렸다: rows=%s date=%s', len(result['rows']), date)
+        return result
+
     # ============ 거래 상세, 권리, 해외 주문내역 ============
 
     async def fetch_ledger_entry_detail(self, date: str, sequence: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
@@ -3989,6 +4092,7 @@ class kbsec(Exchange, ImplicitAPI):
         fetchInvestorRanking = fetch_investor_ranking
         fetchThemeGroups = fetch_theme_groups
         fetchSectorRanking = fetch_sector_ranking
+        fetchOverseasRankings = fetch_overseas_rankings
         fetchHolidays = fetch_holidays
         fetchTicker = fetch_ticker
         parseTicker = parse_ticker
@@ -4028,6 +4132,7 @@ class kbsec(Exchange, ImplicitAPI):
         cancelReservedOrder = cancel_reserved_order
         fetchReservedOrderResults = fetch_reserved_order_results
         fetchReservedOrders = fetch_reserved_orders
+        fetchOverseasReservedOrders = fetch_overseas_reserved_orders
         fetchLedgerEntryDetail = fetch_ledger_entry_detail
         fetchCorporateActions = fetch_corporate_actions
         fetchOverseasOrders = fetch_overseas_orders

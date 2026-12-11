@@ -4,7 +4,7 @@
 
 > 이 문서는 생성물입니다. 손으로 고치지 않습니다. `docs/coverage/`의 자료를 고친 뒤 `pnpm docs:gen`을 실행합니다.
 
-조사일은 2026-11-02입니다. 증권사 API를 호출하지 않고 공식 명세와 저장소의 소스를 대조했습니다.
+조사일은 2026-12-12입니다. 증권사 API를 호출하지 않고 공식 명세와 저장소의 소스를 대조했습니다.
 
 전체 기능 표는 [기능별 지원](README.md#기능별-지원)에 있습니다.
 
@@ -32,8 +32,8 @@
 | 모의투자 | 지원하지 않습니다. `setSandboxMode(true)`는 `NotSupported`를 던집니다. |
 | 지원 시장 | 국내(KR), 미국(US) |
 | 호출 한도 | KB증권은 호출 한도 수치를 공개하지 않습니다. 400ms(초당 2.5건)는 낮게 잡은 시작값입니다. |
-| 공식 API | 93개 중 통합 21개, 확장 61개, 암묵과 내부 1개, 미구현 10개 |
-| 커버리지 | 통합과 확장 기준 88.2%, 암묵과 내부 포함 기준 89.2% |
+| 공식 API | 98개 중 통합 21개, 확장 66개, 암묵과 내부 1개, 미구현 10개 |
+| 커버리지 | 통합과 확장 기준 88.8%, 암묵과 내부 포함 기준 89.8% |
 
 ## 커버리지 요약
 
@@ -41,10 +41,10 @@
 
 | 구분 | 공식 API 수 | 통합 | 확장 | 암묵과 내부 | 미구현 | 통합과 확장 기준 | 암묵과 내부 포함 기준 |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 투자정보 | 31 | 7 | 23 | 0 | 1 | 96.8% (30/31) | 96.8% (30/31) |
+| 투자정보 | 35 | 7 | 27 | 0 | 1 | 97.1% (34/35) | 97.1% (34/35) |
 | 고객계좌 | 24 | 2 | 18 | 1 | 3 | 83.3% (20/24) | 87.5% (21/24) |
-| 트레이딩 | 38 | 12 | 20 | 0 | 6 | 84.2% (32/38) | 84.2% (32/38) |
-| **합계** | 93 | 21 | 61 | 1 | 10 | 88.2% (82/93) | 89.2% (83/93) |
+| 트레이딩 | 39 | 12 | 21 | 0 | 6 | 84.6% (33/39) | 84.6% (33/39) |
+| **합계** | 98 | 21 | 66 | 1 | 10 | 88.8% (87/98) | 89.8% (88/98) |
 
 ## 출처
 
@@ -53,6 +53,7 @@
 | KB증권 공식 TR 명세 93종(kb-openapi 저장소 커밋 159480c, 2026-07-29). 2026-09-15 커밋 5120174에서 계좌·주문 TR 64종이 공개 파일에서 빠져 이 커밋에 고정합니다 | https://github.com/kbsecurities/kb-openapi/blob/159480c/frontend/src/app/openapi-test/samples.generated.json |
 | KB증권 공식 예제(투자정보 29종 호출 함수) | https://github.com/kbsecurities/kb-openapi |
 | KB증권 Open API 포털(공지가 렌더링되지 않아 확인하지 못했습니다) | https://openapi.kbsec.com |
+| KB증권 전체 API문서 JSON V2(2026-09-16 공지, 2026-12-12 받음). 해외 순위 4종과 미국 예약주문조회는 이 문서와 API 카탈로그로 옮겼습니다 | https://openapi.kbsec.com/api/kbs/guide/json/b2c |
 
 ## 카테고리별 공식 API
 
@@ -90,6 +91,10 @@
 | 현재가 | `POST /api/v1/gss10030` | 미국 | 통합 | `fetchTicker` | `spec-only` | - | [Tkb_GSS10030_B2C](https://github.com/kbsecurities/kb-openapi/blob/159480c/frontend/src/app/openapi-test/samples.generated.json#Tkb_GSS10030_B2C) | 거래소 NAS, NYS, AMX 순회. 상하한가, 시세지연구분(mrkt_prc_clsf), 호가단위(b_askprc_unt_p4), 휴장여부(clsd_mrkt_f), 거래정지구분(dl_spsn_ccd)은 응답에 있으나 미사용 |
 | 호가 | `POST /api/v1/gss10040` | 미국 | 통합 | `fetchOrderBook` | `spec-only` | - | [Tkb_GSS10040_B2C](https://github.com/kbsecurities/kb-openapi/blob/159480c/frontend/src/app/openapi-test/samples.generated.json#Tkb_GSS10040_B2C) | 거래소코드는 fetchTicker가 캐시한 값을 쓰고 없으면 NAS로 고정합니다. |
 | 시간대별체결 | `POST /api/v1/gsa10020` | 미국 | 통합 | `fetchTrades` | `spec-only` | - | [Tkb_GSA10020_B2C](https://github.com/kbsecurities/kb-openapi/blob/159480c/frontend/src/app/openapi-test/samples.generated.json#Tkb_GSA10020_B2C) | 국내(IVU10080)와 같은 fetchTrades를 종목 국가로 갈라 공유합니다. 체결구분(ccls_clsf)이 명세에 명시돼 있어(1:매수자체결 2:매도자체결) side를 채웁니다. 거래소코드는 fetchTicker와 캐시를 공유합니다. |
+| 거래량상위 | `POST /api/v1/gsa10150` | 미국 | 확장 | `fetchOverseasRankings` | `spec-only` | - | [O_bb5a5c65-9eaf-4d69-8e4d-673b9c8bf70c#G_overseas#A_43a8015c-e92b-471d-afd8-6d927b312b82](https://openapi.kbsec.com/apidoc_b2c#O_bb5a5c65-9eaf-4d69-8e4d-673b9c8bf70c#G_overseas#A_43a8015c-e92b-471d-afd8-6d927b312b82) | `fetchOverseasRankings('VOLUME')`. 거래소코드(NAS, NYS, AMX), 기준일 전일(`01`), 종목건수(`limit`)를 보냅니다. 예시 응답의 시세구분은 15분 지연입니다. 실계좌로는 확인하지 못했습니다. |
+| 시가총액상위 | `POST /api/v1/gsa10170` | 미국 | 확장 | `fetchOverseasRankings` | `spec-only` | - | [O_bb5a5c65-9eaf-4d69-8e4d-673b9c8bf70c#G_overseas#A_fd03a08c-59e9-4085-8bb5-9a9dfaba21d1](https://openapi.kbsec.com/apidoc_b2c#O_bb5a5c65-9eaf-4d69-8e4d-673b9c8bf70c#G_overseas#A_fd03a08c-59e9-4085-8bb5-9a9dfaba21d1) | `fetchOverseasRankings('MARKET_CAP')`. 현재가는 종가현재가(`cls_prc_now_prc_p4`)이고 시가총액(`opn_prc_tl_amt`)은 `info`에 있습니다. 실계좌로는 확인하지 못했습니다. |
+| 신고/신저 | `POST /api/v1/gss10180` | 미국 | 확장 | `fetchOverseasRankings` | `spec-only` | - | [O_bb5a5c65-9eaf-4d69-8e4d-673b9c8bf70c#G_overseas#A_edbcbebf-f06e-4215-9a7a-cb2b38f9292d](https://openapi.kbsec.com/apidoc_b2c#O_bb5a5c65-9eaf-4d69-8e4d-673b9c8bf70c#G_overseas#A_edbcbebf-f06e-4215-9a7a-cb2b38f9292d) | `fetchOverseasRankings('NEW_HIGH' \| 'NEW_LOW')`. 구분(`clsf`) 코드는 명세의 한글명(1 신고, 2 신저)과 설명 열(0 신고, 1 신저)이 엇갈립니다. 예시 응답이 1로 오른 종목을 받아 한글명대로 보냅니다. 돌파구분(`clsf2`)은 예시 입력의 0입니다. 실계좌로는 확인하지 못했습니다. |
+| 해외시세분석 | `POST /api/v1/gsa10600` | 미국 | 확장 | `fetchOverseasRankings` | `spec-only` | - | [O_bb5a5c65-9eaf-4d69-8e4d-673b9c8bf70c#G_overseas#A_9c91ddc5-5129-4199-8bb2-759b4674aca8](https://openapi.kbsec.com/apidoc_b2c#O_bb5a5c65-9eaf-4d69-8e4d-673b9c8bf70c#G_overseas#A_9c91ddc5-5129-4199-8bb2-759b4674aca8) | `fetchOverseasRankings`의 `CHANGE_RATE`, `WEEK52_HIGH`, `WEEK52_LOW`, `PER`, `EPS`, `DIVIDEND_YIELD`, `TRADING_VALUE`. 거래소는 미국 전체(`ALL`)도 받습니다. 순위는 상위(1)이고 하위는 `params.rnk`로 고릅니다. PER, EPS, 52주 고저, 시가총액은 `info`에 있습니다. 실계좌로는 확인하지 못했습니다. |
 | 차트 | `POST /api/v1/gsc10060` | 미국 | 확장 | `fetchOverseasCandles` | `real` | - | [Tkb_GSC10060_B2C](https://github.com/kbsecurities/kb-openapi/blob/159480c/frontend/src/app/openapi-test/samples.generated.json#Tkb_GSC10060_B2C) | 차트구분 틱, 분, 일, 주, 월, 년, 최대 5000건. 실계좌(2026-09-24)에서 분봉의 일자와 시간이 미국 동부 현재 시각과 같았고(조회시간 `inq_tm`만 한국 시각), 일봉 일자도 미국 날짜였습니다. 그래서 분봉과 틱의 `timestamp`는 미국 동부 시각에서 서머타임을 반영해 UTC로 바꾸고, 일, 주, 월, 연봉은 기간 첫날의 00:00 UTC로 둡니다. 시세구분(`mrkt_prc_clsf`)은 `15분지연`이었습니다. 지연 봉을 공통 메서드에 섞지 않으려고 `fetchOHLCV`는 계속 국내만 지원하고 해외는 이 메서드로만 줍니다. 거래소코드는 `fetchTrades`처럼 현재가 조회로 찾은 값을 씁니다. |
 
 ### 고객계좌
@@ -160,6 +165,7 @@
 | 정정/취소주문 | `POST /api/v1/skam2102` | 미국 | 통합 | `editOrder` | `real` | - | [Tkb_SKAM2102_B2C](https://github.com/kbsecurities/kb-openapi/blob/159480c/frontend/src/app/openapi-test/samples.generated.json#Tkb_SKAM2102_B2C) | 정정은 잔량 전부의 가격만 바꿉니다. 원주문의 체결 수량을 믿을 만한 조회로 확인할 수 없어 `editOrder`에 `amount`를 주면 요청 전에 `NotSupported`입니다. 함께 노출: cancelOrder. `price`가 없으면 요청 전에 `ArgumentsRequired`를 던집니다. |
 | 주식예약주문미국 | `POST /api/v1/spao2104` | 미국 | 확장 | `createReservedOrder` | `spec-only` | - | [Tkb_SPAO2104_B2C](https://github.com/kbsecurities/kb-openapi/blob/159480c/frontend/src/app/openapi-test/samples.generated.json#Tkb_SPAO2104_B2C) | 미국 주식 예약주문. 지정가(2)만 받습니다. 시장가는 주문가격이 필수 입력인데 시장가일 때 보낼 값이 명세에 없어 막습니다. 주문 TR로 분류해 실패해도 재시도하지 않습니다. 라이브 미검증입니다. |
 | 예약주문취소미국 | `POST /api/v1/spao2106` | 미국 | 확장 | `cancelReservedOrder` | `spec-only` | - | [Tkb_SPAO2106_B2C](https://github.com/kbsecurities/kb-openapi/blob/159480c/frontend/src/app/openapi-test/samples.generated.json#Tkb_SPAO2106_B2C) | 미국 예약주문 취소. 종목코드와 취소주문번호(cncl_ordr_no)에 예약주문번호를 넣고, 설명이 없는 나머지 입력은 비워 보냅니다. 라이브 미검증입니다. |
+| 예약주문조회 | `POST /api/v1/spqo2105` | 미국 | 확장 | `fetchOverseasReservedOrders` | `spec-only` | - | [O_bb5a5c65-9eaf-4d69-8e4d-673b9c8bf70c#G_overseas#A_f46f8321-4b4b-4105-9582-eb69b3ab7425](https://openapi.kbsec.com/apidoc_b2c#O_bb5a5c65-9eaf-4d69-8e4d-673b9c8bf70c#G_overseas#A_f46f8321-4b4b-4105-9582-eb69b3ab7425) | 미국 예약주문 목록. 예약일자와 종목으로 거르고 연속키(`cn_key`)로 이어 받습니다. 취소(`SPAO2106`)의 취소주문번호에 예약주문일련번호를 넣으면 되는지는 명세에 없어 확인하지 못했습니다. 라이브 미검증입니다. |
 | 체결현황 | `POST /api/v1/spqm2204` | 미국 | 확장 | `fetchOverseasOrderStatus` | `real` | - | [Tkb_SPQM2204_B2C](https://github.com/kbsecurities/kb-openapi/blob/159480c/frontend/src/app/openapi-test/samples.generated.json#Tkb_SPQM2204_B2C) | 체결구분 0 전체, 1 체결, 2 미체결의 주문 목록입니다. `fetchOverseasOrders`(SPQM1818)와 같은 모양에 단축종목코드(`shrt_is_cd`)를 더 줍니다. 시작과 종료 주문일자가 필수 입력이라 `since`가 없으면 `ArgumentsRequired`를 던지고, 날짜는 SPQM1818처럼 미국 현지 일자입니다. 체결구분, 매매구분, 거래구분은 설명된 전체(`0`, `99`, `0`)를 보내고, 설명이 없는 해외거래소구분, ISO코드, 원화통합증거금신청여부, 다이렉트인덱싱여부는 비워 보냅니다. `fetchOpenOrders`에는 합치지 않았습니다. 실계좌(2026-09-24) 최근 30일 조회에서 행 필드 이름(`shrt_is_cd`, `shrt_is_nm`, `ordr_st_nm` 등)이 명세와 같았습니다. 실계좌(2026-09-28, 9월 24일부터 27일까지 조회)에서 기타매매구분코드(`etc_trd_ccd`)는 `01` 5행, `02` 2행이었고, 거래구분명(`dl_clsf_nm`)의 매도 5행, 매수 2행과 짝지어 왔습니다. 입력 매매구분(`trd_clsf`)을 `01`로 주면 `01` 행만, `02`로 주면 `02` 행만 왔습니다. 그래서 `01`을 매도, `02`를 매수로 보고 `side`를 채웁니다. |
 | 주문번호별주문내역 | `POST /api/v1/spqm1818` | 미국 | 확장 | `fetchOverseasOrders` | `spec-only` | - | [Tkb_SPQM1818_B2C](https://github.com/kbsecurities/kb-openapi/blob/159480c/frontend/src/app/openapi-test/samples.generated.json#Tkb_SPQM1818_B2C) | 주문번호별 주문내역(체결과 미체결). 응답에 티커가 없어 표준종목코드를 원문으로 주고, 주문상태도 이름만 와서 원문으로 둡니다. 그래서 해외 fetchOrder에는 아직 합치지 않았습니다. 주문일자는 미국 현지 일자로 보냅니다. |
 | 주문체결조회 | `POST /api/v1/spqm2103` | 미국 | 통합 | `fetchMyTrades` | `real` | - | [Tkb_SPQM2103_B2C](https://github.com/kbsecurities/kb-openapi/blob/159480c/frontend/src/app/openapi-test/samples.generated.json#Tkb_SPQM2103_B2C) | 체결구분 ccls_clsf의 값 체계가 국내와 다릅니다. 명세는 1 전체, 2 체결, 3 미체결입니다. 코드는 1(KBSEC_CCLS_FILLED)을 보내므로 명세대로면 전체 조회가 됩니다. 3을 보내 해외 fetchOpenOrders를 만들 수 있습니다. 실계좌(2026-09-25)에서 4행을 받았고, 거래구분명(`dl_clsf_nm`)이 모두 매도여서 `side`를 모두 sell로 읽었습니다. 그날 미체결 주문이 없어 1이 전체인지 체결만인지는 판정하지 못했습니다. |

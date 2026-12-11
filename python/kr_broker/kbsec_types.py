@@ -92,6 +92,14 @@ KBSEC_TR = {
     'CHART_US': 'GSC10060',
     # 해외 시간대별체결
     'TRADES_TIMELINE_US': 'GSA10020',
+    # 해외 거래량상위
+    'RANK_VOLUME_US': 'GSA10150',
+    # 해외 시가총액상위
+    'RANK_MARKET_CAP_US': 'GSA10170',
+    # 해외 신고/신저
+    'NEW_HIGH_LOW_US': 'GSS10180',
+    # 해외 시세분석(전일대비, 52주 신고·신저, PER, EPS, 배당수익률, 거래대금 순위)
+    'MARKET_ANALYSIS_US': 'GSA10600',
     # 계좌별주문체결조회
     'TRADES_KR': 'SSQM2341',
     # 해외 주문체결조회. 해외 체결 확정의 조달처이며, 해외 체결은 국내 체결 TR 에 없다.
@@ -170,6 +178,8 @@ KBSEC_TR = {
     'RESERVED_ORDER_US': 'SPAO2104',
     # 예약주문취소(미국)
     'RESERVED_CANCEL_US': 'SPAO2106',
+    # 예약주문조회(미국)
+    'RESERVED_ORDERS_US': 'SPQO2105',
     # 해외 주문번호별주문내역
     'ORDER_HISTORY_US': 'SPQM1818',
     # 원마켓플러스 주문가능금액(종목·가격 지정). 원화환산 주문가능액을 준다.

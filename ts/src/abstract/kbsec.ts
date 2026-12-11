@@ -38,6 +38,10 @@ export const KBSEC_API_TREE: Dict = {
             'gss10040': { cost: 1 },
             'gsc10060': { cost: 1 },
             'gsa10020': { cost: 1 },
+            'gsa10150': { cost: 1 },
+            'gsa10170': { cost: 1 },
+            'gss10180': { cost: 1 },
+            'gsa10600': { cost: 1 },
             'ssqm0004': { cost: 1 },
             'ssqm1801': { cost: 1 },
             'ssqm2952': { cost: 1 },
@@ -77,6 +81,7 @@ export const KBSEC_API_TREE: Dict = {
             'spqn5473': { cost: 1 },
             'spao2104': { cost: 1, order: true },
             'spao2106': { cost: 1, order: true },
+            'spqo2105': { cost: 1 },
             'spqm1818': { cost: 1 },
             'skqm2106': { cost: 1 },
             'spqm3390': { cost: 1 },
@@ -127,6 +132,10 @@ export interface KbsecImplicitApi {
     privatePostGss10040: ImplicitApiMethod;
     privatePostGsc10060: ImplicitApiMethod;
     privatePostGsa10020: ImplicitApiMethod;
+    privatePostGsa10150: ImplicitApiMethod;
+    privatePostGsa10170: ImplicitApiMethod;
+    privatePostGss10180: ImplicitApiMethod;
+    privatePostGsa10600: ImplicitApiMethod;
     privatePostSsqm0004: ImplicitApiMethod;
     privatePostSsqm1801: ImplicitApiMethod;
     privatePostSsqm2952: ImplicitApiMethod;
@@ -166,6 +175,7 @@ export interface KbsecImplicitApi {
     privatePostSpqn5473: ImplicitApiMethod;
     privatePostSpao2104: ImplicitApiMethod;
     privatePostSpao2106: ImplicitApiMethod;
+    privatePostSpqo2105: ImplicitApiMethod;
     privatePostSpqm1818: ImplicitApiMethod;
     privatePostSkqm2106: ImplicitApiMethod;
     privatePostSpqm3390: ImplicitApiMethod;

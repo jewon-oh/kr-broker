@@ -8,7 +8,7 @@ import pytest
 from kr_broker import us_market_hours
 from kr_broker.krx_sell_tax import krx_sell_tax_rate
 from kr_broker.krx_trading_hours import (
-    KRX_SPECIAL_SESSION_DAYS, check_krx_trading_hours_at, get_krx_market_phase, get_nxt_session, get_time_until_krx_open, is_krx_business_day_kst,
+    KRX_SPECIAL_SESSION_DAYS, check_krx_trading_hours_at, get_krx_market_phase, get_nxt_session, get_time_until_krx_open, is_krx_after_market_open, is_krx_business_day_kst,
     is_nxt_extended_tradable, krx_auction_buy_block_reason, krx_order_block_reason, krx_regular_session_of,
 )
 from kr_broker.market_calendar import (
@@ -234,6 +234,17 @@ def test_krx_order_block_reason() -> None:
     assert krx_order_block_reason(_kst(15, 25), sessions=('nxt',)) == 'NXT 거래시간 외 (session=krx-closing-auction)'
     assert krx_order_block_reason(_kst(16, 30), sessions=('regular', 'nxt')) is None
     assert (krx_order_block_reason(_kst(21, 30), sessions=('regular', 'nxt')) or '').endswith('(NXT session=closed)')
+
+
+def test_krx_after_market_gate() -> None:
+    # KRX 애프터마켓(16:00~20:00)만 연다. 주말과 휴장일은 닫혀 있다.
+    assert krx_order_block_reason(_kst(15, 59, 59), sessions=('krx-after',)) == 'KRX 애프터마켓 거래시간 외 (16:00~20:00)'
+    assert krx_order_block_reason(_kst(16, 0), sessions=('krx-after',)) is None
+    assert krx_order_block_reason(_kst(19, 59, 59), sessions=('krx-after',)) is None
+    assert krx_order_block_reason(_kst(20, 0), sessions=('krx-after',)) == 'KRX 애프터마켓 거래시간 외 (16:00~20:00)'
+    assert is_krx_after_market_open(utc(2026, 9, 24, 8)) is False  # 휴장일 17:00
+    assert is_krx_after_market_open(utc(2026, 9, 26, 8)) is False  # 토요일 17:00
+    assert is_krx_after_market_open(_kst(17, 0)) is True
 
 
 def test_us_order_block_reason() -> None:
