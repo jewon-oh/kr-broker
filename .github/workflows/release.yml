@@ -203,3 +203,35 @@ jobs:
         with:
           packages-dir: python-dist
           skip-existing: true
+
+  # 두 레지스트리에 게시한 뒤 GitHub Release 를 만든다. 본문은 CHANGELOG.md 의 그 버전 절이다.
+  # 0.8.0~0.9.0 은 이 잡이 없어 Release 가 빠졌고 손으로 채웠다. 이미 있으면 건너뛴다.
+  github-release:
+    needs: [build, publish, publish-pypi]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: GitHub Release 만들기
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.build.outputs.version }}
+          DIST_TAG: ${{ needs.build.outputs.dist_tag }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG 는 이미 있다. 건너뛴다."
+            exit 0
+          fi
+          # «## [버전]» 줄 다음부터 다음 «## [» 줄 앞까지.
+          awk -v v="$VERSION" 'index($0, "## [" v "]") == 1 { f = 1; next } /^## \[/ { if (f) exit } f' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            echo "CHANGELOG.md 에 [$VERSION] 절이 없다." >&2
+            exit 1
+          fi
+          if [ "$DIST_TAG" = latest ]; then flags=--latest; else flags=--prerelease; fi
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" $flags
