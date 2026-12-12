@@ -124,6 +124,51 @@ jobs:
           "$RUNNER_TEMP/pip-audit/bin/python" -m pip install --require-hashes -r python/requirements/pip-audit.txt
           "$RUNNER_TEMP/pip-audit/bin/python" -m pip_audit --progress-spinner off --disable-pip -r python/requirements/runtime.txt
 
+  # 게시물을 릴리스 때와 같은 방법으로 만들어 미리 검사한다. 0.8.0 npm 게시 실패(tarball 경로를 ./ 없이 넘김)는
+  # 실제 태그에서야 드러났다. 여기서는 같은 명령을 --dry-run 으로 돌리고, 만든 tarball·wheel 을 빈 환경에 설치해 불러 본다.
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: npm tarball 만들기와 게시 시험(--dry-run)
+        run: |
+          mkdir -p package-out
+          npm pack --ignore-scripts --pack-destination package-out
+          set -- package-out/*.tgz
+          if [ "$#" -ne 1 ]; then echo "tarball 이 하나가 아니다: $*" >&2; exit 1; fi
+          # release.yml 의 게시 명령과 같은 꼴이다. 게시 명령을 바꾸면 여기도 바꾼다.
+          npm publish "./$1" --dry-run --access public --tag latest
+      - name: tarball 을 빈 프로젝트에 설치해 불러 보기
+        run: |
+          tgz="$(realpath package-out/*.tgz)"
+          mkdir "$RUNNER_TEMP/consumer" && cd "$RUNNER_TEMP/consumer"
+          npm init -y >/dev/null
+          npm install --ignore-scripts --no-audit --no-fund "$tgz"
+          node --input-type=module -e 'const m = await import("@jjwohh/kr-broker"); if (!Object.keys(m).length) throw new Error("내보낸 것이 없다"); console.log(Object.keys(m).length, "exports")'
+          node -e 'const m = require("@jjwohh/kr-broker"); console.log(Object.keys(m).length, "exports (require)")' || echo "require 로는 불러오지 않는 패키지다(ESM 전용)."
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: sdist·wheel 만들기와 빈 venv 에 설치해 불러 보기
+        run: |
+          python -m pip install --require-hashes -r python/requirements/ci.txt
+          (cd python && python -m hatchling build -t sdist -t wheel -d ../python-dist)
+          ls -l python-dist
+          python -m venv "$RUNNER_TEMP/wheel-venv"
+          "$RUNNER_TEMP/wheel-venv/bin/python" -m pip install --require-hashes -r python/requirements/runtime.txt
+          "$RUNNER_TEMP/wheel-venv/bin/python" -m pip install --no-deps python-dist/*.whl
+          cd "$RUNNER_TEMP" && "$RUNNER_TEMP/wheel-venv/bin/python" -c 'import kr_broker; print("kr_broker", kr_broker.__version__)'
+
   # 운영 의존성만 검사한다. 개발 의존성의 취약점은 배포물에 실리지 않는다.
   audit:
     runs-on: ubuntu-latest
@@ -147,9 +192,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     if: always()
-    needs: [typecheck, test, python, audit]
+    needs: [typecheck, test, python, audit, package]
     steps:
       - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: |
-          echo "typecheck, test, python, audit 중 실패하거나 취소된 잡이 있다."
+          echo "typecheck, test, python, audit, package 중 실패하거나 취소된 잡이 있다."
           exit 1
