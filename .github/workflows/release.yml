@@ -17,8 +17,39 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # 태그가 가리키는 커밋의 main CI 가 통과했을 때만 게시한다. 0.9.0 은 main CI 가 실패한 커밋(c895baa)에 태그가 붙었다.
+  # CI 는 main push 에서만 push 이벤트로 돌므로, 통과한 push 실행이 있으면 그 커밋은 main 에 있다.
+  # 태그를 머지 직후에 밀면 CI 가 아직 돌고 있을 수 있어 끝날 때까지 기다린다.
+  ci-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      actions: read
+    steps:
+      - name: 태그 커밋의 main CI 가 통과했는지
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 70); do
+            runs="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yaml --commit "$GITHUB_SHA" --event push --json status,conclusion,url)"
+            if echo "$runs" | jq -e 'any(.[]; .conclusion == "success")' >/dev/null; then
+              echo "main CI 통과: $(echo "$runs" | jq -r '[.[] | select(.conclusion == "success")][0].url')"
+              exit 0
+            fi
+            if ! echo "$runs" | jq -e 'any(.[]; .status != "completed")' >/dev/null; then
+              echo "커밋 $GITHUB_SHA 에 통과한 main CI 실행이 없다(main 밖의 커밋이거나 CI 가 실패했다). CI 를 다시 돌려 통과시킨 뒤 태그를 다시 민다." >&2
+              echo "$runs" >&2
+              exit 1
+            fi
+            echo "main CI 가 아직 돌고 있다. 30초 뒤 다시 본다."
+            sleep 30
+          done
+          echo "main CI 를 35분 기다렸지만 끝나지 않았다." >&2
+          exit 1
+
   # 빌드와 검사는 OIDC 권한 없이 돈다. 의존성 설치 스크립트나 테스트가 게시 토큰을 요청할 수 없게 하려는 것이다.
   build:
+    needs: ci-gate
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -141,6 +172,7 @@ jobs:
 
   # Python 판(PyPI 의 kr-broker). npm 과 같은 태그로 같이 게시한다. 빌드는 OIDC 권한 없이 돈다.
   build-python:
+    needs: ci-gate
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
