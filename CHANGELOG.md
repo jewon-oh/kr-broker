@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### 바뀜
+
+- 릴리스 워크플로가 npm·PyPI 게시 뒤 CHANGELOG의 해당 절로 GitHub Release를 만듭니다. 0.8.0~0.9.0은 Release가 빠져 있어 손으로 채웠습니다.
+
 ## [0.9.0] - 2026-12-12
 
 ### 추가

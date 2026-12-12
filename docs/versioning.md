@@ -48,9 +48,9 @@ TypeScript 판은 0.7.0부터 npm에 `@jjwohh/kr-broker`로, Python 판은 0.8.0
 
 ## 릴리스
 
-- 버전마다 `v<버전>` 태그를 만들고, GitHub Release에 CHANGELOG의 해당 절을 옮깁니다. 만든 태그는 옮기거나 지우지 않습니다.
+- 버전마다 `v<버전>` 태그를 만듭니다. 만든 태그는 옮기거나 지우지 않습니다.
 - 태그를 만들기 전에 버전 번호 세 곳(`package.json`, `python/pyproject.toml`, `python/kr_broker/__init__.py`)과 README, `python/README.md`의 설치 예시를 새 태그로 바꿉니다.
-- `v<버전>` 태그를 push 하면 `.github/workflows/release.yml`이 npm과 PyPI에 게시합니다(Trusted Publishing, provenance). 태그는 `package.json`과 `python/pyproject.toml`의 버전과 같아야 합니다. 처음 설정하는 절차는 README의 npm·PyPI 게시 절에 있습니다.
+- `v<버전>` 태그를 push 하면 `.github/workflows/release.yml`이 npm과 PyPI에 게시하고(Trusted Publishing, provenance), CHANGELOG의 해당 절로 GitHub Release를 만듭니다. 하이픈이 든 시험판은 Release도 시험판으로 표시됩니다. 태그는 `package.json`과 `python/pyproject.toml`의 버전과 같아야 합니다. 처음 설정하는 절차는 README의 npm·PyPI 게시 절에 있습니다.
 
 ## 증권사 API 변경 대응
 
