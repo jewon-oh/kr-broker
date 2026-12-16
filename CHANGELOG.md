@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-16
+
 ### 추가
 
 - KB증권 확장 메서드 11개를 더했습니다. 공식 TR 가운데 공개 메서드가 없던 것들입니다. 모두 실계좌로는 확인하지 못했습니다. 조회 메서드(`fetchOverseasStockMaster`, `fetchTotalAssetValuation`, `fetchHoldingQuantities`, `fetchOverseasPnlToday`, `fetchOverseasPnlPeriod`, `fetchOrderExecutionStatus`, `fetchRealtimeOrderExecutions`, `fetchCurrencyDeposits`, `fetchOverseasBalanceValuation`)는 `I446`(권한 없음)이나 `H049`(원마켓 미신청)로 거절당하면 같은 인스턴스에서 그 TR을 다시 보내지 않고 요청 없이 같은 오류를 던집니다. KB증권이 잘못된 조회의 과도한 반복을 계정 제한 사유로 들기 때문입니다. 새 인스턴스를 만들면 풀립니다. 인자와 결과 타입은 `kbsec`에서 내보냅니다. Python 판도 같습니다.
@@ -385,7 +387,8 @@
 - ccxt식 통합 자료 구조(`Market`, `Ticker`, `Order`, `Trade`, `Balances`)와 오류 계층(`ExchangeError` 계열)을 따랐고, 주문 접수 여부를 모를 때 던지는 `OrderOutcomeUnknown`을 추가했습니다.
 - 증권사 캘린더 API로 받는 휴장일, 토큰 발급 잠금, 증권사별 호출 한도를 넣었습니다.
 
-[Unreleased]: https://github.com/jewon-oh/kr-broker/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/jewon-oh/kr-broker/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/jewon-oh/kr-broker/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/jewon-oh/kr-broker/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/jewon-oh/kr-broker/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/jewon-oh/kr-broker/compare/v0.7.1...v0.8.0
