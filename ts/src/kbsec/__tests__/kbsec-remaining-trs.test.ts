@@ -78,34 +78,38 @@ describe('배선', () => {
 });
 
 describe('fetchOverseasStockMaster (SIAM4983)', () => {
-    const row = { stnd_is_cd: 'US0000000001', shrt_is_cd: 'AAPL', hngl_is_nm: '애플', eng_is_nm: 'APPLE INC', frex_cd: 'NAS', dl_crncy_cd: 'USD', dcml_trd_f: '1' };
-    const blank = { stnd_is_cd: '', shrt_is_cd: '', hngl_is_nm: '', eng_is_nm: '', frex_cd: '', dl_crncy_cd: '', dcml_trd_f: '' };
+    const row = { stnd_is_cd: 'US0000000001', symbl_is_cd: 'AAPL', iso_cd: 'US', hngl_is_nm: '애플', eng_is_nm: 'APPLE INC', frex_cd: 'NAS', dl_crncy_cd: 'USD', dcml_trd_f: '1' };
+    const blank = { stnd_is_cd: '', symbl_is_cd: '', iso_cd: '', hngl_is_nm: '', eng_is_nm: '', frex_cd: '', dl_crncy_cd: '', dcml_trd_f: ' ' };
 
-    it('filter 의 키 중 입력 필드 이름에 드는 것만 문자열로 보내고 나머지는 입력 레이아웃대로 비운다', async () => {
+    it('stnd_is_cd 에 티커를 보내고, params 는 입력 필드 이름에 드는 키만 더하며 stnd_is_cd 는 덮지 못한다', async () => {
         routeTr(mockFetch, { [KBSEC_TR.MASTER_OVERSEAS]: { Record1: [row] } });
 
-        await newExchange().fetchOverseasStockMaster({ shrt_is_cd: 'AAPL', iso_cd: 840, bogus: 'x', stnd_is_cd: null });
+        await newExchange().fetchOverseasStockMaster('AAPL/USD', { iso_cd: 840, bogus: 'x', stnd_is_cd: 'OTHER' });
 
         const body = trBody(mockFetch, KBSEC_TR.MASTER_OVERSEAS).dataBody;
         expect(Object.keys(body)).toEqual([...KBSEC_TR_INPUTS.SIAM4983!]);
-        expect(body.shrt_is_cd).toBe('AAPL');
+        expect(body.stnd_is_cd).toBe('AAPL');
         expect(body.iso_cd).toBe('840');
-        expect(body.stnd_is_cd).toBe('');
         expect(body).not.toHaveProperty('bogus');
+        expect(Object.entries(body).filter(([, value]) => value !== '').map(([key]) => key)).toEqual(['stnd_is_cd', 'iso_cd']);
     });
 
-    it('filter 가 없으면 입력을 전부 비워 보낸다', async () => {
+    it('티커만 줘도 받고, 심볼이 없으면 요청 없이 ArgumentsRequired, 국내 종목이면 NotSupported 다', async () => {
         routeTr(mockFetch, { [KBSEC_TR.MASTER_OVERSEAS]: { Record1: [row] } });
 
-        await newExchange().fetchOverseasStockMaster();
-
-        expect(Object.values(trBody(mockFetch, KBSEC_TR.MASTER_OVERSEAS).dataBody).every((value) => value === '')).toBe(true);
+        await newExchange().fetchOverseasStockMaster('AAPL');
+        expect(trBody(mockFetch, KBSEC_TR.MASTER_OVERSEAS).dataBody.stnd_is_cd).toBe('AAPL');
+        mockFetch.mockClear();
+        await expect(newExchange().fetchOverseasStockMaster(undefined as never)).rejects.toThrow(ArgumentsRequired);
+        await expect(newExchange().fetchOverseasStockMaster('')).rejects.toThrow(ArgumentsRequired);
+        await expect(newExchange().fetchOverseasStockMaster('005930/KRW')).rejects.toThrow(NotSupported);
+        expect(calledTrs(mockFetch)).toEqual([]);
     });
 
     it('행을 옮기고 값이 전부 빈 행은 거른다', async () => {
         routeTr(mockFetch, { [KBSEC_TR.MASTER_OVERSEAS]: { grid_cnt: '2', Record1: [row, blank] } });
 
-        const rows = await newExchange().fetchOverseasStockMaster({});
+        const rows = await newExchange().fetchOverseasStockMaster('AAPL/USD');
 
         expect(rows).toHaveLength(1);
         expect(rows[0]).toMatchObject({
@@ -119,13 +123,13 @@ describe('fetchOverseasStockMaster (SIAM4983)', () => {
             ? tokenOk()
             : envelope({ processFlag: 'A', processCode: '1861', processMessage: '조회할 자료가 없습니다.' }, { Record1: [blank, blank] }));
 
-        await expect(newExchange().fetchOverseasStockMaster({})).resolves.toEqual([]);
+        await expect(newExchange().fetchOverseasStockMaster('AAPL/USD')).resolves.toEqual([]);
     });
 
     it('통화가 USD 가 아니면 symbol 을 채우지 않는다', async () => {
         routeTr(mockFetch, { [KBSEC_TR.MASTER_OVERSEAS]: { Record1: [{ ...row, dl_crncy_cd: 'HKD' }] } });
 
-        const rows = await newExchange().fetchOverseasStockMaster({});
+        const rows = await newExchange().fetchOverseasStockMaster('AAPL/USD');
 
         expect(rows[0]!.symbol).toBeUndefined();
         expect(rows[0]!.currency).toBe('HKD');
@@ -687,7 +691,7 @@ describe('fetchOverseasBalanceValuation (SPQO2226)', () => {
 describe('영구 실패 래치 — 첫 I446 뒤에는 요청 없이 같은 오류를 다시 던진다', () => {
     const at = KR_REGULAR.getTime();
     const cases: [string, string, (exchange: kbsec) => Promise<unknown>][] = [
-        ['fetchOverseasStockMaster', KBSEC_TR.MASTER_OVERSEAS, (e) => e.fetchOverseasStockMaster({})],
+        ['fetchOverseasStockMaster', KBSEC_TR.MASTER_OVERSEAS, (e) => e.fetchOverseasStockMaster('AAPL/USD')],
         ['fetchTotalAssetValuation', KBSEC_TR.ASSET_VALUATION_TOTAL, (e) => e.fetchTotalAssetValuation({ inquiryBy: 'customer', basis: 'account', securities: 'stock' })],
         ['fetchHoldingQuantities', KBSEC_TR.HOLDINGS, (e) => e.fetchHoldingQuantities()],
         ['fetchOverseasPnlToday', KBSEC_TR.PNL_TODAY_US, (e) => e.fetchOverseasPnlToday(at, { marginType: 'krw', currencyBasis: 'foreign', exchangeRate: 'standard' })],

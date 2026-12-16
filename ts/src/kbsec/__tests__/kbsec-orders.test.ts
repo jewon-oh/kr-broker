@@ -795,8 +795,8 @@ describe('fetchOpenOrders·fetchOrder', () => {
         expect(orders.map(o => o.id)).toEqual(['O1']);
     });
 
-    // KB 미체결 행에는 주문 시각의 날짜가 없다. 기본 필터는 timestamp 가 없는 항목을 전부 버려서 since 를 주면 목록이 통째로 비었다.
-    it('since 를 주어도 미체결이 사라지지 않는다 — 주문 시각이 없어 since 는 적용하지 않는다', async () => {
+    // 명세에는 행마다 주문일자·주문시간이 있지만 실응답에 오는지 확인하지 못했다. timestamp 가 없는 항목을 기본 필터가 전부 버려서 since 를 주면 목록이 통째로 비었다.
+    it('since 를 주어도 미체결이 사라지지 않는다 — 주문 시각이 없을 수 있어 since 는 적용하지 않는다', async () => {
         routeTr(mockFetch, { [KBSEC_TR.TRADES_KR]: OPEN_ROWS });
 
         const withSince = await newExchange().fetchOpenOrders(undefined, Date.now() - 60_000);
@@ -827,8 +827,11 @@ describe('fetchOpenOrders·fetchOrder', () => {
         expect(await newExchange().fetchOpenOrders()).toEqual([]);
     });
 
-    it('해외 미체결은 지원하지 않는다', async () => {
-        await expect(newExchange().fetchOpenOrders('AAPL/USD')).rejects.toThrow(NotSupported);
+    it('해외 심볼은 NotSupported 가 아니라 미국 미체결(SPQM2204)만 조회한다 — 국내 TR 은 부르지 않는다', async () => {
+        routeTr(mockFetch, { [KBSEC_TR.ORDER_STATUS_US]: { Record1: [] } });
+
+        await expect(newExchange().fetchOpenOrders('AAPL/USD')).resolves.toEqual([]);
+        expect(calledTrs(mockFetch)).toEqual([KBSEC_TR.ORDER_STATUS_US.toLowerCase()]);
     });
 
     it('fetchOrder — 미체결 목록에 있으면 open 이고 체결내역의 합계가 체결수량이다', async () => {

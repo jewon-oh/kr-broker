@@ -718,9 +718,9 @@ export type KbsecRowSide = 'buy' | 'sell' | 'unknown';
 export interface KbsecOverseasStockMasterRow {
     /** 통합 심볼(`AAPL/USD`). 통화가 `USD` 이고 단축코드가 있을 때만 채운다. 이 라이브러리는 미국 주식만 거래한다 */
     symbol?: string | undefined;
-    /** 단축종목코드(`shrt_is_cd`) */
+    /** 티커. 출력의 `symbl_is_cd` 를 먼저 읽고 없으면 단축종목코드(`shrt_is_cd`) */
     code: string;
-    /** 표준종목코드(`stnd_is_cd`) */
+    /** 표준종목코드(`stnd_is_cd`, 예 `US67066G1040`) */
     standardCode: string;
     /** 종목명(`hngl_is_nm`) */
     name: string;
@@ -730,7 +730,7 @@ export interface KbsecOverseasStockMasterRow {
     exchange: string;
     /** 거래통화코드(`dl_crncy_cd`). 비면 통화코드(`crncy_cd`) */
     currency: string;
-    /** 소수점매매여부(`dcml_trd_f`) 원문. 값 체계가 명세에 없어 변환하지 않는다 */
+    /** 소수점매매여부(`dcml_trd_f`) 원문. 값의 뜻이 명세에 없어 변환하지 않는다(공식 샘플에서 소수점 매매가 되는 종목은 `'1'`) */
     fractional: string;
     info: Record<string, unknown>;
 }
