@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "checkedOn": "2026-09-21",
+  "checkedOn": "2026-12-16",
   "brokers": [
     "kis",
     "toss",
@@ -203,8 +203,8 @@
         },
         "kbsec": {
           "status": "미구현",
-          "constraint": "해외 종목 목록 API(`SIAM4983`)가 있습니다. 국내 종목 목록 API는 확인 불가입니다",
-          "note": "`loadMarkets()`가 요청 없이 끝나고 심볼 형식으로 종목을 판별합니다. 해외 종목 목록 API `SIAM4983`을 아직 쓰지 않아 미구현으로 적었습니다.",
+          "constraint": "해외 종목은 `fetchOverseasStockMaster`(`SIAM4983`)로 종목 단위로만 조회하고 종목 목록은 없습니다. 국내 종목 목록 API는 확인 불가입니다",
+          "note": "`loadMarkets()`가 요청 없이 끝나고 심볼 형식으로 종목을 판별합니다. 해외 종목 마스터 `SIAM4983`은 확장 메서드 `fetchOverseasStockMaster`가 티커 하나씩 조회합니다. 실계좌에서 입력 없이 부르면 빈 행만 와서 전 종목 목록으로 쓸 수 없고, 이 결과로 `fetchMarkets`를 채우지 않아 미구현으로 적었습니다.",
           "apis": [
             "SIAM4983"
           ]
@@ -458,6 +458,65 @@
       }
     },
     {
+      "id": "fetchAccounts",
+      "name": "계좌 목록",
+      "group": "계좌",
+      "hasKeys": [
+        "fetchAccounts"
+      ],
+      "methods": [
+        "fetchAccounts"
+      ],
+      "cells": {
+        "kis": {
+          "status": "증권사 없음",
+          "constraint": "공식 API 목록에 계좌 목록 조회가 없습니다. 계좌번호는 `uid`로 직접 줍니다"
+        },
+        "toss": {
+          "status": "지원",
+          "constraint": "ccxt `Account` 모양으로 돌려주고 계좌 통화(`code`)는 비어 있습니다",
+          "apis": [
+            "GET /accounts"
+          ]
+        },
+        "kbsec": {
+          "status": "증권사 없음",
+          "constraint": "공식 API 목록에 계좌 목록 조회가 없습니다. TR이 계좌번호를 받지 않습니다"
+        }
+      }
+    },
+    {
+      "id": "signIn",
+      "name": "토큰 발급",
+      "group": "계좌",
+      "hasKeys": [
+        "signIn"
+      ],
+      "methods": [
+        "signIn"
+      ],
+      "cells": {
+        "kis": {
+          "status": "미구현",
+          "constraint": "토큰 발급 API(`POST /oauth2/tokenP`)는 요청 앞에서 자동으로 부르고 `signIn` 공개 메서드는 없습니다",
+          "apis": [
+            "examples_llm/auth/auth_token"
+          ]
+        },
+        "toss": {
+          "status": "지원",
+          "constraint": "토큰을 강제로 새로 발급합니다. 이전 토큰이 무효가 되고 같은 앱키를 쓰는 다른 프로세스에도 영향을 줍니다",
+          "apis": [
+            "POST /oauth2/token"
+          ]
+        },
+        "kbsec": {
+          "status": "미구현",
+          "constraint": "토큰은 요청 앞에서 자동으로 준비하고 `signIn` 공개 메서드는 없습니다"
+        }
+      }
+    },
+    {
       "id": "createOrder",
       "name": "지정가와 시장가",
       "group": "주문",
@@ -524,15 +583,19 @@
         },
         "kbsec": {
           "status": "부분",
-          "constraint": "국내는 매수는 금액 기준(`params.cost` 원화 필수), 매도는 수량 기준으로 냅니다(취소는 없고, 주문 내역은 `fetchFractionalOrders`로 읽습니다). 해외(미국)는 금액 기준 매수만 됩니다",
+          "constraint": "국내는 매수는 금액 기준(`params.cost` 원화 필수), 매도는 수량 기준으로 냅니다. 해외(미국)는 금액 기준 시장가 매수(`createMarketBuyOrderWithCost`)와 수량 기준 시장가 매도(`createOrder`의 `params.fractional`)만 됩니다. 취소는 통합 `cancelOrder`가 아니라 `cancelFractionalOrder`와 `cancelOverseasFractionalOrder`로 하고, 주문 내역은 `fetchFractionalOrders`로 읽습니다",
           "methods": [
             "createOrder",
-            "createMarketBuyOrderWithCost"
+            "createMarketBuyOrderWithCost",
+            "cancelFractionalOrder",
+            "cancelOverseasFractionalOrder"
           ],
           "apis": [
             "SSAM5762",
             "SSAM5763",
-            "SKAM2201"
+            "SSAM5764",
+            "SKAM2201",
+            "SKAM2202"
           ]
         }
       }
@@ -563,7 +626,7 @@
         "kbsec": {
           "status": "부분",
           "constraint": "미국 시장가 매수만 지원합니다",
-          "note": "소수점매도/매수주문(SKAM2201)을 금액 기준(amt_q_clsf='0')으로 부릅니다. 이 TR의 주문유형코드는 SKAM2101과 다른 코드표를 써서 유사시장가(E)만 씁니다. 수량 기준·매도는 아직 안 씁니다.",
+          "note": "소수점매도/매수주문(SKAM2201)을 금액 기준(amt_q_clsf='0')으로 부릅니다. 이 TR의 주문유형코드는 SKAM2101과 다른 코드표를 써서 유사시장가(E)만 씁니다. 수량 기준 매도는 `createOrder`의 `params.fractional`로 냅니다.",
           "apis": [
             "SKAM2201"
           ]
@@ -711,7 +774,7 @@
         },
         "kbsec": {
           "status": "대체",
-          "constraint": "국내만 지원합니다"
+          "constraint": "국내와 미국 미체결을 모두 취소합니다. 미국 소수점 주문은 소수점 취소 TR로 보내고 국내 소수점 주문은 취소하지 않습니다. `params.market`으로 한쪽만 고릅니다"
         }
       }
     },
@@ -801,7 +864,7 @@
         },
         "kbsec": {
           "status": "부분",
-          "constraint": "국내만 지원합니다. `since`는 적용하지 않습니다",
+          "constraint": "국내만 지원합니다. `since`는 적용하지 않습니다. 주문의 `timestamp`는 주문일자와 주문시간이 형식에 맞을 때만 채웁니다",
           "apis": [
             "SSQM2341"
           ]
@@ -837,7 +900,11 @@
         },
         "kbsec": {
           "status": "부분",
-          "constraint": "국내만 지원합니다. `since`는 적용하지 않습니다"
+          "constraint": "심볼 없이 부르면 국내와 미국을 합쳐 돌려주고 국내만은 `params.market`을 `'KR'`로 줍니다. 미국은 최근 사흘이고 요청이 두 번(일반, 소수점) 나갑니다. 해외 권한이 없는 계좌는 국내 결과만 돌려줍니다. `since`는 적용하지 않습니다",
+          "apis": [
+            "SSQM2341",
+            "SPQM2204"
+          ]
         }
       }
     },
@@ -869,7 +936,7 @@
         },
         "kbsec": {
           "status": "부분",
-          "constraint": "국내만 지원합니다. `since`는 적용하지 않습니다. 체결 내역 상세는 `fetchMyTrades`로 봅니다",
+          "constraint": "국내만 지원합니다. `since`는 적용하지 않습니다. 주문의 `timestamp`는 주문일자와 주문시간이 형식에 맞을 때만 채웁니다. 체결 내역 상세는 `fetchMyTrades`로 봅니다",
           "apis": [
             "SSQM2341"
           ]
@@ -905,7 +972,7 @@
         },
         "kbsec": {
           "status": "부분",
-          "constraint": "국내만 지원합니다. `fetchOrders` 결과에서 취소 주문만 고릅니다. `since`는 적용하지 않습니다",
+          "constraint": "국내만 지원합니다. `fetchOrders` 결과에서 취소 주문만 고릅니다. `since`는 적용하지 않습니다. 주문의 `timestamp`는 주문일자와 주문시간이 형식에 맞을 때만 채웁니다",
           "note": "남은 수량 없이 덜 체결된 주문을 취소로 봅니다. 일부 체결 뒤 취소한 주문도 여기에 듭니다.",
           "apis": [
             "SSQM2341"
@@ -940,7 +1007,8 @@
           "apis": [
             "SSQM2341",
             "SPQM2103"
-          ]
+          ],
+          "constraint": "국내 체결의 `timestamp`는 체결통지시간이 6자리 숫자일 때만 채우고 해외 체결은 채우지 않습니다. `since`는 날짜 단위로만 적용합니다"
         }
       }
     },
