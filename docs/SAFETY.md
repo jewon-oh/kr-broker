@@ -102,7 +102,8 @@ KRX 15:20~15:30은 종가 단일가 매매 시간이고, 이 시간에도 호가
 - 토스증권은 취소를 접수한 주문의 원주문 상세를 조회해 `status`를 정합니다. 취소가 확정되지 않으면 `status`를 비웁니다. 취소가 거절됐을 수도 있으니 `fetchOrder`로 확인합니다.
 - 취소하지 못한 주문은 원래 상태(`open`)로 남습니다. 오류 메시지는 `info.cancelError`에, 오류의 `detail`은 `info.cancelErrorDetail`에 있습니다.
 - 토스증권은 취소하려는 사이에 끝난 주문을 원인 코드대로 `closed`, `canceled`, `rejected`로 옮깁니다.
-- 미체결 조회가 실패하거나 쪽 상한에서 잘리면 하나도 취소하지 않고 던집니다.
+- 미체결 조회가 실패하거나 쪽 상한에서 잘리면 하나도 취소하지 않고 던집니다. KB증권은 국내 미체결을 먼저 취소한 뒤 미국 미체결을 조회하므로, 미국 조회만 실패하면 국내 취소는 끝난 상태에서 던집니다.
+- KB증권은 심볼 없이 부르면 국내와 미국 미체결을 모두 취소합니다. 국내만 취소하려면 `cancelAllOrders(undefined, { market: 'KR' })`로 부릅니다. 미국 소수점 주문은 소수점 취소(`cancelOverseasFractionalOrder`)로 보냅니다. 국내 소수점 주문은 취소하지 않으므로 `cancelFractionalOrder`로 따로 취소합니다.
 
 반환값을 보지 않으면 취소되지 않은 주문을 놓칩니다. `status`가 `open`이거나 비어 있는 항목이 남았는지 확인하십시오.
 
@@ -135,9 +136,9 @@ Python 판도 같은 마감을 둡니다. 비동기 판(`kr_broker.async_support
 |---|---|---|
 | 한국투자증권 | 국내와 미국(미국은 실전만) | `fetchMyTrades` |
 | 토스증권 | 국내와 미국 | `fetchMyTrades`(`emulated`) |
-| KB증권 | 국내만 | `fetchMyTrades` |
+| KB증권 | 국내와 미국(심볼 없이 부르면 합침, 미국은 최근 사흘) | `fetchMyTrades` |
 
-KB증권의 미국 주문은 `fetchOpenOrders`가 조회하지 않으므로 `fetchMyTrades`와 증권사 앱으로 확인합니다.
+KB증권의 `fetchOpenOrders`는 심볼 없이 부르면 국내와 미국 미체결을 합쳐 돌려줍니다. 미국은 일반 주문과 소수점 주문을 요청 두 번으로 나눠 조회하고 최근 사흘만 봅니다. 국내만 보려면 `params.market`에 `'KR'`을 줍니다. 해외 권한이 없는 계좌는 국내 결과만 돌려줍니다. 미국 체결 여부는 `fetchMyTrades`와 증권사 앱으로도 확인합니다.
 
 ### 토스증권의 clientOrderId
 

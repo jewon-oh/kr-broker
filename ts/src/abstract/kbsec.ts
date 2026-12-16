@@ -96,6 +96,16 @@ export const KBSEC_API_TREE: Dict = {
             'ssqm2442': { cost: 1 },
             'ssqm2443': { cost: 1 },
             'spqm5473': { cost: 1 },
+            'siam4983': { cost: 1 },
+            'ssqm0009': { cost: 1 },
+            'spqm2206': { cost: 1 },
+            'spqm2207': { cost: 1 },
+            'ssqm0832': { cost: 1 },
+            'ssqm0833': { cost: 1 },
+            'ssam5764': { cost: 1, order: true },
+            'skam2202': { cost: 1, order: true },
+            'spqm2220': { cost: 1 },
+            'spqo2226': { cost: 1 },
         },
     },
 };
@@ -190,4 +200,14 @@ export interface KbsecImplicitApi {
     privatePostSsqm2442: ImplicitApiMethod;
     privatePostSsqm2443: ImplicitApiMethod;
     privatePostSpqm5473: ImplicitApiMethod;
+    privatePostSiam4983: ImplicitApiMethod;
+    privatePostSsqm0009: ImplicitApiMethod;
+    privatePostSpqm2206: ImplicitApiMethod;
+    privatePostSpqm2207: ImplicitApiMethod;
+    privatePostSsqm0832: ImplicitApiMethod;
+    privatePostSsqm0833: ImplicitApiMethod;
+    privatePostSsam5764: ImplicitApiMethod;
+    privatePostSkam2202: ImplicitApiMethod;
+    privatePostSpqm2220: ImplicitApiMethod;
+    privatePostSpqo2226: ImplicitApiMethod;
 }

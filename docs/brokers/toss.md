@@ -4,7 +4,7 @@
 
 > 이 문서는 생성물입니다. 손으로 고치지 않습니다. `docs/coverage/`의 자료를 고친 뒤 `pnpm docs:gen`을 실행합니다.
 
-조사일은 2026-12-11입니다. 증권사 API를 호출하지 않고 공식 명세와 저장소의 소스를 대조했습니다.
+조사일은 2026-12-16입니다. 증권사 API를 호출하지 않고 공식 명세와 저장소의 소스를 대조했습니다.
 
 전체 기능 표는 [기능별 지원](README.md#기능별-지원)에 있습니다.
 
@@ -44,8 +44,8 @@
 | 모의투자 | 지원하지 않습니다. `setSandboxMode(true)`는 `NotSupported`를 던집니다. |
 | 지원 시장 | 국내(KR), 미국(US) |
 | 호출 한도 | 계정 전체 호출 간격이 100ms(초당 10건)입니다. 여기에 그룹별 한도(`rateLimitBuckets`)를 더합니다. 개장 직후 09:00부터 09:10까지는 일부 그룹의 한도가 절반입니다. |
-| 공식 API | 47개 중 통합 19개, 확장 25개, 암묵과 내부 3개, 미구현 0개 |
-| 커버리지 | 통합과 확장 기준 93.6%, 암묵과 내부 포함 기준 100.0% |
+| 공식 API | 47개 중 통합 21개, 확장 26개, 암묵과 내부 0개, 미구현 0개 |
+| 커버리지 | 통합과 확장 기준 100.0%, 암묵과 내부 포함 기준 100.0% |
 
 ## 커버리지 요약
 
@@ -53,14 +53,14 @@
 
 | 구분 | 공식 API 수 | 통합 | 확장 | 암묵과 내부 | 미구현 | 통합과 확장 기준 | 암묵과 내부 포함 기준 |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Auth | 1 | 0 | 0 | 1 | 0 | 0.0% (0/1) | 100.0% (1/1) |
+| Auth | 1 | 1 | 0 | 0 | 0 | 100.0% (1/1) | 100.0% (1/1) |
 | Market Data | 5 | 4 | 1 | 0 | 0 | 100.0% (5/5) | 100.0% (5/5) |
 | Stock Info | 8 | 1 | 7 | 0 | 0 | 100.0% (8/8) | 100.0% (8/8) |
-| Market Info | 3 | 0 | 2 | 1 | 0 | 66.7% (2/3) | 100.0% (3/3) |
+| Market Info | 3 | 0 | 3 | 0 | 0 | 100.0% (3/3) | 100.0% (3/3) |
 | Ranking | 2 | 0 | 2 | 0 | 0 | 100.0% (2/2) | 100.0% (2/2) |
 | Sector | 5 | 0 | 5 | 0 | 0 | 100.0% (5/5) | 100.0% (5/5) |
 | Market Indicators | 3 | 0 | 3 | 0 | 0 | 100.0% (3/3) | 100.0% (3/3) |
-| Account | 1 | 0 | 0 | 1 | 0 | 0.0% (0/1) | 100.0% (1/1) |
+| Account | 1 | 1 | 0 | 0 | 0 | 100.0% (1/1) | 100.0% (1/1) |
 | Asset | 1 | 1 | 0 | 0 | 0 | 100.0% (1/1) | 100.0% (1/1) |
 | Order | 3 | 3 | 0 | 0 | 0 | 100.0% (3/3) | 100.0% (3/3) |
 | Conditional Order | 3 | 3 | 0 | 0 | 0 | 100.0% (3/3) | 100.0% (3/3) |
@@ -68,7 +68,7 @@
 | Order History | 3 | 3 | 0 | 0 | 0 | 100.0% (3/3) | 100.0% (3/3) |
 | Order Info | 3 | 2 | 1 | 0 | 0 | 100.0% (3/3) | 100.0% (3/3) |
 | Realtime | 4 | 0 | 4 | 0 | 0 | 100.0% (4/4) | 100.0% (4/4) |
-| **합계** | 47 | 19 | 25 | 3 | 0 | 93.6% (44/47) | 100.0% (47/47) |
+| **합계** | 47 | 21 | 26 | 0 | 0 | 100.0% (47/47) | 100.0% (47/47) |
 
 ## 출처
 
@@ -84,7 +84,7 @@
 
 | API 이름 | 엔드포인트 | 시장 | 상태 | 메서드 | 검증 | 제안 | 명세 | 비고 |
 |---|---|---|---|---|---|---|---|---|
-| OAuth2 토큰 발급 | `POST /oauth2/token` | 국내, 미국 | 암묵 | `publicPostOauth2Token` | `spec-only` | - | [명세](https://openapi.tossinvest.com/openapi-docs/latest/openapi.json#/paths/~1oauth2~1token/post) | 공개 래퍼는 없고 `authenticate`가 내부에서 부릅니다. 클라이언트당 유효 토큰은 1개입니다. |
+| OAuth2 토큰 발급 | `POST /oauth2/token` | 국내, 미국 | 통합 | `signIn` | `spec-only` | - | [명세](https://openapi.tossinvest.com/openapi-docs/latest/openapi.json#/paths/~1oauth2~1token/post) | `signIn`이 부릅니다. 메모리와 토큰 저장소의 캐시를 지우고 `authenticate`와 같은 경로(저장소 잠금 포함)로 토큰을 새로 발급합니다. 클라이언트당 유효 토큰은 1개라서 발급하면 이전 토큰이 무효가 되고, 같은 앱키를 쓰는 다른 프로세스의 토큰도 무효가 됩니다. 토큰은 요청 앞에서 자동으로 준비되므로 직접 부를 일은 드뭅니다. 돌려주는 값(`tokenType`, `expiresIn`)에 토큰 값은 넣지 않습니다. 다른 프로세스가 그사이 저장소에 새 토큰을 넣어 이번에 발급하지 않았으면 두 필드는 비어 있습니다. 공개 메서드 `signIn`은 실계좌로 확인하지 못했습니다. |
 
 ### Market Data
 
@@ -113,7 +113,7 @@
 
 | API 이름 | 엔드포인트 | 시장 | 상태 | 메서드 | 검증 | 제안 | 명세 | 비고 |
 |---|---|---|---|---|---|---|---|---|
-| 환율 조회 | `GET /api/v1/exchange-rate` | 국내, 미국 | 암묵 | `privateMarketGetExchangeRate` | `spec-only` | `fetchExchangeRate` (확장) | [명세](https://openapi.tossinvest.com/openapi-docs/latest/openapi.json#/paths/~1api~1v1~1exchange-rate/get) | 내부 `usdKrwRate`가 부르고 공개 래퍼는 없습니다. 참고용 표시 환율입니다. |
+| 환율 조회 | `GET /api/v1/exchange-rate` | 국내, 미국 | 확장 | `fetchExchangeRate` | `spec-only` | - | [명세](https://openapi.tossinvest.com/openapi-docs/latest/openapi.json#/paths/~1api~1v1~1exchange-rate/get) | `fetchExchangeRate`가 부릅니다. 참고용 표시 환율이며 주문 체결 환율이 아닙니다. 기본은 USD 기준 KRW(1달러당 원화)이고 `params.baseCurrency`, `params.quoteCurrency`로 바꿉니다. `rate`는 숫자로 주고 응답 원문은 `info`에 있습니다. 조회가 실패하거나 `rate`가 없거나 0 이하이면 던집니다. 내부 `usdKrwRate`(통합증거금 환산과 고액 주문 판정)도 같은 엔드포인트를 부르지만, 실패하면 옵션 `usdKrwRate`로 폴백하고 5분 캐시를 쓰는 별개 경로입니다. 공개 메서드는 실계좌로 확인하지 못했습니다. |
 | 국내 장 운영 정보 | `GET /api/v1/market-calendar/KR` | 국내 | 확장 | `fetchMarketSessions` | `real` | - | [명세](https://openapi.tossinvest.com/openapi-docs/latest/openapi.json#/paths/~1api~1v1~1market-calendar~1KR/get) | `date`를 전달하지 못합니다. 세션 시각 원본을 돌려줍니다. 날짜별 개장 여부는 `fetchMarketCalendar`가 이 결과로 만들고, `currentKrSession`도 같은 API를 씁니다. |
 | 해외 장 운영 정보 | `GET /api/v1/market-calendar/US` | 미국 | 확장 | `fetchMarketSessions` | `real` | - | [명세](https://openapi.tossinvest.com/openapi-docs/latest/openapi.json#/paths/~1api~1v1~1market-calendar~1US/get) | `date`를 전달하지 못합니다. 4세션(데이마켓 포함)의 시각 원본을 돌려줍니다. 날짜별 개장 여부는 `fetchMarketCalendar`가 이 결과로 만들고, `currentUsSession`도 같은 API를 씁니다. |
 
@@ -146,7 +146,7 @@
 
 | API 이름 | 엔드포인트 | 시장 | 상태 | 메서드 | 검증 | 제안 | 명세 | 비고 |
 |---|---|---|---|---|---|---|---|---|
-| 계좌 목록 | `GET /api/v1/accounts` | 국내, 미국 | 암묵 | `privateMarketGetAccounts` | `real` | `fetchAccounts` (통합) | [명세](https://openapi.tossinvest.com/openapi-docs/latest/openapi.json#/paths/~1api~1v1~1accounts/get) | 내부 `loadAccountSeq`가 `uid`를 채우려고 부르고 공개 래퍼는 없습니다. |
+| 계좌 목록 | `GET /api/v1/accounts` | 국내, 미국 | 통합 | `fetchAccounts` | `real` | - | [명세](https://openapi.tossinvest.com/openapi-docs/latest/openapi.json#/paths/~1api~1v1~1accounts/get) | `fetchAccounts`가 부릅니다. ccxt `Account` 모양으로 돌려줍니다. `id`는 `accountSeq`(계좌 헤더에 쓰는 순번), `type`은 `accountType`이고, 응답에 계좌 통화가 없어 `code`는 비어 있습니다. 계좌번호 등 나머지는 `info` 원문에 있습니다. 응답이 목록이 아니거나 `accountSeq`가 없는 행이 있으면 던집니다. 내부 `loadAccountSeq`도 `uid`가 없을 때 이 엔드포인트의 첫 계좌 순번을 씁니다. 이 호출은 실계좌로 확인했고, 공개 메서드 `fetchAccounts`는 실계좌로 확인하지 못했습니다. |
 
 ### Asset
 
@@ -224,9 +224,9 @@ ccxt의 통합 메서드로 표현하기 어려운 증권사 고유 기능입니
 | 시장 지표(코스피, 코스닥, 국채 시세와 캔들) | 지원 | 2개 | 현재가(`fetchMarketIndicators`)와 캔들(`fetchMarketIndicatorOHLCV`)을 모두 지원합니다. |
 | 상한가와 하한가 | 지원 | 1개 | `fetchPriceLimit`로 조회합니다. 서버는 가격 범위를 벗어난 주문을 별도로 `price-out-of-range`로 거절합니다. |
 | 매도 가능 수량 | 지원 | 1개 | `fetchSellableQuantity`로 조회합니다. 오류 `insufficient-sellable-quantity`는 별도로 `InsufficientFunds`로 옮깁니다. |
-| 참고 환율 | 부분 | 1개 | 통합증거금 환산과 고액 주문 판정에 내부에서만 씁니다. 공개 메서드는 없습니다. |
+| 참고 환율 | 지원 | 1개 | `fetchExchangeRate`로 조회합니다. 기본은 USD 기준 KRW이고 `params.baseCurrency`, `params.quoteCurrency`로 바꿉니다. 통합증거금 환산과 고액 주문 판정도 내부에서 같은 엔드포인트를 씁니다. 참고용 표시 환율이라 주문 체결 환율이 아닙니다. |
 | 통합증거금 | 부분 | 2개 | `krwIntegratedMargin` 옵션이 원화 예수금의 달러 환산분을 합산합니다. 토스증권이 USD 매수 가능 금액에 원화 환산분을 넣는지는 문서에 없어 확인 불가입니다. |
-| 클라이언트당 토큰 1개 | 지원 | 1개 | 재발급하면 이전 토큰이 무효가 됩니다. 저장소 잠금(`tokenStore`)과 401 응답 뒤 1회 재시도로 대응합니다. |
+| 클라이언트당 토큰 1개 | 지원 | 1개 | 재발급하면 이전 토큰이 무효가 됩니다. 저장소 잠금(`tokenStore`)과 401 응답 뒤 1회 재시도로 대응합니다. `signIn`으로 토큰을 강제로 새로 발급할 수 있고, 그러면 같은 앱키를 쓰는 다른 프로세스의 토큰도 무효가 됩니다. |
 | 실시간 체결, 호가, 본인 주문과 조건주문 웹소켓 | 부분 | 4개 | 체결, 호가, 본인 주문과 조건주문 이벤트를 모두 createPriceStream으로 지원합니다. 호가 구독 초기 스냅샷은 없어 REST로 먼저 조회해야 합니다. |
 | 주문 정정(국내 수량과 가격, 미국 가격만) | 지원 | 1개 | `editOrder`로 냅니다. 조건주문 정정(`params.trigger`)은 아직 안 씁니다. |
 

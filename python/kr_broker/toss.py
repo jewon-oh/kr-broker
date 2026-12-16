@@ -361,6 +361,8 @@ class toss(Exchange, ImplicitAPI):
 
     def __init__(self, config: Optional[Dict[str, Any]] = None) -> None:
         self.access_token: Str = None
+        # 마지막 토큰 발급 응답에서 토큰 값을 뺀 부분. `sign_in` 이 돌려준다.
+        self._last_issued_token: Optional[Dict[str, Any]] = None
         self._token_auth: Optional[TossAuth] = None
         self._token_auth_client_id: Str = None
         self._blocked_until: Dict[str, int] = {}
@@ -421,6 +423,8 @@ class toss(Exchange, ImplicitAPI):
                 'fetchLedger': True,
                 'fetchMarketCalendar': True,
                 'fetchStockWarnings': True,
+                'fetchAccounts': True,
+                'signIn': True,
             },
             'urls': {
                 'logo': None,
@@ -576,11 +580,31 @@ class toss(Exchange, ImplicitAPI):
 
     def _issue_access_token(self) -> Dict[str, Any]:
         response = self.public_post_oauth2_token({})
-        return {
+        issued = {
             'accessToken': self.safe_string(response, 'access_token', ''),
             'expiresInSeconds': self.safe_integer(response, 'expires_in'),
             'tokenType': self.safe_string(response, 'token_type'),
         }
+        self._last_issued_token = {'expiresIn': issued['expiresInSeconds'], 'tokenType': issued['tokenType']}
+        return issued
+
+    def sign_in(self, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """토큰을 강제로 새로 발급한다(`POST /oauth2/token`). 메모리와 토큰 저장소의 캐시를 지우고 `authenticate` 와 같은 경로(저장소 잠금 포함)로
+        발급해, 인스턴스와 토큰 저장소가 새 토큰을 쓰게 한다. 다음 요청부터 새 토큰이 나간다.
+
+        주의: 토스는 클라이언트당 유효 토큰이 1개라서 발급하면 이전 토큰이 무효가 된다(같은 앱키를 쓰는 다른 프로세스 포함).
+        토큰이 필요하면 보통 요청 앞에서 자동으로 준비되므로 이 메서드를 부를 일은 드물다.
+
+        돌려주는 값에는 토큰 값을 넣지 않는다. 다른 프로세스가 그사이 새 토큰을 저장소에 넣어 이번에 발급하지 않았으면 필드는 비어 있다.
+        발급에 실패하면 던진다.
+        """
+        self.check_required_credentials()
+        auth = self.token_auth()
+        self._last_issued_token = None
+        auth.invalidate()
+        self.access_token = auth.get_access_token()
+        issued = self._last_issued_token or {}
+        return {'tokenType': issued.get('tokenType'), 'expiresIn': issued.get('expiresIn'), 'info': {}}
 
     def authenticate(self, path: str, api: ApiName, method: str, params: Dict[str, Any], headers: Optional[Dict[str, str]],
                      body: Str) -> None:
@@ -588,6 +612,13 @@ class toss(Exchange, ImplicitAPI):
         self.access_token = self.token_auth().get_access_token()
         if self.needs_account(api) and self.uid is None:
             self.load_account_seq()
+
+    def _request_accounts(self, params: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+        """`GET /accounts` 의 계좌 목록 원문. 응답이 목록이 아니면 던진다."""
+        accounts = self.unwrap(self.private_market_get_accounts({} if params is None else params))
+        if not isinstance(accounts, list):
+            raise BadResponse(f'{self.id} 계좌 목록 응답이 목록이 아니다: {fn.json_stringify(accounts)[:200]}')
+        return accounts
 
     def load_account_seq(self) -> None:
         """`uid` 가 없을 때 `GET /accounts` 의 첫 계좌 순번을 찾아 `uid` 에 넣는다. 동시에 불러도 요청은 한 번 나간다."""
@@ -600,6 +631,18 @@ class toss(Exchange, ImplicitAPI):
             if seq is None:
                 raise NullResponse(f'{self.id} 계좌 조회 실패: 응답에 accountSeq 가 없다')
             self.uid = seq
+
+    def fetch_accounts(self, params: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+        """계좌 목록(`GET /accounts`). ccxt 의 `Account` 모양으로 돌려준다. `id` 는 `accountSeq`(계좌 헤더에 쓰는 순번), `type` 은 `accountType` 이다.
+        계좌 통화는 응답에 없어 `code` 는 `None` 이고, 계좌번호 등 나머지는 `info` 원문에 둔다. 응답이 목록이 아니거나 `accountSeq` 가 없는 행이 있으면 던진다."""
+        rows = self._request_accounts(params)
+        result: List[Dict[str, Any]] = []
+        for row in rows:
+            account_id = self.safe_string(row, 'accountSeq')
+            if account_id is None:
+                raise BadResponse(f'{self.id} 계좌 목록 응답에 accountSeq 가 없는 행이 있다')
+            result.append({'id': account_id, 'type': self.safe_string(row, 'accountType'), 'code': None, 'info': row})
+        return result
 
     def sign(self, path: str, api: ApiName = 'public', method: str = 'GET', params: Optional[Dict[str, Any]] = None,
              headers: Optional[Dict[str, str]] = None, body: Str = None) -> Dict[str, Any]:
@@ -1252,6 +1295,17 @@ class toss(Exchange, ImplicitAPI):
         return get_toss_effective_fee_rate(country, 'buy')
 
     # ============ 환율과 고액주문 ============
+
+    def fetch_exchange_rate(self, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """환율 조회(`GET /exchange-rate`). 참고용 표시 환율이며 주문 체결 환율이 아니다. 기본은 USD 기준 KRW(1달러당 원화)이고 `params['baseCurrency']`·
+        `params['quoteCurrency']` 로 바꾼다. `rate` 는 숫자이고 응답 원문은 `info` 에 둔다. 조회가 실패하거나 `rate` 가 숫자가 아니면 던진다
+        (내부 `_usd_krw_rate` 의 폴백·캐시와 별개다)."""
+        request = self.extend({'baseCurrency': 'USD', 'quoteCurrency': 'KRW'}, params)
+        info = self.unwrap(self.private_market_get_exchange_rate(request))
+        rate = self.safe_number(info, 'rate')
+        if rate is None or not rate > 0:
+            raise BadResponse(f'{self.id} 환율 응답에 rate 가 없거나 숫자가 아니다: {fn.json_stringify(info)[:200]}')
+        return {'baseCurrency': str(request['baseCurrency']), 'quoteCurrency': str(request['quoteCurrency']), 'rate': rate, 'info': info}
 
     def _usd_krw_rate(self) -> float:
         """참고 환율(1달러당 원화). 토스의 환율 조회를 먼저 쓰고, 실패하면 `options['usdKrwRate']` 로 폴백한다. 5분 캐시. 모르면 0."""
@@ -2325,6 +2379,9 @@ class toss(Exchange, ImplicitAPI):
         needsAccount = needs_account
         tokenAuth = token_auth
         loadAccountSeq = load_account_seq
+        signIn = sign_in
+        fetchAccounts = fetch_accounts
+        fetchExchangeRate = fetch_exchange_rate
         calculateRateLimiterCost = calculate_rate_limiter_cost
         handleErrors = handle_errors
         safeMarket = safe_market

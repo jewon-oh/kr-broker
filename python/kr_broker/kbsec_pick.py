@@ -183,3 +183,18 @@ def kbsec_sector_index(row: Mapping[str, Any]) -> Dict[str, Any]:
         'percentage': pick_num(row, 'up_dwn_r_p2'),
         'info': row,
     }
+
+
+def is_blank_row(row: Mapping[str, Any]) -> bool:
+    """값이 전부 빈 행인가. 모든 값이 `None` 이거나 공백뿐인 문자열이다. `0` 이나 `'0.00'` 은 값이라 빈 행이 아니다. TypeScript 판 `isBlankRow` 와 같다.
+    자료가 없을 때 KB 는 빈 행으로 그리드를 채워 보내는 TR 이 있다(실계좌 2026-09-24: 종목관리 10행, 당일매매손익 89행)."""
+    return all(value is None or (isinstance(value, str) and value.strip() == '') for value in row.values())
+
+
+def drop_blank_rows(tr_code: str, rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """값이 전부 빈 행을 거른다. 걸러낸 행이 있으면 경고를 남긴다(값은 남기지 않고 개수만 남긴다).
+    빈 행은 자료가 아니라 채움이므로 호출하는 쪽에 넘기지 않는다. 걸러낸 뒤 행이 하나도 없으면 "조회 결과 없음" 이다."""
+    kept = [row for row in rows if not is_blank_row(row)]
+    if len(kept) != len(rows):
+        logger.warning('[kbsec] 값이 전부 빈 행을 걸렀다(자료가 없을 때 KB 가 채워 보내는 행): trCode=%s dropped=%s kept=%s', tr_code, len(rows) - len(kept), len(kept))
+    return kept

@@ -1,6 +1,8 @@
 """토스증권 도우미(수수료율, 시장 판정, 세션 판정, 체결 확정, 확장세션 지정가)와 봉 조회. 기대값은 TypeScript 판의 같은 테스트에서 가져왔다."""
 
+import asyncio
 import calendar
+import json
 import logging
 import time
 from typing import Any, Dict, Iterator, List, Optional
@@ -8,6 +10,7 @@ from typing import Any, Dict, Iterator, List, Optional
 import pytest
 
 import kr_broker
+import kr_broker.async_support
 from kr_broker.base import functions as fn
 from kr_broker.execution_confirm import confirm_execution, confirm_execution_detailed, fill_deviation_bps, resolve_confirm_budget, trade_list_probe
 from kr_broker.extended_session_limit import build_extended_session_limit
@@ -355,3 +358,102 @@ def test_price_to_precision_rounds_domestic_stock_prices_with_the_krx_table() ->
            'spot': True, 'active': True, 'precision': {'amount': 1}, 'options': {'country': 'KR', 'market': 'KOSPI', 'securityType': 'ETF'}}
     loaded = kr_broker.toss({'apiKey': 'k', 'secret': 's', 'markets': [etf]})
     assert loaded.price_to_precision('069500/KRW', 35005) == '35005'
+
+
+# ============ sign_in: 토큰 강제 재발급 ============
+
+class _TokenStore:
+    """`MemoryTokenStore` 와 같은 동기 저장소. 값은 JSON 문자열이다."""
+
+    def __init__(self) -> None:
+        self.values: Dict[str, str] = {}
+
+    def get(self, key: str) -> Optional[str]:
+        return self.values.get(key)
+
+    def set(self, key: str, value: str, ttl_ms: int) -> None:
+        self.values[key] = value
+
+    def delete(self, key: str) -> None:
+        self.values.pop(key, None)
+
+    def delete_if_access_token_equals(self, key: str, access_token: str) -> bool:
+        return False
+
+    def try_lock(self, key: str, owner: str, ttl_ms: int) -> bool:
+        return True
+
+    def unlock(self, key: str, owner: str) -> None:
+        return None
+
+
+def _async_toss_with_fake_issuer(store: Optional[_TokenStore] = None, fail: bool = False) -> Any:  # 테스트가 속성을 덧붙이므로 Any
+    """네트워크 없이 토큰 발급(`POST /oauth2/token`)만 가짜 응답으로 바꾼 비동기 토스. `issued` 에 발급 횟수가 쌓인다."""
+    config: Dict[str, Any] = {'apiKey': 'toss-client-id-123456', 'secret': 'toss-secret', 'uid': '9'}
+    if store is not None:
+        config['options'] = {'tokenStore': store}
+    broker: Any = kr_broker.async_support.toss(config)
+    broker.issued = []
+
+    async def issue(params: Dict[str, Any]) -> Dict[str, Any]:
+        if fail:
+            raise kr_broker.AuthenticationError('토큰 발급 거절')
+        broker.issued.append(len(broker.issued) + 1)
+        return {'access_token': f'fake-token-{len(broker.issued)}', 'token_type': 'Bearer', 'expires_in': 3600}
+
+    broker.public_post_oauth2_token = issue
+    return broker
+
+
+def test_sign_in_reissues_even_with_a_token_and_next_request_uses_it() -> None:
+    async def main() -> None:
+        broker = _async_toss_with_fake_issuer()
+        await broker.authenticate('x', 'public', 'GET', {}, None, None)
+        assert broker.access_token == 'fake-token-1'
+        result = await broker.sign_in()
+        assert result == {'tokenType': 'Bearer', 'expiresIn': 3600, 'info': {}}
+        assert 'fake-token' not in repr(result)
+        assert broker.issued == [1, 2]
+        assert broker.access_token == 'fake-token-2'
+        await broker.authenticate('x', 'public', 'GET', {}, None, None)  # 다음 요청 앞에서 또 발급하지 않고 새 토큰을 쓴다
+        assert broker.access_token == 'fake-token-2' and broker.issued == [1, 2]
+        await broker.close()
+
+    asyncio.run(main())
+
+
+def test_sign_in_replaces_token_in_store_and_does_not_log_it(caplog: pytest.LogCaptureFixture) -> None:
+    async def main() -> None:
+        store = _TokenStore()
+        broker = _async_toss_with_fake_issuer(store)
+        with caplog.at_level(logging.DEBUG, logger='kr_broker'):
+            await broker.sign_in()
+            await broker.sign_in()
+        stored = [json.loads(value)['accessToken'] for value in store.values.values()]
+        assert stored == ['fake-token-2']
+        assert 'fake-token' not in caplog.text
+        await broker.close()
+
+    asyncio.run(main())
+
+
+def test_sign_in_raises_when_issuing_fails_or_credentials_are_missing() -> None:
+    async def main() -> None:
+        broker = _async_toss_with_fake_issuer(fail=True)
+        with pytest.raises(kr_broker.AuthenticationError):
+            await broker.sign_in()
+        await broker.close()
+        empty = kr_broker.async_support.toss({})
+        with pytest.raises(kr_broker.AuthenticationError):
+            await empty.sign_in()
+        await empty.close()
+
+    asyncio.run(main())
+
+
+def test_sync_sign_in_returns_expiry_without_token() -> None:
+    broker: Any = kr_broker.toss({'apiKey': 'toss-client-id-123456', 'secret': 'toss-secret', 'uid': '9'})
+    broker.public_post_oauth2_token = lambda params: {'access_token': 'fake-token-s', 'token_type': 'Bearer', 'expires_in': 60}
+    result = broker.sign_in()
+    assert result == {'tokenType': 'Bearer', 'expiresIn': 60, 'info': {}}
+    assert broker.access_token == 'fake-token-s'

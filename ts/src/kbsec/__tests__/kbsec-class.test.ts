@@ -79,7 +79,7 @@ describe('describe() — 선언', () => {
             expect(config.order === true, `${path} 의 order 표시`).toBe(KBSEC_ORDER_TR_CODES.has(path.toUpperCase()));
         }
         // 주문 TR 은 하나도 빠지지 않고 표에 있다
-        for (const code of ['SSAM1801', 'SSAM1802', 'SSAM1805', 'SSAM1806', 'SSAM5762', 'SSAM5763', 'SKAM2101', 'SKAM2102']) {
+        for (const code of ['SSAM1801', 'SSAM1802', 'SSAM1805', 'SSAM1806', 'SSAM5762', 'SSAM5763', 'SSAM5764', 'SKAM2101', 'SKAM2102', 'SKAM2201', 'SKAM2202']) {
             expect(leaves[code.toLowerCase()]?.order, code).toBe(true);
         }
     });

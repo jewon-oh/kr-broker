@@ -21,6 +21,16 @@
  *
  * 폴백 이름은 스펙 이름이 없을 때만 읽는다.
  *
+ * ## 체결 시각
+ *
+ * 국내 `ccls_ntc_tm`(체결통지시간, 6자)은 명세 이름이 "체결통지시간" 이고 **실계좌에서 형식을 확인하지 못했다.** 숫자 6자리일 때만 시각으로 읽는다
+ * (읽는 쪽은 `kbsecStrictKstTimestamp`). 실서버 원문은 첫 행과 연속 행 모두 공백 6자로 온 적이 있어, 비었다고 자정으로 채우지 않는다.
+ * 분할체결의 연속 행은 시각이 비어 올 수 있어 {@link kbsecResolveFills} 가 같은 주문의 앞 행 시각을 물려준다.
+ * 날짜는 행의 `ordr_dt`(8자리 숫자일 때)가 있으면 그것이고, 아니면 조회한 일자다(`KbsecFill.orderDate` 는 원문만 싣는다).
+ *
+ * **해외 SPQM2103 의 `ccls_ttm`(8자)은 시각으로 읽지 않는다.** 8자리가 무슨 형식인지(`HHMMSSss` 인지 다른 것인지), 어느 시간대(한국인지 미국 현지인지)인지
+ * 명세에 없다(공식 샘플은 필드 폭이 8이어도 값은 공백 8자이거나 6자리였다). 지어내지 않는 쪽을 택해 해외 체결의 `fillTime` 은 항상 비어 있다. `seq`(순서 용도)에만 원문을 남긴다.
+ *
  * `_p6` 접미 값은 이 어댑터의 다른 실측 경로(`frgn_hld_q_p6`·`now_prc_p4`, 보유·현재가)와
  * 같이 **그대로 숫자로 읽는다** — 그 경로가 실서버에서 맞는 값을 내고 있다.
  *
@@ -91,6 +101,13 @@ export interface KbsecFillRow {
     /** 체결시각 원문(`HHMMSS[ss]`, 없으면 주문시각). 둘 다 없으면 ''. 이 값으로 행을 정렬하지 않는다(연속 행 귀속이 응답 순서에 기댄다). */
     seq: string;
     /**
+     * 체결통지시간 원문(국내 `ccls_ntc_tm`, 6자). 주문시각 폴백이 없다 — 주문 시각은 체결 시각이 아니다. 없으면 ''.
+     * 해외는 형식과 시간대를 알 수 없어 항상 ''. 시각으로 읽는 것은 소비처다(숫자 6자리일 때만).
+     */
+    fillTime: string;
+    /** 행의 주문일자 원문(국내 `ordr_dt`, 8자). 응답에 오는지 실계좌로 확인하지 못했다. 없으면 ''. 해외는 읽지 않아 항상 ''. */
+    orderDate: string;
+    /**
      * 정정·취소가 걸린 행인가 (`crct_cncl_ccd` 가 0/빈값이 아님).
      *
      * 이런 행이 낀 주문은 **수량 검산에서 뺀다** — 부분취소로 미체결수량만 줄고 주문수량은
@@ -130,6 +147,13 @@ export interface KbsecFill {
     price: number;
     /** `qty × price` (단가 0 이면 0) */
     cost: number;
+    /**
+     * 체결통지시간 원문. 연속 행은 자기 값이 비면 같은 주문의 앞 행 값을 물려받는다. 형식 검사는 소비처가 한다.
+     * 값이 없으면(앞 행도 비었거나 해외) 키 자체를 싣지 않는다 — `Trade.info` 가 시각이 없던 체결의 모양을 그대로 유지한다.
+     */
+    time?: string;
+    /** 주문일자 원문(`ordr_dt`). 연속 행은 자기 값이 비면 같은 주문의 앞 행 값을 물려받는다. 값이 없으면 키를 싣지 않는다. */
+    orderDate?: string;
 }
 
 /**
@@ -190,6 +214,8 @@ export function parseKbsecDomesticFillRow(row: Record<string, unknown>): KbsecFi
         price,
         cost: costOf(row, filledQty, price),
         seq: strOf(row, 'ccls_ntc_tm', 'ordr_tm'),
+        fillTime: strOf(row, 'ccls_ntc_tm'),
+        orderDate: strOf(row, 'ordr_dt'),
         amended: isAmended(row),
         continuation,
     };
@@ -215,6 +241,9 @@ export function parseKbsecOverseasFillRow(row: Record<string, unknown>): KbsecFi
         price,
         cost: costOf(row, filledQty, price),
         seq: strOf(row, 'ccls_ttm', 'ordr_ttm'),
+        // `ccls_ttm`(8자)의 형식과 시간대(한국/미국 현지)가 명세에 없다. 시각으로 읽지 않는다.
+        fillTime: '',
+        orderDate: '',
         amended: isAmended(row),
         continuation,
     };
@@ -274,6 +303,9 @@ export function kbsecFillTotalsCheckedOrders(rows: KbsecFillRow[]): number {
  * 연속 행(`continuation`)은 **바로 앞 헤더 행**의 `orderId`·`symbol`·`side` 를 물려받는다.
  * 그것이 이 함수의 전부다 — 수량은 건별이라 차분도 중복 제거도 하지 않는다.
  *
+ * 연속 행의 체결 시각(`time`)과 주문일자(`orderDate`)가 비어 있으면 **바로 앞 행**의 값을 물려받는다. 앞 행이 연속 행이었다면 그 행이 물려받은 값이다.
+ * 앞 행도 비어 있으면 비운다. 헤더 행은 물려받지 않는다(다른 주문의 시각을 가져오지 않는다).
+ *
  * 헤더 없이 시작하는 연속 행은 귀속할 곳이 없다. 식별자를 **비운 채** 내보내고 소비처가
  * 버린다(결제대기 차감은 `orderId`·`side` 로, 체결 확정은 주문번호 매칭으로 거른다).
  * 덜 세는 쪽이라 보유 과다보고로 끝나고, 유령청산 → 재매수로 이어지지 않는다.
@@ -285,9 +317,19 @@ export function kbsecFillTotalsCheckedOrders(rows: KbsecFillRow[]): number {
 export function kbsecResolveFills(rows: KbsecFillRow[]): KbsecFill[] {
     const out: KbsecFill[] = [];
     let header: KbsecFillRow | null = null;
+    let time = '';
+    let orderDate = '';
 
     for (const r of rows) {
-        if (!r.continuation) header = r;
+        if (!r.continuation) {
+            header = r;
+            time = r.fillTime;
+            orderDate = r.orderDate;
+        } else {
+            // 연속 행의 시각이 비면 같은 주문의 앞 행 값을 쓴다. 자기 값이 있으면(형식이 이상해도) 그 값이 이후 연속 행에 이어진다.
+            if (r.fillTime !== '') time = r.fillTime;
+            if (r.orderDate !== '') orderDate = r.orderDate;
+        }
         const owner = r.continuation ? header : r;
         if (!(r.filledQty > 0)) continue;
         out.push({
@@ -297,6 +339,9 @@ export function kbsecResolveFills(rows: KbsecFillRow[]): KbsecFill[] {
             qty: r.filledQty,
             price: r.price,
             cost: r.price > 0 ? r.filledQty * r.price : 0,
+            // 헤더 없이 시작한 연속 행은 귀속할 주문이 없으므로 앞 행에서 물려받을 값도 없다(`time`, `orderDate` 가 '' 로 시작한다).
+            ...(time !== '' ? { time } : {}),
+            ...(orderDate !== '' ? { orderDate } : {}),
         });
     }
     return out;

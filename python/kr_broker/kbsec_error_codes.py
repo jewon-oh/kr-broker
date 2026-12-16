@@ -57,6 +57,13 @@ KBSEC_PROCESS_CODES: Dict[str, Dict[str, Any]] = {
     '2854': {'error': ExchangeError, 'detail': KBSEC_ERROR_DETAIL['FUTURE_QUERY_DATE']},
 }
 
+# 계정·권한 때문에 다시 불러도 답이 같은 processCode. 호출을 영구히 멈추는 래치(확장 조회의 TR 래치)는 이 목록의 코드에만 건다. TypeScript 판
+# `KBSEC_PERMANENT_FAILURE_CODES` 와 같다. 목록 밖의 코드는 이번 호출만 실패로 둔다.
+KBSEC_PERMANENT_FAILURE_CODES = frozenset([
+    'I446',  # API 사용 권한이 없다 — 권한이 생기기 전에는 같은 답이다.
+    'H049',  # 글로벌원마켓 미신청 계좌 — 가입 전에는 같은 답이다.
+])
+
 
 def kbsec_exact_exceptions() -> Dict[str, Any]:
     """`exceptions['exact']` 에 넣는 표."""
