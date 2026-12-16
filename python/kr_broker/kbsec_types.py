@@ -244,6 +244,12 @@ KBSEC_SOR = {
     'SOR': 'S',
 }
 
+# 국내 소수점 주문의 소수점주문기준구분코드(`dcml_ordr_std_ccd`). 매수는 금액, 매도는 수량으로 보낸다.
+KBSEC_FRACTIONAL_STD = {
+    'AMOUNT': '1',
+    'QUANTITY': '2',
+}
+
 # 해외 매매거래구분코드(`trd_dl_ccd`).
 KBSEC_ORDER_SIDE_US = {
     'SELL': '01',

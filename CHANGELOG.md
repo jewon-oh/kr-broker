@@ -6,6 +6,8 @@
 
 ### 바뀜
 
+- **파괴적 변경**: KB증권 국내 소수점 매수(`createOrder`의 `params.fractional`)는 `params.cost`(원화)가 필수입니다. 수량만 넘기던 호출은 이제 요청 없이 `InvalidOrder`를 던집니다. 소수점 아래를 버린 금액을 `ordr_amt`로, 소수점주문기준구분코드(`dcml_ordr_std_ccd`)는 `1`(금액)로 보내고, 돌려주는 주문은 `amount` 없이 `cost`만 갖습니다. 고치는 법: `createOrder(symbol, 'market', 'buy', amount, undefined, { fractional: true, cost: 원화금액 })`. 수량만 보내면 KB가 `수량으로 구매는 불가능합니다`(J626)로 거절했습니다. 규격 문구에 맞췄을 뿐 실계좌로는 확인하지 못했습니다. `ordr_amt`의 단위, 최소 주문 금액, 주문 가능 시간은 KB 규격에 없습니다. Python 판도 같습니다.
+- KB증권 국내 소수점 매도는 수량 기준(`dcml_ordr_std_ccd: '2'`)으로 보내고 `params.sellAll === true`이면 전량매도(`tv_s_est_f: '1'`)로 보냅니다. 기본은 일부매도(`'0'`)입니다. `ordr_amt`는 규격상 필수 표기지만 수량 기준 예시가 없어 비워 둡니다. 실계좌로는 확인하지 못했습니다. Python 판도 같습니다.
 - 릴리스 워크플로가 npm·PyPI 게시 뒤 CHANGELOG의 해당 절로 GitHub Release를 만듭니다. 0.8.0~0.9.0은 Release가 빠져 있어 손으로 채웠습니다.
 - 릴리스 워크플로는 태그 커밋의 main CI가 통과했을 때만 게시합니다. CI가 돌고 있으면 끝날 때까지 기다립니다. 0.9.0은 main CI가 실패한 커밋에 태그가 붙었습니다.
 - CI에 `package` 잡을 더했습니다. 게시 명령을 `--dry-run`으로 돌리고, 만든 npm tarball과 wheel을 빈 환경에 설치해 불러 봅니다. 0.8.0 npm 게시 실패 같은 문제를 PR에서 잡습니다.

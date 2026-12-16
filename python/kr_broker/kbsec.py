@@ -105,7 +105,7 @@ from kr_broker.kbsec_token_breaker import record_kbsec_call_ok, record_token_fai
 from kr_broker.kbsec_tr_inputs import fill_tr_inputs
 from kr_broker.kbsec_types import (
     KBSEC_API_BASE, KBSEC_CCLS_ALL, KBSEC_CCLS_FILLED, KBSEC_CCLS_PENDING, KBSEC_CHART_KIND, KBSEC_CONT_FIRST, KBSEC_CONT_NEXT, KBSEC_CREDIT_CASH,
-    KBSEC_EXCH_RATE_MARKET, KBSEC_FEE_EXCLUDED, KBSEC_HIGH_LOW_TYPE_CODE, KBSEC_INQ_ALL, KBSEC_INQ_STOCK, KBSEC_INVESTOR_CODE,
+    KBSEC_EXCH_RATE_MARKET, KBSEC_FEE_EXCLUDED, KBSEC_FRACTIONAL_STD, KBSEC_HIGH_LOW_TYPE_CODE, KBSEC_INQ_ALL, KBSEC_INQ_STOCK, KBSEC_INVESTOR_CODE,
     KBSEC_INVESTOR_RANKING_TYPE_CODE, KBSEC_MEDIA_CLASS_CODE, KBSEC_ORDER_SIDE_KR, KBSEC_ORDER_SIDE_US, KBSEC_ORDER_TYPE_KR, KBSEC_ORDER_TYPE_US,
     KBSEC_REVOKE_PATH, KBSEC_SECTOR_MARKET_CODE, KBSEC_SESSION_REGULAR, KBSEC_SOR, KBSEC_STD_CURRENCY_FOREIGN, KBSEC_TOKEN_DEFAULT_TTL_MS, KBSEC_TOKEN_PATH,
     KBSEC_TOKEN_SAFETY_MARGIN_MS, KBSEC_TR, KBSEC_TR_PATH_PREFIX, KBSEC_US_EXCHANGES, KBSEC_WORLD_INDEX_SCOPE_CODE, kbsec_base_symbol,
@@ -1614,7 +1614,8 @@ class kbsec(Exchange, ImplicitAPI):
         - KB 해외는 시장가 매수를 받지 않는다. 매도호가에 버퍼를 더한 지정가(체결 가능 지정가, `fetch_marketable_buy_price`)로 바꿔 보낸다.
           지정가가 호가보다 높으면 체결은 호가에서 일어나므로 버퍼는 상한일 뿐 비용이 아니다. 호가를 못 구하면 보내지 않는다.
         - 접수 뒤에는 체결 조회로 체결가와 수량을 확정한다. 확정하지 못하면 `order['info']['fillConfirmed']` 가 `False` 이고 `filled` 는 비어 있다.
-        - `params['fractional']` 이 참이면 국내 소수점 주문이다(수량을 소수 6자리로 보내고 체결 확정을 하지 않는다).
+        - `params['fractional']` 이 참이면 국내 소수점 주문이다(체결 확정을 하지 않는다). 매수는 금액 기준이라 `params['cost']`(원화)가 필수다.
+          없거나 1 미만이면 요청 없이 `InvalidOrder` 다. 매도는 수량 기준이고 `params['sellAll'] is True` 면 전량매도로 보낸다.
         - `params['sor']` 는 국내 라우팅(`K` KRX, `N` NXT, `S` SOR)이다. 생략하면 `options['nxtRouting']` 을 따른다.
         - 조건 인자는 받지 않는다. `params` 에 `triggerPrice`·`stopPrice`·`stopLossPrice`·`takeProfitPrice`·`stopLoss`·`takeProfit` 가 있으면
           요청 없이 `NotSupported` 다. 스탑지정가는 `create_trigger_order` 로 낸다.
@@ -1647,7 +1648,7 @@ class kbsec(Exchange, ImplicitAPI):
             raise MarketClosed(closed)
 
         if fractional:
-            return self._create_fractional_order(market, side, amount)
+            return self._create_fractional_order(market, side, amount, params)
 
         effective_price = price
         is_market = type == 'market'
@@ -1874,17 +1875,51 @@ class kbsec(Exchange, ImplicitAPI):
             'info': self.extend(response, {'fillConfirmed': False, 'fractional': True}),
         }, market)
 
-    def _create_fractional_order(self, market: MarketInterface, side: str, amount: float) -> Order:
-        """국내 소수점 주문. 수량이 정수가 아니어도 된다. 체결 확정은 하지 않는다. 해외는 지원하지 않는다.
-        필드 이름은 `ordr_q_p6` 다(`_p6` 접미사가 소수 6자리를 뜻한다). 정수 주문의 `ordr_q` 로 보내면 수량 없는 주문이 나간다."""
+    def _create_fractional_order(self, market: MarketInterface, side: str, amount: float, params: Dict[str, Any]) -> Order:
+        """국내 소수점 주문. 체결 확정은 하지 않는다. 해외는 지원하지 않는다.
+        KB 규격은 소수점주문기준구분코드(`dcml_ordr_std_ccd`, `1` 금액, `2` 수량)를 필수로 받는다. 비우면 `수량으로 구매는 불가능합니다`(J626)로 거절된다.
+
+        - 매수는 금액 기준만 보낸다. `params['cost']`(원화)를 내림해 `ordr_amt` 로 보낸다. 없거나 유한한 양수가 아니거나 내림값이 1 미만이면 요청 없이 `InvalidOrder` 다.
+          반환 주문은 수량을 모르므로 `amount` 가 비고 `cost` 에 보낸 금액이 든다.
+        - 매도는 수량 기준이다. 수량은 `ordr_q_p6`(`_p6` 접미사가 소수 6자리를 뜻한다)로 보낸다. `params['sellAll'] is True` 면 전량매도(`tv_s_est_f: '1'`)다.
+          `ordr_amt` 는 규격상 필수 표기지만 수량 기준 예시가 없어 빈 값을 유지한다. 실계좌 미검증.
+        - 규격에 없어 확인하지 못한 것: `ordr_amt` 단위, 최소 주문 금액, 주문 가능 시간."""
         if self._is_us(market):
             raise NotSupported(f'{self.id} 해외 소수점은 미배선이다')
-        response = self._call_tr(KBSEC_TR['FRAC_BUY_KR'] if side == 'buy' else KBSEC_TR['FRAC_SELL_KR'], {
+        if side == 'buy':
+            cost = fn.safe_number(params, 'cost')
+            submitted_cost = math.floor(cost) if cost is not None and math.isfinite(cost) else 0
+            if submitted_cost < 1:
+                raise InvalidOrder(f'{self.id} 국내 소수점 매수는 금액 기준이다. params.cost(원화, 1 이상)가 필요하다 (cost {cost})')
+            response = self._call_tr(KBSEC_TR['FRAC_BUY_KR'], {
+                'is_cd': market['id'],
+                'ordr_q_p6': '',
+                'ordr_amt': kbsec_num(submitted_cost),
+                'dcml_ordr_std_ccd': KBSEC_FRACTIONAL_STD['AMOUNT'],
+            })
+            order_id = pick_str(response, 'ordr_no', 'odno')
+            logger.info('[kbsec] 소수점 주문(금액 기준): symbol=%s side=%s cost=%s submittedCost=%s orderId=%s', market['symbol'], side, cost, submitted_cost, order_id)
+            return self.safe_order({
+                'id': None if order_id == NO_ORDER_ID else order_id,
+                'timestamp': self.milliseconds(),
+                'symbol': market['symbol'],
+                'type': 'market',
+                'side': side,
+                'cost': submitted_cost,
+                'status': 'open',
+                'trades': [],
+                'info': self.extend(response, {'fillConfirmed': False, 'fractional': True}),
+            }, market)
+        sell_all = params.get('sellAll') is True
+        response = self._call_tr(KBSEC_TR['FRAC_SELL_KR'], {
             'is_cd': market['id'],
             'ordr_q_p6': kbsec_num(amount, 6),
+            'ordr_amt': '',  # 규격상 필수 표기지만 수량 기준 예시가 없어 빈 값 유지. 실계좌 미검증.
+            'dcml_ordr_std_ccd': KBSEC_FRACTIONAL_STD['QUANTITY'],
+            'tv_s_est_f': '1' if sell_all else '0',  # 0 일부매도, 1 전량매도
         })
         order_id = pick_str(response, 'ordr_no', 'odno')
-        logger.info('[kbsec] 소수점 주문: symbol=%s side=%s amount=%s orderId=%s', market['symbol'], side, amount, order_id)
+        logger.info('[kbsec] 소수점 주문: symbol=%s side=%s amount=%s sellAll=%s orderId=%s', market['symbol'], side, amount, sell_all, order_id)
         return self.safe_order({
             'id': None if order_id == NO_ORDER_ID else order_id,
             'timestamp': self.milliseconds(),

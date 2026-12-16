@@ -190,21 +190,70 @@ describe('createOrder — 국내', () => {
         expect(mockFetch).not.toHaveBeenCalled();
     });
 
-    it('소수점 주문 — 수량이 ordr_q_p6 로 소수 6자리로 나간다', async () => {
+    it('소수점 매수 — 금액 기준으로 나간다(ordr_amt 는 원화 내림, 구분코드 1, 수량은 빈 값)', async () => {
         routeTr(mockFetch, { [KBSEC_TR.FRAC_BUY_KR]: { ordr_no: 'F1' } });
 
-        const order = await newExchange().createOrder('005930/KRW', 'market', 'buy', 0.123456, undefined, { fractional: true });
+        const order = await newExchange().createOrder('005930/KRW', 'market', 'buy', 0.274672, undefined, { fractional: true, cost: 20000.9 });
 
         const body = trBody(mockFetch, KBSEC_TR.FRAC_BUY_KR).dataBody;
-        expect(body.ordr_q_p6).toBe('0.123456');
+        expect(body).toMatchObject({ is_cd: '005930', ordr_amt: '20000', dcml_ordr_std_ccd: '1', ordr_q_p6: '' });
         expect(body.ordr_q).toBeUndefined();
         expect(order.id).toBe('F1');
+        expect(order.cost).toBe(20000);
+        expect(order.amount).toBeUndefined();
         expect((order.info as { fractional: boolean }).fractional).toBe(true);
+    });
+
+    it.each([
+        ['cost 없음', undefined],
+        ['cost 0', 0],
+        ['cost 음수', -100],
+        ['cost NaN', Number.NaN],
+        ['cost Infinity', Number.POSITIVE_INFINITY],
+        ['cost 1 미만', 0.9],
+    ])('소수점 매수 — %s 이면 TR 을 부르지 않고 InvalidOrder 다', async (_name, cost) => {
+        routeTr(mockFetch, { [KBSEC_TR.FRAC_BUY_KR]: { ordr_no: 'F1' } });
+
+        await expect(newExchange().createOrder('005930/KRW', 'market', 'buy', 0.274672, undefined, { fractional: true, ...(cost === undefined ? {} : { cost }) }))
+            .rejects.toThrow(InvalidOrder);
+
+        expect(calledTrs(mockFetch)).not.toContain(KBSEC_TR.FRAC_BUY_KR.toLowerCase());
+    });
+
+    it('소수점 매도 — 수량 기준으로 나간다(구분코드 2, 수량 소수 6자리, 일부매도 0)', async () => {
+        routeTr(mockFetch, { [KBSEC_TR.FRAC_SELL_KR]: { ordr_no: 'F2' } });
+
+        const order = await newExchange().createOrder('005930/KRW', 'market', 'sell', 0.123456, undefined, { fractional: true });
+
+        const body = trBody(mockFetch, KBSEC_TR.FRAC_SELL_KR).dataBody;
+        expect(body).toMatchObject({ is_cd: '005930', ordr_q_p6: '0.123456', ordr_amt: '', dcml_ordr_std_ccd: '2', tv_s_est_f: '0' });
+        expect(order.id).toBe('F2');
+        expect(order.amount).toBe(0.123456);
+    });
+
+    it('소수점 매도 — params.sellAll 이면 전량매도(tv_s_est_f 1)로 나간다', async () => {
+        routeTr(mockFetch, { [KBSEC_TR.FRAC_SELL_KR]: { ordr_no: 'F3' } });
+
+        await newExchange().createOrder('005930/KRW', 'market', 'sell', 0.123456, undefined, { fractional: true, sellAll: true });
+
+        expect(trBody(mockFetch, KBSEC_TR.FRAC_SELL_KR).dataBody).toMatchObject({ dcml_ordr_std_ccd: '2', tv_s_est_f: '1', ordr_q_p6: '0.123456' });
+    });
+
+    it('소수점이 아닌 정수 주 주문은 소수점 TR 을 쓰지 않고 cost 를 본문에 싣지 않는다', async () => {
+        routeTr(mockFetch, { [TR_BUY]: { ordr_no: 'W1' }, [KBSEC_TR.FRAC_BUY_KR]: { ordr_no: 'F9' } });
+
+        await newExchange().createOrder('005930/KRW', 'market', 'buy', 2, undefined, { cost: 20000 });
+
+        expect(calledTrs(mockFetch)).not.toContain(KBSEC_TR.FRAC_BUY_KR.toLowerCase());
+        const body = trBody(mockFetch, TR_BUY).dataBody;
+        expect(body.ordr_q).toBe('2');
+        expect(body.dcml_ordr_std_ccd).toBeUndefined();
+        expect(body.ordr_amt).toBeUndefined();
     });
 
     it('소수점은 국내만이다', async () => {
         vi.setSystemTime(US_REGULAR);
-        await expect(newExchange().createOrder('AAPL/USD', 'market', 'buy', 0.5, undefined, { fractional: true })).rejects.toThrow(NotSupported);
+        await expect(newExchange().createOrder('AAPL/USD', 'market', 'buy', 0.5, undefined, { fractional: true, cost: 20000 })).rejects.toThrow(NotSupported);
     });
 });
 

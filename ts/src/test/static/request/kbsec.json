@@ -8157,6 +8157,421 @@
             }
         },
         {
+            "description": "createOrder 국내 소수점 매수는 SSAM5763 에 금액 기준(구분코드 1)으로 내고 ordr_amt 는 원화 내림값, 수량은 비운다. 반환 주문은 수량 없이 cost 만 갖는다",
+            "config": {
+                "options": {
+                    "masterData": {
+                        "kospi": [
+                            {
+                                "code": "005930",
+                                "name": "삼성전자",
+                                "market": "KOSPI",
+                                "securityType": "STOCK"
+                            }
+                        ],
+                        "kosdaq": [],
+                        "nasdaq": [
+                            {
+                                "code": "AAPL",
+                                "name": "APPLE INC",
+                                "nameKr": "애플",
+                                "market": "NAS",
+                                "currency": "USD"
+                            }
+                        ],
+                        "nyse": [],
+                        "amex": []
+                    }
+                }
+            },
+            "now": 1790038800000,
+            "method": "createOrder",
+            "args": [
+                "005930/KRW",
+                "market",
+                "buy",
+                0.274672,
+                null,
+                {
+                    "fractional": true,
+                    "cost": 20000.9
+                }
+            ],
+            "http": [
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/szqm0771",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0011",
+                                "processMessage": "정상적으로 조회되었습니다."
+                            },
+                            "dataBody": {
+                                "bfr_bsns_dt": "20260921",
+                                "std_bsnss_dt": "20260922",
+                                "next_biz_dt": "20260923"
+                            }
+                        }
+                    }
+                },
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/ssam5763",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"is_cd\":\"005930\",\"ordr_q_p6\":\"\",\"ordr_amt\":\"20000\",\"spclz_ordr_ccd\":\"\",\"dcml_ordr_std_ccd\":\"1\",\"rsv_typ_ordr_f\":\"\",\"rsv_typ_ordr_acpt_dt\":\"\",\"rsv_typ_ordr_sq\":\"\",\"rsv_typ_ordr_sqc\":\"\",\"rsv_amt\":\"\",\"acpt_sq\":\"\",\"cpn_cd\":\"\",\"tv_s_est_f\":\"\",\"dmstc_stk_dcml_trd_jb_ccd\":\"\",\"ordr_sqc\":\"\",\"dmstc_stk_dcml_evnt_ccd\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0000",
+                                "processMessage": "정상처리되었습니다."
+                            },
+                            "dataBody": {
+                                "ordr_no": "0000000061"
+                            }
+                        }
+                    }
+                }
+            ],
+            "output": {
+                "id": "0000000061",
+                "timestamp": 1790038800000,
+                "symbol": "005930/KRW",
+                "type": "market",
+                "side": "buy",
+                "status": "open",
+                "trades": [],
+                "info": {
+                    "ordr_no": "0000000061",
+                    "fillConfirmed": false,
+                    "fractional": true
+                },
+                "fees": [],
+                "datetime": "2026-09-22T01:00:00.000Z",
+                "timeInForce": "IOC",
+                "cost": 20000
+            }
+        },
+        {
+            "description": "createOrder 국내 소수점 매도는 SSAM5762 에 수량 기준(구분코드 2)으로 내고 수량은 소수 6자리, 일부매도(0)다",
+            "config": {
+                "options": {
+                    "masterData": {
+                        "kospi": [
+                            {
+                                "code": "005930",
+                                "name": "삼성전자",
+                                "market": "KOSPI",
+                                "securityType": "STOCK"
+                            }
+                        ],
+                        "kosdaq": [],
+                        "nasdaq": [
+                            {
+                                "code": "AAPL",
+                                "name": "APPLE INC",
+                                "nameKr": "애플",
+                                "market": "NAS",
+                                "currency": "USD"
+                            }
+                        ],
+                        "nyse": [],
+                        "amex": []
+                    }
+                }
+            },
+            "now": 1790038800000,
+            "method": "createOrder",
+            "args": [
+                "005930/KRW",
+                "market",
+                "sell",
+                0.123456,
+                null,
+                {
+                    "fractional": true
+                }
+            ],
+            "http": [
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/szqm0771",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0011",
+                                "processMessage": "정상적으로 조회되었습니다."
+                            },
+                            "dataBody": {
+                                "bfr_bsns_dt": "20260921",
+                                "std_bsnss_dt": "20260922",
+                                "next_biz_dt": "20260923"
+                            }
+                        }
+                    }
+                },
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/ssam5762",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"is_cd\":\"005930\",\"ordr_q_p6\":\"0.123456\",\"ordr_amt\":\"\",\"spclz_ordr_ccd\":\"\",\"dcml_ordr_std_ccd\":\"2\",\"rsv_typ_ordr_f\":\"\",\"rsv_typ_ordr_acpt_dt\":\"\",\"rsv_typ_ordr_sq\":\"\",\"rsv_typ_ordr_sqc\":\"\",\"rsv_amt\":\"\",\"acpt_sq\":\"\",\"cpn_cd\":\"\",\"tv_s_est_f\":\"0\",\"dmstc_stk_dcml_trd_jb_ccd\":\"\",\"ordr_sqc\":\"\",\"dmstc_stk_dcml_evnt_ccd\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0000",
+                                "processMessage": "정상처리되었습니다."
+                            },
+                            "dataBody": {
+                                "ordr_no": "0000000062"
+                            }
+                        }
+                    }
+                }
+            ],
+            "output": {
+                "id": "0000000062",
+                "timestamp": 1790038800000,
+                "symbol": "005930/KRW",
+                "type": "market",
+                "side": "sell",
+                "amount": 0.123456,
+                "status": "open",
+                "trades": [],
+                "info": {
+                    "ordr_no": "0000000062",
+                    "fillConfirmed": false,
+                    "fractional": true
+                },
+                "fees": [],
+                "datetime": "2026-09-22T01:00:00.000Z",
+                "timeInForce": "IOC"
+            }
+        },
+        {
+            "description": "createOrder 국내 소수점 매도에 sellAll 을 주면 전량매도(1)로 낸다",
+            "config": {
+                "options": {
+                    "masterData": {
+                        "kospi": [
+                            {
+                                "code": "005930",
+                                "name": "삼성전자",
+                                "market": "KOSPI",
+                                "securityType": "STOCK"
+                            }
+                        ],
+                        "kosdaq": [],
+                        "nasdaq": [
+                            {
+                                "code": "AAPL",
+                                "name": "APPLE INC",
+                                "nameKr": "애플",
+                                "market": "NAS",
+                                "currency": "USD"
+                            }
+                        ],
+                        "nyse": [],
+                        "amex": []
+                    }
+                }
+            },
+            "now": 1790038800000,
+            "method": "createOrder",
+            "args": [
+                "005930/KRW",
+                "market",
+                "sell",
+                0.123456,
+                null,
+                {
+                    "fractional": true,
+                    "sellAll": true
+                }
+            ],
+            "http": [
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/szqm0771",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0011",
+                                "processMessage": "정상적으로 조회되었습니다."
+                            },
+                            "dataBody": {
+                                "bfr_bsns_dt": "20260921",
+                                "std_bsnss_dt": "20260922",
+                                "next_biz_dt": "20260923"
+                            }
+                        }
+                    }
+                },
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/ssam5762",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"is_cd\":\"005930\",\"ordr_q_p6\":\"0.123456\",\"ordr_amt\":\"\",\"spclz_ordr_ccd\":\"\",\"dcml_ordr_std_ccd\":\"2\",\"rsv_typ_ordr_f\":\"\",\"rsv_typ_ordr_acpt_dt\":\"\",\"rsv_typ_ordr_sq\":\"\",\"rsv_typ_ordr_sqc\":\"\",\"rsv_amt\":\"\",\"acpt_sq\":\"\",\"cpn_cd\":\"\",\"tv_s_est_f\":\"1\",\"dmstc_stk_dcml_trd_jb_ccd\":\"\",\"ordr_sqc\":\"\",\"dmstc_stk_dcml_evnt_ccd\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0000",
+                                "processMessage": "정상처리되었습니다."
+                            },
+                            "dataBody": {
+                                "ordr_no": "0000000063"
+                            }
+                        }
+                    }
+                }
+            ],
+            "output": {
+                "id": "0000000063",
+                "timestamp": 1790038800000,
+                "symbol": "005930/KRW",
+                "type": "market",
+                "side": "sell",
+                "amount": 0.123456,
+                "status": "open",
+                "trades": [],
+                "info": {
+                    "ordr_no": "0000000063",
+                    "fillConfirmed": false,
+                    "fractional": true
+                },
+                "fees": [],
+                "datetime": "2026-09-22T01:00:00.000Z",
+                "timeInForce": "IOC"
+            }
+        },
+        {
+            "description": "createOrder 국내 소수점 매수에 cost 가 없으면 소수점 주문 TR 없이 InvalidOrder 다",
+            "config": {
+                "options": {
+                    "masterData": {
+                        "kospi": [
+                            {
+                                "code": "005930",
+                                "name": "삼성전자",
+                                "market": "KOSPI",
+                                "securityType": "STOCK"
+                            }
+                        ],
+                        "kosdaq": [],
+                        "nasdaq": [
+                            {
+                                "code": "AAPL",
+                                "name": "APPLE INC",
+                                "nameKr": "애플",
+                                "market": "NAS",
+                                "currency": "USD"
+                            }
+                        ],
+                        "nyse": [],
+                        "amex": []
+                    }
+                }
+            },
+            "now": 1790038800000,
+            "method": "createOrder",
+            "args": [
+                "005930/KRW",
+                "market",
+                "buy",
+                0.274672,
+                null,
+                {
+                    "fractional": true
+                }
+            ],
+            "http": [
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/szqm0771",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0011",
+                                "processMessage": "정상적으로 조회되었습니다."
+                            },
+                            "dataBody": {
+                                "bfr_bsns_dt": "20260921",
+                                "std_bsnss_dt": "20260922",
+                                "next_biz_dt": "20260923"
+                            }
+                        }
+                    }
+                }
+            ],
+            "error": {
+                "class": "InvalidOrder",
+                "brokerCode": null
+            }
+        },
+        {
             "description": "createTriggerOrder 국내는 스톱지정가(S0)로 SSAM1801 에 내고 조건가격을 stpd_prc 에 싣는다",
             "config": {
                 "options": {
