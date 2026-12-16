@@ -416,6 +416,8 @@ export interface toss extends TossImplicitApi {}
 export class toss extends Exchange {
     // 실행 중에 쌓이는 상태. 이름이 `describe()` 의 키와 겹치면 안 된다(생성자가 얹은 값을 덮어쓴다).
     private accessToken: string | undefined;
+    /** 마지막 토큰 발급 응답에서 토큰 값을 뺀 부분. `signIn` 이 돌려준다. */
+    private lastIssuedToken: { expiresIn: number | undefined; tokenType: string | undefined } | undefined;
     private tokenAuth: TossAuth | undefined;
     private tokenAuthClientId: string | undefined;
     private accountSeqLoading: Promise<void> | undefined;
@@ -473,6 +475,8 @@ export class toss extends Exchange {
                 fetchLedger: true,
                 fetchMarketCalendar: true,
                 fetchStockWarnings: true,
+                fetchAccounts: true,
+                signIn: true,
             },
             urls: {
                 logo: undefined,
@@ -665,11 +669,33 @@ export class toss extends Exchange {
     /** 토큰 발급 API 를 불러 액세스 토큰을 받는다. */
     private async issueAccessToken(): Promise<TossIssuedToken> {
         const response = await this.publicPostOauth2Token({});
-        return {
+        const issued: TossIssuedToken = {
             accessToken: this.safeString(response, 'access_token') ?? '',
             expiresInSeconds: this.safeInteger(response, 'expires_in'),
             tokenType: this.safeString(response, 'token_type'),
         };
+        this.lastIssuedToken = { expiresIn: issued.expiresInSeconds, tokenType: issued.tokenType };
+        return issued;
+    }
+
+    /**
+     * 토큰을 강제로 새로 발급한다(`POST /oauth2/token`). 메모리와 토큰 저장소의 캐시를 지우고 `authenticate` 와 같은 경로(저장소 잠금 포함)로 발급해,
+     * 인스턴스와 토큰 저장소가 새 토큰을 쓰게 한다. 다음 요청부터 새 토큰이 나간다.
+     *
+     * 주의: 토스는 클라이언트당 유효 토큰이 1개라서 발급하면 이전 토큰이 무효가 된다(같은 앱키를 쓰는 다른 프로세스 포함).
+     * 토큰이 필요하면 보통 요청 앞에서 자동으로 준비되므로 이 메서드를 부를 일은 드물다.
+     *
+     * 돌려주는 값에는 토큰 값을 넣지 않는다. 다른 프로세스가 그사이 새 토큰을 저장소에 넣어 이번에 발급하지 않았으면 필드는 비어 있다.
+     * 발급에 실패하면 던진다.
+     */
+    async signIn(_params: Dict = {}): Promise<{ tokenType: string | undefined; expiresIn: number | undefined; info: Dict }> {
+        this.checkRequiredCredentials();
+        const auth = this.tokenAuthFor();
+        this.lastIssuedToken = undefined;
+        await auth.invalidate();
+        this.accessToken = await auth.getAccessToken();
+        const issued = this.lastIssuedToken as { expiresIn: number | undefined; tokenType: string | undefined } | undefined;
+        return { tokenType: issued?.tokenType, expiresIn: issued?.expiresIn, info: {} };
     }
 
     /**
@@ -688,6 +714,13 @@ export class toss extends Exchange {
         if (this.needsAccount(api) && this.uid === undefined) await this.loadAccountSeq();
     }
 
+    /** `GET /accounts` 의 계좌 목록 원문. 응답이 목록이 아니면 던진다. */
+    private async requestAccounts(params: Dict = {}): Promise<Dict[]> {
+        const accounts = this.unwrap<Dict[]>(await this.privateMarketGetAccounts(params));
+        if (!Array.isArray(accounts)) throw new BadResponse(`${this.id} 계좌 목록 응답이 목록이 아니다: ${String(JSON.stringify(accounts)).slice(0, 200)}`);
+        return accounts;
+    }
+
     /** `uid` 가 없을 때 `GET /accounts` 의 첫 계좌 순번을 찾아 `uid` 에 넣는다. 동시에 여러 번 불러도 요청은 한 번만 나간다. */
     private async loadAccountSeq(): Promise<void> {
         this.accountSeqLoading ??= (async () => {
@@ -702,6 +735,19 @@ export class toss extends Exchange {
             }
         })();
         await this.accountSeqLoading;
+    }
+
+    /**
+     * 계좌 목록(`GET /accounts`). ccxt 의 `Account` 모양으로 돌려준다. `id` 는 `accountSeq`(계좌 헤더에 쓰는 순번), `type` 은 `accountType` 이다.
+     * 계좌 통화는 응답에 없어 `code` 는 `undefined` 이고, 계좌번호 등 나머지는 `info` 원문에 둔다. 응답이 목록이 아니거나 `accountSeq` 가 없는 행이 있으면 던진다.
+     */
+    async fetchAccounts(params: Dict = {}): Promise<Array<{ id: string; type: string | undefined; code: string | undefined; info: Dict }>> {
+        const rows = await this.requestAccounts(params);
+        return rows.map((row) => {
+            const id = this.safeString(row, 'accountSeq');
+            if (id === undefined) throw new BadResponse(`${this.id} 계좌 목록 응답에 accountSeq 가 없는 행이 있다`);
+            return { id, type: this.safeString(row, 'accountType'), code: undefined, info: row };
+        });
     }
 
     override sign(
@@ -1635,6 +1681,20 @@ export class toss extends Exchange {
     }
 
     // ============ 환율과 고액주문 ============
+
+    /**
+     * 환율 조회(`GET /exchange-rate`). 참고용 표시 환율이며 주문 체결 환율이 아니다. 기본은 USD 기준 KRW(1달러당 원화)이고 `params.baseCurrency`·`params.quoteCurrency` 로 바꾼다.
+     * `rate` 는 숫자이고 응답 원문은 `info` 에 둔다. 조회가 실패하거나 `rate` 가 숫자가 아니면 던진다(내부 `usdKrwRate` 의 폴백·캐시와 별개다).
+     */
+    async fetchExchangeRate(params: Dict = {}): Promise<{ baseCurrency: string; quoteCurrency: string; rate: number; info: Dict }> {
+        const request = this.extend({ baseCurrency: 'USD', quoteCurrency: 'KRW' }, params);
+        const info = this.unwrap<Dict>(await this.privateMarketGetExchangeRate(request));
+        const rate = this.safeNumber(info, 'rate');
+        if (rate === undefined || !(rate > 0)) {
+            throw new BadResponse(`${this.id} 환율 응답에 rate 가 없거나 숫자가 아니다: ${String(JSON.stringify(info)).slice(0, 200)}`);
+        }
+        return { baseCurrency: String(request.baseCurrency), quoteCurrency: String(request.quoteCurrency), rate, info };
+    }
 
     /** 참고 환율(1달러당 원화). 토스의 환율 조회(`GET /exchange-rate`)를 먼저 쓰고, 실패하면 `options.usdKrwRate` 로 폴백한다. 5분 캐시. 알 수 없으면 0. */
     private async usdKrwRate(): Promise<number> {

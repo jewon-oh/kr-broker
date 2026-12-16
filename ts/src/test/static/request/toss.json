@@ -8819,6 +8819,93 @@
                 { "rank": 1, "sectorId": "100", "name": "반도체", "changeRate": "0.0179", "tradingAmount": "2400000000000", "marketCapitalization": "600000000000000", "currency": "KRW" },
                 { "rank": 2, "sectorId": "42", "name": "스마트폰 부품", "changeRate": "0", "currency": "KRW" }
             ]
+        },
+        {
+            "description": "fetchAccounts 는 계좌 헤더 없이 목록을 받아 id·type·info 로 돌려준다",
+            "config": { "uid": null },
+            "method": "fetchAccounts",
+            "args": [],
+            "http": [
+                {
+                    "request": {
+                        "method": "GET",
+                        "url": "https://openapi.tossinvest.com/api/v1/accounts",
+                        "headers": { "Authorization": "Bearer tok-stored" },
+                        "body": null
+                    },
+                    "response": { "status": 200, "body": { "result": [{ "accountNo": "000-00-0000", "accountSeq": 9, "accountType": "BROKERAGE" }] } }
+                }
+            ],
+            "output": [{ "id": "9", "type": "BROKERAGE", "info": { "accountNo": "000-00-0000", "accountSeq": 9, "accountType": "BROKERAGE" } }]
+        },
+        {
+            "description": "fetchAccounts 는 accountSeq 가 없는 행을 BadResponse 로 던진다",
+            "method": "fetchAccounts",
+            "args": [],
+            "http": [
+                {
+                    "request": {
+                        "method": "GET",
+                        "url": "https://openapi.tossinvest.com/api/v1/accounts",
+                        "headers": { "Authorization": "Bearer tok-stored" },
+                        "body": null
+                    },
+                    "response": { "status": 200, "body": { "result": [{ "accountType": "BROKERAGE" }] } }
+                }
+            ],
+            "error": { "class": "BadResponse" }
+        },
+        {
+            "description": "fetchExchangeRate 는 기본 USD/KRW 로 조회해 숫자 환율과 원문을 돌려준다",
+            "method": "fetchExchangeRate",
+            "args": [],
+            "http": [
+                {
+                    "request": {
+                        "method": "GET",
+                        "url": "https://openapi.tossinvest.com/api/v1/exchange-rate?baseCurrency=USD&quoteCurrency=KRW",
+                        "headers": { "Authorization": "Bearer tok-stored" },
+                        "body": null
+                    },
+                    "response": { "status": 200, "body": { "result": { "rate": "1385.5" } } }
+                }
+            ],
+            "output": { "baseCurrency": "USD", "quoteCurrency": "KRW", "rate": 1385.5, "info": { "rate": "1385.5" } }
+        },
+        {
+            "description": "fetchExchangeRate 는 rate 가 없으면 빈 값이 아니라 BadResponse 로 던진다",
+            "method": "fetchExchangeRate",
+            "args": [],
+            "http": [
+                {
+                    "request": {
+                        "method": "GET",
+                        "url": "https://openapi.tossinvest.com/api/v1/exchange-rate?baseCurrency=USD&quoteCurrency=KRW",
+                        "headers": { "Authorization": "Bearer tok-stored" },
+                        "body": null
+                    },
+                    "response": { "status": 200, "body": { "result": {} } }
+                }
+            ],
+            "error": { "class": "BadResponse" }
+        },
+        {
+            "description": "signIn 은 저장소의 토큰이 있어도 새로 발급받아 저장소를 새 토큰으로 바꾸고, 다음 요청은 새 토큰을 쓴다",
+            "method": "signIn",
+            "args": [],
+            "http": [
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://openapi.tossinvest.com/oauth2/token",
+                        "headers": { "Content-Type": "application/x-www-form-urlencoded" },
+                        "body": "grant_type=client_credentials&client_id=toss-client-id-123456&client_secret=toss-secret"
+                    },
+                    "response": { "status": 200, "body": { "access_token": "tok-reissued", "token_type": "Bearer", "expires_in": 86400 } }
+                }
+            ],
+            "output": { "tokenType": "Bearer", "expiresIn": 86400, "info": {} },
+            "tokenStoreAfter": { "toss:token:ab4ed7e70bc665e95cc4455caac10155": "present" }
         }
     ]
 }
