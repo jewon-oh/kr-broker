@@ -315,13 +315,13 @@ describe('fetchOverseasOrderStatus', () => {
 });
 
 describe('배선', () => {
-    it('새 TR 9개가 API 트리에 조회로 올라 있고, 자료를 주지 않는 종목관리는 빠져 있다', () => {
+    it('새 TR 9개와 해외 종목 마스터(종목관리)가 API 트리에 조회로 올라 있다', () => {
         const api = newExchange().describe().api as Record<string, Record<string, Record<string, { cost: number; order?: boolean }>>>;
         const leaves = Object.values(api).flatMap((section) => Object.values(section).flatMap((methods) => Object.entries(methods)));
         const codes = [
             KBSEC_TR.THEME_GROUPS, KBSEC_TR.RANK_SECTOR, KBSEC_TR.CHART_US, KBSEC_TR.DEPOSIT_DETAIL,
             KBSEC_TR.ONEMARKET_MARGIN_USAGE, KBSEC_TR.ONEMARKET_SETTLEMENT_DETAIL, KBSEC_TR.ONEMARKET_BUYABLE_ALL, KBSEC_TR.BUYABLE_US,
-            KBSEC_TR.ORDER_STATUS_US,
+            KBSEC_TR.ORDER_STATUS_US, KBSEC_TR.MASTER_OVERSEAS,
         ];
         for (const code of codes) {
             const leaf = leaves.find(([name]) => name === code.toLowerCase());
@@ -329,6 +329,5 @@ describe('배선', () => {
             expect(leaf?.[1].order, code).toBeUndefined();
             expect(KBSEC_ORDER_TR_CODES.has(code), code).toBe(false);
         }
-        expect(leaves.find(([name]) => name === KBSEC_TR.MASTER_KR.toLowerCase())).toBeUndefined();
     });
 });

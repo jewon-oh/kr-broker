@@ -18,6 +18,7 @@
  */
 
 import { ExchangeError } from '../base/errors';
+import type { KrTimestamped } from '../base/types';
 import { isKrxDomesticCode } from '../broker-krx-code';
 import { symbolBaseCode, type StockMarketGroup } from '../broker-market-group';
 import { KST_OFFSET_MS, kstYmd } from '../broker-time';
@@ -130,8 +131,11 @@ export const KBSEC_TR = {
     CHART_KR: 'IVS11560',
     /** 주식시간대별추이 — 시간대별 체결가·체결수량(국내) */
     TRADES_TIMELINE_KR: 'IVU10080',
-    /** [미배선] 종목관리(마스터) — 명세에 입력이 없고, 실계좌(2026-09-24)에서 입력 없이 부르면 1861(자료 없음)과 빈 행만 온다 */
-    MASTER_KR: 'SIAM4983',
+    /**
+     * 해외 종목 마스터(종목관리). 응답 필드가 ISO코드, SEDOL, 해외거래소, 통화, 매매단위, 소수점매매 여부라 해외 종목의 마스터다(국내 종목이 아니다).
+     * 명세에 입력이 없고, 실계좌(2026-09-24)에서 입력 없이 부르면 1861(자료 없음)과 빈 행만 온다. 어떤 입력이 종목을 고르는지 명세로 알 수 없다.
+     */
+    MASTER_OVERSEAS: 'SIAM4983',
     /** 장운영상태 */
     MARKET_STATUS: 'SZQM0771',
     /** 공휴일관리(미국) — 처리구분은 설명의 조회(`4`)를 보낸다 */
@@ -235,6 +239,8 @@ export const KBSEC_TR = {
     ONEMARKET_MARGIN_USAGE: 'SPQN3390',
     /** 매매정산현황상세(원마켓플러스) */
     ONEMARKET_SETTLEMENT_DETAIL: 'SKQO3390',
+    /** 총 자산평가 내역 조회 — 조회구분, 조회기준구분, 유가증권구분이 모두 필수다 */
+    ASSET_VALUATION_TOTAL: 'SSQM0009',
 
     // ── 트레이딩 (국내)
     /** 매수주문가능금액 조회 */
@@ -248,10 +254,12 @@ export const KBSEC_TR = {
     /** 취소주문 */
     CANCEL_KR: 'SSAM1806',
     /**
-     * [미배선] 주문체결현황 — 권한이 없는 계정에서는 HTTP 500 과 `processCode=I446`("API 사용 권한이 없습니다.")을 준다.
-     * 미체결 조회는 `TRADES_KR`(SSQM2341, `ccls_clsf=2`)로 한다.
+     * 주문체결현황 — 권한이 없는 계정에서는 HTTP 500 과 `processCode=I446`("API 사용 권한이 없습니다.")을 준다.
+     * 통합 미체결 조회는 `TRADES_KR`(SSQM2341, `ccls_clsf=2`)로 하고 이 TR 은 `fetchOrderExecutionStatus` 만 부른다.
      */
     ORDERS_KR: 'SSQM0832',
+    /** 실시간 주식체결 미체결 — 연속키가 없다. `fetchRealtimeOrderExecutions` 만 부른다 */
+    REALTIME_EXECUTIONS_KR: 'SSQM0833',
     /** 계좌별주문체결조회 */
     TRADES_KR: 'SSQM2341',
     /**
@@ -271,7 +279,7 @@ export const KBSEC_TR = {
     /** 소수점 매수 / 매도 / 취소 */
     FRAC_BUY_KR: 'SSAM5763',
     FRAC_SELL_KR: 'SSAM5762',
-    /** [미배선] 소수점 주문 취소 */
+    /** 소수점 주문 취소 — `cancelFractionalOrder` 만 부른다. 통합 `cancelOrder` 와 `cancelAllOrders` 는 이 TR 을 쓰지 않는다 */
     FRAC_CANCEL_KR: 'SSAM5764',
     /** 소수점 주문가능금액 */
     FRAC_BUYABLE_KR: 'SSQN5472',
@@ -298,6 +306,8 @@ export const KBSEC_TR = {
      * 주문유형코드(`frgn_ordr_typ_cd`)가 `ORDER_US` 와 다른 코드표를 쓴다 — `2`(지정가)·`E`(유사시장가) 뿐이다.
      */
     FRAC_ORDER_US: 'SKAM2201',
+    /** 해외 소수점 정정/취소주문 — 취소만 노출한다(`cancelOverseasFractionalOrder`). 정정은 연결하지 않는다 */
+    FRAC_CANCEL_US: 'SKAM2202',
     /** 해외 소수점 주문가능금액 조회 */
     FRAC_BUYABLE_US: 'SPQN5472',
     /** 해외 소수점 보유잔고내역 조회 */
@@ -345,6 +355,14 @@ export const KBSEC_TR = {
      * `processCode 1861`("조회할 자료가 없습니다")로 답해 **거부가 "거래 없음" 과 똑같아 보인다.**
      */
     SETTLEMENT_US: 'SPQM2205',
+    /** 해외 당일매매손익 */
+    PNL_TODAY_US: 'SPQM2206',
+    /** 해외 기간별매매손익 */
+    PNL_PERIOD_US: 'SPQM2207',
+    /** 계좌예수금변동현황조회 — 통화별 예수금과 익일·익익일·익익익일 예수금 */
+    DEPOSIT_CHANGES_US: 'SPQM2220',
+    /** 계좌잔고 평가조회(통화별예수금) — `fetchBalance` 가 쓰는 `HOLDINGS_US`(SPQM2226)와 별개 TR 이다. `fetchOverseasBalanceValuation` 만 부른다 */
+    BALANCE_VALUATION_US: 'SPQO2226',
 } as const;
 
 /**
@@ -368,6 +386,7 @@ export const KBSEC_ORDER_TR_CODES: ReadonlySet<string> = new Set<string>([
     KBSEC_TR.ORDER_US,
     KBSEC_TR.AMEND_CANCEL_US,
     KBSEC_TR.FRAC_ORDER_US,
+    KBSEC_TR.FRAC_CANCEL_US,
     KBSEC_TR.RESERVED_ORDER_KR,
     KBSEC_TR.RESERVED_ORDER_US,
     KBSEC_TR.RESERVED_CANCEL_US,
@@ -633,4 +652,358 @@ export function kbsecNormalizeCode(raw: string): string {
 export function kbsecNum(value: number, decimals = 0): string {
     if (!Number.isFinite(value)) return '0';
     return value.toFixed(decimals);
+}
+
+// ============ 확장 조회·주문의 인자와 결과 ============
+
+/** 이 아래의 코드표는 공식 명세의 설명에서 옮긴 값이다. 설명에 없는 값은 만들지 않는다. */
+
+/** 총 자산평가(`SSQM0009`)의 조회구분(`inq_clsf`) — 1 관리자별, 2 권유/유치자별, 3 고객별. */
+export type KbsecInquiryBy = 'manager' | 'solicitor' | 'customer';
+export const KBSEC_INQUIRY_BY_CODE: Readonly<Record<KbsecInquiryBy, string>> = { manager: '1', solicitor: '2', customer: '3' };
+
+/** 총 자산평가(`SSQM0009`)의 조회기준구분(`inq_std_clsf`) — 1 상품별, 2 계좌별, 3 상품유형별 합산, 4 계좌별 합산. */
+export type KbsecValuationBasis = 'product' | 'account' | 'productTypeTotal' | 'accountTotal';
+export const KBSEC_VALUATION_BASIS_CODE: Readonly<Record<KbsecValuationBasis, string>> = {
+    product: '1', account: '2', productTypeTotal: '3', accountTotal: '4',
+};
+
+/** 총 자산평가(`SSQM0009`)의 유가증권구분코드(`scrts_ccd`) — 1 주식, 2 금현물, 3 선물옵션, 9 주식/금현물. */
+export type KbsecValuationSecurities = 'stock' | 'gold' | 'derivatives' | 'stockAndGold';
+export const KBSEC_VALUATION_SECURITIES_CODE: Readonly<Record<KbsecValuationSecurities, string>> = {
+    stock: '1', gold: '2', derivatives: '3', stockAndGold: '9',
+};
+
+/** 해외 매매손익(`SPQM2206`·`SPQM2207`)의 해외주식증거금구분코드(`frgn_stk_mgn_ccd`) — 1 원화, 2 외화. */
+export type KbsecMarginType = 'krw' | 'foreign';
+export const KBSEC_MARGIN_TYPE_CODE: Readonly<Record<KbsecMarginType, string>> = { krw: '1', foreign: '2' };
+
+/** 기준통화여부(`std_crncy_f`) — 1 외화기준, 2 원화기준. 금액의 통화가 이 값으로 정해진다. */
+export type KbsecCurrencyBasis = 'foreign' | 'krw';
+export const KBSEC_CURRENCY_BASIS_CODE: Readonly<Record<KbsecCurrencyBasis, string>> = { foreign: '1', krw: '2' };
+
+/** 환율적용여부(`exch_r_aplc_f`) — 1 환전시매도환율, 2 매매기준율. */
+export type KbsecExchangeRateBasis = 'exchangeSell' | 'standard';
+export const KBSEC_EXCHANGE_RATE_BASIS_CODE: Readonly<Record<KbsecExchangeRateBasis, string>> = { exchangeSell: '1', standard: '2' };
+
+/** 해외 매매손익의 거래구분(`dl_clsf`) — 0 전체, 1 일반거래, 2 소수점거래. */
+export type KbsecPnlTradeType = 'all' | 'normal' | 'fractional';
+export const KBSEC_PNL_TRADE_TYPE_CODE: Readonly<Record<KbsecPnlTradeType, string>> = { all: '0', normal: '1', fractional: '2' };
+
+/** 주문체결현황(`SSQM0832`)의 구분코드(`ccd`) — 1 전체, 2 체결, 3 미체결. */
+export type KbsecExecutionFilter = 'all' | 'filled' | 'open';
+export const KBSEC_EXECUTION_FILTER_CODE: Readonly<Record<KbsecExecutionFilter, string>> = { all: '1', filled: '2', open: '3' };
+
+/** 주문체결현황(`SSQM0832`)의 조회구분코드(`inq_ccd`) — 1 주식만, 2 채권만, 3 주식 ELW만, 6 일반상품, 9 전체. */
+export type KbsecExecutionScope = 'stock' | 'bond' | 'elw' | 'general' | 'all';
+export const KBSEC_EXECUTION_SCOPE_CODE: Readonly<Record<KbsecExecutionScope, string>> = {
+    stock: '1', bond: '2', elw: '3', general: '6', all: '9',
+};
+
+/** 실시간 체결·미체결(`SSQM0833`)의 체결구분(`ccls_clsf`) — 0 미체결, 1 체결, 2 전체. `SSQM0832` 와 값의 순서가 다르다. */
+export const KBSEC_REALTIME_FILTER_CODE: Readonly<Record<KbsecExecutionFilter, string>> = { open: '0', filled: '1', all: '2' };
+
+/** 실시간 체결·미체결(`SSQM0833`)의 매매구분(`trd_clsf`) — 0 전체, 1 매도, 2 매수. */
+export type KbsecExecutionSide = 'all' | 'sell' | 'buy';
+export const KBSEC_REALTIME_SIDE_CODE: Readonly<Record<KbsecExecutionSide, string>> = { all: '0', sell: '1', buy: '2' };
+
+/** 실시간 체결·미체결(`SSQM0833`)의 정렬구분(`srt_clsf`) — 0 내림차순, 1 오름차순. */
+export type KbsecExecutionSort = 'desc' | 'asc';
+export const KBSEC_REALTIME_SORT_CODE: Readonly<Record<KbsecExecutionSort, string>> = { desc: '0', asc: '1' };
+
+/** 방향을 알 수 없으면 `unknown` 이다. */
+export type KbsecRowSide = 'buy' | 'sell' | 'unknown';
+
+/** 해외 종목 마스터(`SIAM4983`) 한 행. 값이 전부 빈 행은 담지 않는다. */
+export interface KbsecOverseasStockMasterRow {
+    /** 통합 심볼(`AAPL/USD`). 통화가 `USD` 이고 단축코드가 있을 때만 채운다. 이 라이브러리는 미국 주식만 거래한다 */
+    symbol?: string | undefined;
+    /** 단축종목코드(`shrt_is_cd`) */
+    code: string;
+    /** 표준종목코드(`stnd_is_cd`) */
+    standardCode: string;
+    /** 종목명(`hngl_is_nm`) */
+    name: string;
+    /** 영문종목명(`eng_is_nm`) */
+    englishName: string;
+    /** 해외거래소코드(`frex_cd`). 비면 해외주식거래소코드(`frgn_stk_krx_cd`) */
+    exchange: string;
+    /** 거래통화코드(`dl_crncy_cd`). 비면 통화코드(`crncy_cd`) */
+    currency: string;
+    /** 소수점매매여부(`dcml_trd_f`) 원문. 값 체계가 명세에 없어 변환하지 않는다 */
+    fractional: string;
+    info: Record<string, unknown>;
+}
+
+/** 총 자산평가(`SSQM0009`)의 조회 조건. 셋 다 필수다. */
+export interface KbsecTotalAssetValuationQuery {
+    inquiryBy: KbsecInquiryBy;
+    basis: KbsecValuationBasis;
+    securities: KbsecValuationSecurities;
+    /** 조회일자(ms, 한국 날짜로 바꾼다). 없으면 비워 보낸다 */
+    date?: number | undefined;
+}
+
+/** 총 자산평가 한 행. 고객명·계좌번호·계좌별명 필드는 올리지 않는다(`info` 에만 있다). */
+export interface KbsecTotalAssetValuationRow {
+    /** 종목코드(`is_cd`) */
+    code: string;
+    /** 종목명(`is_nm`) */
+    name: string;
+    /** 상품유형상세명(`gds_typ_dtls_nm`) */
+    productTypeName: string;
+    /** 유가증권종류명(`scrts_knd_nm`) */
+    securitiesKindName: string;
+    /** 잔고수량(`blnc_q`) */
+    quantity: number;
+    /** 매입평균가(`byng_avr_prc_p6`) */
+    averagePrice: number;
+    /** 매입금액(`byng_amt`) */
+    purchaseAmount: number;
+    /** 평가금액(`val_amt`) */
+    valuationAmount: number;
+    /** 현재가(`now_prc_p6`) */
+    price: number;
+    /** 평가손익(`val_pl`) */
+    pnl: number;
+    /** 평가수익율(`val_yld_p2`) */
+    pnlRate: number;
+    /** 평가비중(`val_sgrvt_p2`) */
+    weight: number;
+    info: Record<string, unknown>;
+}
+
+export interface KbsecTotalAssetValuation {
+    /** 조회일자(`inq_dt`) */
+    date: string;
+    /** 조회마이크로시각(`inq_micro_ttm`) */
+    time: string;
+    /** 고객등급명(`cs_grd_nm`) */
+    customerGradeName: string;
+    /** 고객투자성향명(`cs_invst_dspstn_nm`) */
+    investmentProfileName: string;
+    /** 투자권유가능여부명(`invst_rcmnd_psbl_f_nm`) */
+    recommendableName: string;
+    /** 정보제공구분명(`info_ofr_clsf_nm`) */
+    infoProvisionName: string;
+    /** 제목(`title`) */
+    title: string;
+    rows: KbsecTotalAssetValuationRow[];
+    info: Record<string, unknown>;
+}
+
+/** 보유주식(`SSQM1801`)의 한 종목. */
+export interface KbsecHoldingQuantity {
+    /** 통합 심볼(`005930/KRW`) */
+    symbol: string;
+    /** 종목코드(`is_no`에서 `A` 접두와 표준코드를 벗긴 값) */
+    code: string;
+    /** 종목명(`is_nm`) */
+    name: string;
+    /** 주문가능수량(`ordr_psbl_q`) */
+    orderable: number;
+    /** 일반수량(`gnrl_q`) */
+    general: number;
+    info: Record<string, unknown>;
+}
+
+/** 해외 매매손익(`SPQM2206`·`SPQM2207`)의 조회 조건. 셋 다 필수다. */
+export interface KbsecOverseasPnlOptions {
+    /** 해외주식증거금구분(`frgn_stk_mgn_ccd`) */
+    marginType: KbsecMarginType;
+    /** 기준통화(`std_crncy_f`). 응답의 금액이 어느 통화인지를 정한다 */
+    currencyBasis: KbsecCurrencyBasis;
+    /** 환율적용(`exch_r_aplc_f`) */
+    exchangeRate: KbsecExchangeRateBasis;
+    /** 거래구분(`dl_clsf`). `fetchOverseasPnlToday` 의 기본은 전체다. `fetchOverseasPnlPeriod` 는 주지 않으면 비워 보낸다 */
+    tradeType?: KbsecPnlTradeType | undefined;
+}
+
+/** 당일매매손익(`SPQM2206`)의 종목 한 행. 금액은 조회한 기준통화(`currencyBasis`) 그대로다. */
+export interface KbsecOverseasPnlTodayRow {
+    /** 통합 심볼(`AAPL/USD`). 해외거래소구분코드(`frgn_krx_ccd`)가 `US` 일 때만 채운다 */
+    symbol?: string | undefined;
+    /** 단축종목코드(`shrt_is_cd`) */
+    code: string;
+    /** 단축종목명(`shrt_is_nm`) */
+    name: string;
+    /** 체결수량(`ccls_q_p6`) */
+    quantity: number;
+    /** 해외체결가격(`frgn_ccls_prc_p6`) */
+    price: number;
+    /** 매입평균가(`byng_avr_prc_p6`) */
+    averagePrice: number;
+    /** 외화손익금액(`fcrncy_pl_amt_p2`) */
+    pnl: number;
+    info: Record<string, unknown>;
+}
+
+export interface KbsecOverseasPnlToday {
+    currencyBasis: KbsecCurrencyBasis;
+    marginType: KbsecMarginType;
+    /** 응답 머리의 배열이 아닌 필드 원문(계좌명, 합계, 연속키 등). 첫 쪽 기준이다 */
+    summary: Record<string, unknown>;
+    /** 시장별 그리드 원문(첫 쪽 기준) */
+    markets: Record<string, unknown>[];
+    rows: KbsecOverseasPnlTodayRow[];
+    truncated: boolean;
+    info: Record<string, unknown>;
+}
+
+/** 기간별매매손익(`SPQM2207`)의 일자·시장별 한 행. 금액은 조회한 기준통화 그대로다. */
+export interface KbsecOverseasPnlPeriodRow {
+    /** 주문일자(`ordr_dt`, 미국 현지 일자 YYYYMMDD) */
+    date: string;
+    /** 시장구분명(`mkt_clsf_nm`) */
+    marketName: string;
+    /** 해외거래소구분코드(`frgn_krx_ccd`) */
+    exchange: string;
+    /** 통화코드(`crncy_cd`) */
+    currency: string;
+    /** 매수제비용(`b_svcst1_p2`) */
+    buyCost: number;
+    /** 매도제비용(`s_svcst1_p2`) */
+    sellCost: number;
+    /** 해외거래세(`frgn_dl_tx_p4`) */
+    tax: number;
+    /** 외화매매손익합계(`fcrncy_trd_pl_sum_p2`) */
+    tradePnl: number;
+    /** 외화이익손익합계(`fcrncy_prft_pl_sum_p2`) */
+    profitPnl: number;
+    info: Record<string, unknown>;
+}
+
+export interface KbsecOverseasPnlPeriod {
+    currencyBasis: KbsecCurrencyBasis;
+    marginType: KbsecMarginType;
+    summary: Record<string, unknown>;
+    markets: Record<string, unknown>[];
+    rows: KbsecOverseasPnlPeriodRow[];
+    truncated: boolean;
+    info: Record<string, unknown>;
+}
+
+/** 주문체결현황(`SSQM0832`)의 한 줄. */
+export interface KbsecOrderExecutionRow extends KrTimestamped {
+    /** 주문번호(`ordr_no`) */
+    id: string;
+    /** 통합 심볼(`005930/KRW`). 표준종목코드(`stnd_is_cd`)가 국내 종목일 때만 채운다 */
+    symbol?: string | undefined;
+    /** 한글단축명(`hngl_shrt_nm`) */
+    name: string;
+    /** 매매거래구분코드(`trd_dl_ccd`)의 01 매도, 02 매수 */
+    side: KbsecRowSide;
+    /** 주문수량(`ordr_q`) */
+    amount: number;
+    /** 총체결수량(`tl_ccls_q`) */
+    filled: number;
+    /** 미체결수량(`nccls_q`) */
+    remaining: number;
+    /** 주문단가(`ordr_uprc`) */
+    price: number;
+    /** 장내체결단가(`mkti_ccls_uprc`) */
+    average: number;
+    info: Record<string, unknown>;
+}
+
+export interface KbsecOrderExecutionFetch {
+    rows: KbsecOrderExecutionRow[];
+    truncated: boolean;
+}
+
+/** 실시간 체결·미체결(`SSQM0833`)의 조회 조건. */
+export interface KbsecRealtimeExecutionOptions {
+    /** 체결구분. 기본은 전체 */
+    filter?: KbsecExecutionFilter | undefined;
+    /** 매매구분. 기본은 전체 */
+    side?: KbsecExecutionSide | undefined;
+    /** 정렬. 기본은 내림차순 */
+    sort?: KbsecExecutionSort | undefined;
+    /** 종목(국내만). 없으면 전체 종목 */
+    symbol?: string | undefined;
+}
+
+/** 실시간 체결·미체결(`SSQM0833`)의 한 줄. */
+export interface KbsecRealtimeExecutionRow {
+    /** 주문번호(`ordr_no`) */
+    id: string;
+    /** 원주문번호(`orgn_ordr_no`) */
+    originalId: string;
+    /** 통합 심볼(`005930/KRW`). 종목코드(`is_cd`)가 국내 종목일 때만 채운다 */
+    symbol?: string | undefined;
+    /** 종목명(`is_nm`) */
+    name: string;
+    /** 매매거래구분코드(`trd_dl_ccd`)의 01 매도, 02 매수 */
+    side: KbsecRowSide;
+    /** 주문수량(`ordr_q`) */
+    amount: number;
+    /** 주문가격(`ordr_prc`) */
+    price: number;
+    /** 체결수량(`ccls_q`) */
+    filled: number;
+    /** 체결가격(`ccls_prc`) */
+    filledPrice: number;
+    /** 미체결잔량(`nccls_rv`) */
+    remaining: number;
+    /** 주문시각(`ordr_ttm`) 원문 */
+    time: string;
+    info: Record<string, unknown>;
+}
+
+export interface KbsecRealtimeExecutions {
+    /** 응답 머리의 배열이 아닌 필드 원문(총주문수량, 총체결수량, 총체결금액 등) */
+    summary: Record<string, unknown>;
+    rows: KbsecRealtimeExecutionRow[];
+    info: Record<string, unknown>;
+}
+
+/** 계좌예수금변동현황(`SPQM2220`)의 통화별 한 행. */
+export interface KbsecCurrencyDepositRow {
+    /** 통화코드(`crncy_cd`) */
+    currency: string;
+    /** 외화예수금(`fcrncy_tfnd`) */
+    deposit: number;
+    /** 외화익일예수금(`fcrncy_ndy_tfnd_p2`) */
+    depositD1: number;
+    /** 외화익익일예수금(`fcrncy_nxt_ndy_tfnd_p2`) */
+    depositD2: number;
+    /** 외화익익익일예수금(`fcrncy_nxt_nxt_ndy_tfnd_p2`) */
+    depositD3: number;
+    /** 외화결제금액(`fcrncy_stmt_amt`) */
+    settlement: number;
+    info: Record<string, unknown>;
+}
+
+export interface KbsecCurrencyDeposits {
+    /** 응답 머리의 배열이 아닌 필드 원문 */
+    summary: Record<string, unknown>;
+    rows: KbsecCurrencyDepositRow[];
+    info: Record<string, unknown>;
+}
+
+/** 계좌잔고 평가(`SPQO2226`)의 통화별 한 행. 금액은 조회한 기준통화 그대로다. */
+export interface KbsecBalanceValuationRow {
+    /** 통화구분명(`crncy_clsf_nm`) */
+    currencyName: string;
+    /** 예수금(`tfnd`) */
+    deposit: number;
+    /** 증거금(`mgn_p2`) */
+    margin: number;
+    /** 주문가능금액(`ordr_psbl_amt_p2`) */
+    orderable: number;
+    /** 출금가능금액(`o_amt_psbl_amt_p2`) */
+    withdrawable: number;
+    /** 예수금평가금액(`tfnd_val_amt`) */
+    depositValuation: number;
+    /** 기준환율(`std_exch_r`) */
+    exchangeRate: number;
+    info: Record<string, unknown>;
+}
+
+export interface KbsecOverseasBalanceValuation {
+    currencyBasis: KbsecCurrencyBasis;
+    /** 응답 머리의 배열이 아닌 필드 원문(총자산, 총예수금, 총유가증권 환산평가금액 등) */
+    summary: Record<string, unknown>;
+    rows: KbsecBalanceValuationRow[];
+    info: Record<string, unknown>;
 }

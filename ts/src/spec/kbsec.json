@@ -169,6 +169,16 @@
         "privatePostSsqm2932": { "api": ["private"], "method": "POST", "path": "ssqm2932", "cost": 1 },
         "privatePostSsqm2442": { "api": ["private"], "method": "POST", "path": "ssqm2442", "cost": 1 },
         "privatePostSsqm2443": { "api": ["private"], "method": "POST", "path": "ssqm2443", "cost": 1 },
-        "privatePostSpqm5473": { "api": ["private"], "method": "POST", "path": "spqm5473", "cost": 1 }
+        "privatePostSpqm5473": { "api": ["private"], "method": "POST", "path": "spqm5473", "cost": 1 },
+        "privatePostSiam4983": { "api": ["private"], "method": "POST", "path": "siam4983", "cost": 1 },
+        "privatePostSsqm0009": { "api": ["private"], "method": "POST", "path": "ssqm0009", "cost": 1 },
+        "privatePostSpqm2206": { "api": ["private"], "method": "POST", "path": "spqm2206", "cost": 1 },
+        "privatePostSpqm2207": { "api": ["private"], "method": "POST", "path": "spqm2207", "cost": 1 },
+        "privatePostSsqm0832": { "api": ["private"], "method": "POST", "path": "ssqm0832", "cost": 1 },
+        "privatePostSsqm0833": { "api": ["private"], "method": "POST", "path": "ssqm0833", "cost": 1 },
+        "privatePostSsam5764": { "api": ["private"], "method": "POST", "path": "ssam5764", "cost": 1, "order": true },
+        "privatePostSkam2202": { "api": ["private"], "method": "POST", "path": "skam2202", "cost": 1, "order": true },
+        "privatePostSpqm2220": { "api": ["private"], "method": "POST", "path": "spqm2220", "cost": 1 },
+        "privatePostSpqo2226": { "api": ["private"], "method": "POST", "path": "spqo2226", "cost": 1 }
     }
 }

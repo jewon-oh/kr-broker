@@ -97,7 +97,7 @@ import {
 import { kbsecNumberOf } from './kbsec/kbsec-number';
 import { buildKrOrderBody } from './kbsec/kbsec-order-body';
 import {
-    isEmptyCashRow, isUsdCashRow, kbsecHoldingQuantity, mergeHoldingRows, OVERSEAS_QTY_CANDIDATES, pickArray, pickCashGrid, pickGrid, pickHoldingGrid, pickNum,
+    dropBlankRows, isEmptyCashRow, isUsdCashRow, kbsecHoldingQuantity, mergeHoldingRows, OVERSEAS_QTY_CANDIDATES, pickArray, pickCashGrid, pickGrid, pickHoldingGrid, pickNum,
     pickOptionalNum, pickOverseasSettlementGrid, pickPositiveNum, pickSettlementGrid, pickStr, unknownGrids,
 } from './kbsec/kbsec-pick';
 import {
@@ -108,7 +108,7 @@ import {
     KBSEC_OVERSEAS_SETTLE_DL_CLSF, KBSEC_OVERSEAS_SETTLE_FX_AXIS, KBSEC_OVERSEAS_SETTLE_TRD_CLSF,
     kbsecResolveOverseasSettlementRows, kbsecAttachOverseasAppliedFx, parseKbsecOverseasSettlementRow, type KbsecOverseasSettlementRow,
 } from './kbsec/kbsec-overseas-settlement-row';
-import { fillTrInputs } from './kbsec/kbsec-tr-inputs';
+import { fillTrInputs, KBSEC_TR_INPUTS } from './kbsec/kbsec-tr-inputs';
 import { recordKbsecCallOk, recordTokenFailure, throwIfTokenBreakerOpen } from './kbsec/kbsec-token-breaker';
 import {
     KBSEC_API_BASE,
@@ -119,11 +119,21 @@ import {
     KBSEC_CONT_FIRST,
     KBSEC_CONT_NEXT,
     KBSEC_CREDIT_CASH,
+    KBSEC_CURRENCY_BASIS_CODE,
+    KBSEC_EXCHANGE_RATE_BASIS_CODE,
     KBSEC_EXCH_RATE_MARKET,
+    KBSEC_EXECUTION_FILTER_CODE,
+    KBSEC_EXECUTION_SCOPE_CODE,
     KBSEC_FEE_EXCLUDED,
     KBSEC_FRACTIONAL_STD,
+    KBSEC_INQUIRY_BY_CODE,
     KBSEC_INQ_ALL,
     KBSEC_INQ_STOCK,
+    KBSEC_MARGIN_TYPE_CODE,
+    KBSEC_PNL_TRADE_TYPE_CODE,
+    KBSEC_REALTIME_FILTER_CODE,
+    KBSEC_REALTIME_SIDE_CODE,
+    KBSEC_REALTIME_SORT_CODE,
     KBSEC_ORDER_SIDE_KR,
     KBSEC_ORDER_SIDE_US,
     KBSEC_ORDER_TYPE_KR,
@@ -134,6 +144,8 @@ import {
     KBSEC_TR,
     KBSEC_TR_PATH_PREFIX,
     KBSEC_US_EXCHANGES,
+    KBSEC_VALUATION_BASIS_CODE,
+    KBSEC_VALUATION_SECURITIES_CODE,
     kbsecBaseSymbol,
     kbsecBusinessDateKst,
     kbsecBusinessDateUsEastern,
@@ -142,6 +154,39 @@ import {
     kbsecMarketOf,
     kbsecNormalizeCode,
     kbsecNum,
+    type KbsecBalanceValuationRow,
+    type KbsecCurrencyBasis,
+    type KbsecCurrencyDepositRow,
+    type KbsecCurrencyDeposits,
+    type KbsecExchangeRateBasis,
+    type KbsecExecutionFilter,
+    type KbsecExecutionScope,
+    type KbsecHoldingQuantity,
+    type KbsecOrderExecutionFetch,
+    type KbsecOrderExecutionRow,
+    type KbsecOverseasBalanceValuation,
+    type KbsecOverseasPnlOptions,
+    type KbsecOverseasPnlPeriod,
+    type KbsecOverseasPnlPeriodRow,
+    type KbsecOverseasPnlToday,
+    type KbsecOverseasPnlTodayRow,
+    type KbsecOverseasStockMasterRow,
+    type KbsecRealtimeExecutionOptions,
+    type KbsecRealtimeExecutionRow,
+    type KbsecRealtimeExecutions,
+    type KbsecTotalAssetValuation,
+    type KbsecTotalAssetValuationQuery,
+    type KbsecTotalAssetValuationRow,
+} from './kbsec/kbsec-types';
+
+// 확장 조회·주문의 인자와 결과 타입. 선언은 `kbsec-types.ts` 에 있고, 다른 결과 타입처럼 이 모듈에서도 내보낸다.
+export type {
+    KbsecExecutionFilter, KbsecExecutionScope, KbsecExecutionSide, KbsecExecutionSort, KbsecInquiryBy, KbsecMarginType,
+    KbsecCurrencyBasis, KbsecExchangeRateBasis, KbsecPnlTradeType, KbsecValuationBasis, KbsecValuationSecurities,
+    KbsecHoldingQuantity, KbsecOrderExecutionFetch, KbsecOrderExecutionRow, KbsecOverseasBalanceValuation, KbsecBalanceValuationRow,
+    KbsecOverseasPnlOptions, KbsecOverseasPnlPeriod, KbsecOverseasPnlPeriodRow, KbsecOverseasPnlToday, KbsecOverseasPnlTodayRow,
+    KbsecOverseasStockMasterRow, KbsecRealtimeExecutionOptions, KbsecRealtimeExecutionRow, KbsecRealtimeExecutions, KbsecRowSide,
+    KbsecCurrencyDepositRow, KbsecCurrencyDeposits, KbsecTotalAssetValuation, KbsecTotalAssetValuationQuery, KbsecTotalAssetValuationRow,
 } from './kbsec/kbsec-types';
 
 // ============ 시간·재시도 상수 ============
@@ -1790,6 +1835,13 @@ export class kbsec extends Exchange {
     /** 일시 오류 뒤 원마켓 증거금을 다시 부르기 전까지 기다리는 시각(epoch ms). 0 이면 대기 없음. */
     private oneMarketRetryAt = 0;
     private oneMarketNoticeLogged = false;
+    /**
+     * 확장 조회 TR 의 **영구 실패 래치**. 키는 대문자 TR 코드, 값은 그 TR 이 처음 받은 오류다. 계정 상태를 뜻하는 코드(`KBSEC_PERMANENT_FAILURE_CODES`:
+     * I446, H049)로 거절당하면 같은 인스턴스는 그 TR 을 요청 없이 같은 오류로 거절한다. 다시 물어도 답이 같고, KB 는 잘못된 조회의 과도한 반복을 계정
+     * 제한 사유로 든다. 영구 실패가 아닌 오류(연결 끊김, 시간 초과, 5xx, 토큰 무효, 요청 값 오류)는 걸지 않는다. 기존 메서드와 주문 TR 에는 걸지 않고,
+     * 확장 조회가 `callTr(..., true)` 로 부를 때만 쓴다. 기존 TR 별 래치(`overseasHoldingsUnavailable` 등)는 실패를 삼키는 보조 조회용이라 따로 있다.
+     */
+    private readonly trLatch = new Map<string, ExchangeError>();
 
     // ============ 선언 ============
 
@@ -2060,12 +2112,30 @@ export class kbsec extends Exchange {
         return undefined;
     }
 
-    /** TR 을 호출하고 봉투에서 `dataBody` 를 꺼낸다. 오류는 `handleErrors` 가 던진다. */
-    private async callTr(trCode: string, dataBody: Dict = {}): Promise<Dict> {
+    /**
+     * TR 을 호출하고 봉투에서 `dataBody` 를 꺼낸다. 오류는 `handleErrors` 가 던진다.
+     *
+     * `latch` 가 참이면 영구 실패 래치(`trLatch`)를 쓴다. 이 TR 이 이미 영구 실패로 거절당했으면 요청 없이 그 오류를 다시 던지고, 이번에 영구 실패로
+     * 거절당하면 그 오류를 기억한다. 확장 조회만 켠다.
+     */
+    private async callTr(trCode: string, dataBody: Dict = {}, latch = false): Promise<Dict> {
+        const key = trCode.trim().toUpperCase();
+        if (latch) {
+            const latched = this.trLatch.get(key);
+            if (latched !== undefined) throw latched;
+        }
         const implicitMethod = this.implicitApiMethod(implicitMethodName(['private'], 'POST', trCode.toLowerCase()));
         if (implicitMethod === undefined) throw new NotSupported(`${this.id} 에 없는 TR 이다: ${trCode}`);
-        const response = await implicitMethod(dataBody);
-        return safeDict(response, 'dataBody', {}) ?? {};
+        try {
+            const response = await implicitMethod(dataBody);
+            return safeDict(response, 'dataBody', {}) ?? {};
+        } catch (err) {
+            if (latch && err instanceof ExchangeError && this.isPermanentFillsFailure(err)) {
+                this.trLatch.set(key, err);
+                logger.warn({ err, trCode: key }, '[kbsec] 조회가 계정 상태로 거절됐다 — 이 인스턴스는 이 TR 을 요청 없이 같은 오류로 거절한다(반복 호출은 계정 제한 사유)');
+            }
+            throw err;
+        }
     }
 
     // ============ 종목 ============
@@ -4379,11 +4449,11 @@ export class kbsec extends Exchange {
      * - 호출하는 쪽이 `request`에 넣은 다음키는 무시하고 처음부터 읽는다. 다음키 필드는 `keyField`(기본 `nxt_key`)다.
      * - 행은 첫 배열에서 읽는다. 그리드가 둘 이상인 TR 은 `rowsOf`로 행 그리드를 고른다.
      *
-     * 조회 실패는 그대로 던진다(빈 목록으로 삼키지 않는다).
+     * 조회 실패는 그대로 던진다(빈 목록으로 삼키지 않는다). `latch` 는 `callTr` 의 영구 실패 래치를 쓸지다.
      */
     private async collectTrPages<T>(
         trCode: string, request: Dict, parse: (row: Dict) => T, maxPages = this.options.holdingsMaxPages as number,
-        rowsOf: (body: Dict) => Dict[] = pickArray, keyField = 'nxt_key',
+        rowsOf: (body: Dict) => Dict[] = pickArray, keyField = 'nxt_key', latch = false,
     ): Promise<{ rows: T[]; truncated: boolean }> {
         const base = this.omit(request, keyField);
         const rows: T[] = [];
@@ -4392,7 +4462,7 @@ export class kbsec extends Exchange {
         for (let page = 0; page < maxPages; page++) {
             // 연속구분(`cn_clsf`)을 받는 TR 은 둘째 페이지부터 `1`(연속)을 보낸다.
             const continued = nextKey !== '' && 'cn_clsf' in base ? { cn_clsf: KBSEC_CONT_NEXT } : {};
-            const body = await this.callTr(trCode, { ...base, ...continued, [keyField]: nextKey });
+            const body = await this.callTr(trCode, { ...base, ...continued, [keyField]: nextKey }, latch);
             const pageRows = rowsOf(body).map(parse);
             const prevKey = nextKey;
             nextKey = pickStr(body, keyField);
@@ -4689,6 +4759,401 @@ export class kbsec extends Exchange {
             logger.warn({ rows: result.rows.length, from: request.inq_strt_dt, to: request.inq_end_dt }, '[kbsec] 종목별기간실현손익 연속조회가 잘렸다 — 기간을 좁혀 다시 불러야 한다');
         }
         return result;
+    }
+
+    // ============ 확장 조회 ============
+
+    /**
+     * 확장 조회의 코드 인자를 명세의 코드로 바꾼다. 값이 없으면 요청 없이 `ArgumentsRequired`, 표에 없는 값이면 요청 없이 `BadRequest` 다.
+     * 코드를 기본값으로 정하지 않는다. 명세는 이 입력들의 예제값을 비워 두거나 뜻과 다르게 채웠다.
+     */
+    private kbsecCode<T extends string>(method: string, name: string, value: T | undefined, table: Readonly<Record<T, string>>): string {
+        if (value === undefined || value === null) throw new ArgumentsRequired(`${this.id} ${method}() requires ${name}`);
+        if (!Object.prototype.hasOwnProperty.call(table, value)) {
+            throw new BadRequest(`${this.id} ${method}() ${name} 값을 지원하지 않는다: ${String(value)} (${Object.keys(table).join(', ')})`);
+        }
+        return table[value];
+    }
+
+    /** 해외 매매손익·잔고 평가가 함께 받는 세 필수 입력(증거금구분·기준통화·환율적용)의 코드. */
+    private overseasPnlCodes(method: string, options: KbsecOverseasPnlOptions | undefined): { margin: string; currency: string; rate: string } {
+        if (options === undefined || options === null) {
+            throw new ArgumentsRequired(`${this.id} ${method}() requires marginType, currencyBasis and exchangeRate`);
+        }
+        return {
+            margin: this.kbsecCode(method, 'marginType', options.marginType, KBSEC_MARGIN_TYPE_CODE),
+            currency: this.kbsecCode(method, 'currencyBasis', options.currencyBasis, KBSEC_CURRENCY_BASIS_CODE),
+            rate: this.kbsecCode(method, 'exchangeRate', options.exchangeRate, KBSEC_EXCHANGE_RATE_BASIS_CODE),
+        };
+    }
+
+    /**
+     * 해외 종목 마스터(`SIAM4983`, 종목관리). 응답 필드는 ISO코드, SEDOL, 해외거래소, 통화, 호가단위, 매매단위, 소수점매매 여부, 매매제한이다.
+     *
+     * **어떤 입력이 종목을 고르는지 명세로 알 수 없다.** 공식 명세 파일은 입력을 비워 뒀고 원본의 입력 필드 수는 121 이다(출력 레코드 필드에서 공통 출력
+     * `o_*` 셋을 뺀 수. 레코드가 둘이라 이름이 두 번씩 나오므로 서로 다른 이름은 61개다). 실계좌(2026-09-24)에서 입력 없이 부르면 1861(조회할 자료가
+     * 없습니다)과 값이 빈 행만 왔다. 그래서 `filter` 의 키 중 그 이름에 드는 것만 문자열로 보내고(나머지는 버리고 경고한다), 값이 전부 빈 행은 거른다.
+     * 걸러낸 뒤 행이 없으면 빈 배열이다. 이 메서드의 결과로 `fetchMarkets` 나 `has` 를 채우지 않는다.
+     */
+    async fetchOverseasStockMaster(filter: Dict = {}): Promise<KbsecOverseasStockMasterRow[]> {
+        const inputs = KBSEC_TR_INPUTS[KBSEC_TR.MASTER_OVERSEAS] as readonly string[];
+        const request: Dict = {};
+        const ignored: string[] = [];
+        for (const [key, value] of Object.entries(filter ?? {})) {
+            if (!inputs.includes(key)) {
+                ignored.push(key);
+            } else if (value !== undefined && value !== null) {
+                request[key] = String(value);
+            }
+        }
+        if (ignored.length > 0) {
+            logger.warn({ trCode: KBSEC_TR.MASTER_OVERSEAS, ignored }, '[kbsec] 종목관리 입력 필드 이름에 없는 filter 키를 보내지 않았다');
+        }
+        const body = await this.callTr(KBSEC_TR.MASTER_OVERSEAS, request, true);
+        const grid = pickGrid(body, (first) => 'shrt_is_cd' in first || 'stnd_is_cd' in first);
+        return dropBlankRows(KBSEC_TR.MASTER_OVERSEAS, grid.rows).map((row): KbsecOverseasStockMasterRow => {
+            const code = pickStr(row, 'shrt_is_cd');
+            const currency = pickStr(row, 'dl_crncy_cd', 'crncy_cd');
+            return {
+                symbol: code !== '' && currency === 'USD' ? `${code}/USD` : undefined,
+                code,
+                standardCode: pickStr(row, 'stnd_is_cd'),
+                name: pickStr(row, 'hngl_is_nm'),
+                englishName: pickStr(row, 'eng_is_nm'),
+                exchange: pickStr(row, 'frex_cd', 'frgn_stk_krx_cd'),
+                currency,
+                fractional: pickStr(row, 'dcml_trd_f'),
+                info: row,
+            };
+        });
+    }
+
+    /**
+     * 총 자산평가 내역(`SSQM0009`). 조회구분, 조회기준, 유가증권구분이 모두 필수 입력이고 명세에 기본값이 없어 하나라도 빠지면 요청 없이
+     * `ArgumentsRequired` 다. 상장폐지종목제외여부(`lstng_dscnt_is_xcl_f`)와 설명이 없는 입력은 비워 보낸다. 조회일자는 `date`(ms)를 주면 한국 날짜로 보낸다.
+     *
+     * 머리 필드와 행을 읽는다. 고객명, 계좌번호, 계좌별명은 통합 필드로 올리지 않고 `info` 에만 둔다. 연속키가 없어 한 번만 부른다.
+     * 실계좌(2026-09-24)에서 이 계좌는 API 권한이 없었다(I446). 권한이 있는 계좌에서 확인하지 못했고, 고객이 조회구분에 무엇을 보내야 하는지 명세에 없다.
+     */
+    async fetchTotalAssetValuation(query: KbsecTotalAssetValuationQuery, params: Dict = {}): Promise<KbsecTotalAssetValuation> {
+        const method = 'fetchTotalAssetValuation';
+        if (query === undefined || query === null) throw new ArgumentsRequired(`${this.id} ${method}() requires inquiryBy, basis and securities`);
+        const body = await this.callTr(KBSEC_TR.ASSET_VALUATION_TOTAL, {
+            inq_clsf: this.kbsecCode(method, 'inquiryBy', query.inquiryBy, KBSEC_INQUIRY_BY_CODE),
+            inq_std_clsf: this.kbsecCode(method, 'basis', query.basis, KBSEC_VALUATION_BASIS_CODE),
+            scrts_ccd: this.kbsecCode(method, 'securities', query.securities, KBSEC_VALUATION_SECURITIES_CODE),
+            inq_dt: query.date !== undefined ? kbsecDateKst(new Date(query.date)) : '',
+            lstng_dscnt_is_xcl_f: '',
+            ...params,
+        }, true);
+        return {
+            date: pickStr(body, 'inq_dt'),
+            time: pickStr(body, 'inq_micro_ttm'),
+            customerGradeName: pickStr(body, 'cs_grd_nm'),
+            investmentProfileName: pickStr(body, 'cs_invst_dspstn_nm'),
+            recommendableName: pickStr(body, 'invst_rcmnd_psbl_f_nm'),
+            infoProvisionName: pickStr(body, 'info_ofr_clsf_nm'),
+            title: pickStr(body, 'title'),
+            rows: pickArray(body).map((row): KbsecTotalAssetValuationRow => ({
+                code: pickStr(row, 'is_cd'),
+                name: pickStr(row, 'is_nm'),
+                productTypeName: pickStr(row, 'gds_typ_dtls_nm'),
+                securitiesKindName: pickStr(row, 'scrts_knd_nm'),
+                quantity: pickNum(row, 'blnc_q'),
+                averagePrice: pickNum(row, 'byng_avr_prc_p6'),
+                purchaseAmount: pickNum(row, 'byng_amt'),
+                valuationAmount: pickNum(row, 'val_amt'),
+                price: pickNum(row, 'now_prc_p6'),
+                pnl: pickNum(row, 'val_pl'),
+                pnlRate: pickNum(row, 'val_yld_p2'),
+                weight: pickNum(row, 'val_sgrvt_p2'),
+                info: row,
+            })),
+            info: body,
+        };
+    }
+
+    /**
+     * 국내 보유주식별 수량(`SSQM1801`). 내부 잔고 조회가 쓰는 호출과 같다 — 조회구분 `1`, 시장시간구분 `1`(정규시장)이고, 다음키(`nxt_key`)를 끝까지 따라간다.
+     * 주문가능수량(`orderable`)과 일반수량(`general`)만 주고, 두 값의 관계(매도 뒤 결제대기 등)는 해석하지 않는다. 해석은 `fetchBalance` 가 한다.
+     * 연속조회가 상한(`options.holdingsMaxPages`)에 걸려 목록이 잘렸으면 일부만 돌려주지 않고 `BadResponse` 다.
+     * `params` 는 요청 본문에 합친다(기본 입력을 덮을 수 있다).
+     */
+    async fetchHoldingQuantities(params: Dict = {}): Promise<KbsecHoldingQuantity[]> {
+        const { rows, truncated } = await this.collectTrPages(KBSEC_TR.HOLDINGS, {
+            inq_clsf: KBSEC_INQ_STOCK, mkt_tm_ccd: KBSEC_SESSION_REGULAR, ...params,
+        }, (row): KbsecHoldingQuantity => {
+            const code = kbsecNormalizeCode(pickStr(row, 'is_no'));
+            return {
+                symbol: `${code}/KRW`,
+                code,
+                name: pickStr(row, 'is_nm'),
+                orderable: pickNum(row, 'ordr_psbl_q'),
+                general: pickNum(row, 'gnrl_q'),
+                info: row,
+            };
+        }, undefined, pickArray, 'nxt_key', true);
+        if (truncated) {
+            throw new BadResponse(`${this.id} 보유주식 연속조회가 상한(options.holdingsMaxPages)에 걸려 목록이 잘렸다(${rows.length}행). 일부만 돌려주지 않는다`);
+        }
+        return rows;
+    }
+
+    /**
+     * 해외 당일매매손익(`SPQM2206`). `date`(ms)를 **미국 현지 일자**로 바꿔 보낸다(해외 정산 `SPQM2205` 와 같은 날짜 변환).
+     *
+     * 증거금구분(`marginType`), 기준통화(`currencyBasis`), 환율적용(`exchangeRate`)은 필수이고 기본값이 없다. 빠지면 요청 없이 `ArgumentsRequired` 다.
+     * **금액의 통화는 `currencyBasis` 가 정한다.** 종목 행에 통화코드가 없고 통화로 환산하지 않으므로 결과에 `currencyBasis` 를 함께 싣는다.
+     * 거래구분은 `tradeType` 이고 기본은 전체다. 해외거래소구분코드와 표준종목코드는 비워 보내 전체를 받는다.
+     *
+     * 응답에 같은 필드 이름을 가진 그리드가 여럿이라 첫 배열을 집지 않는다. 종목 행은 `shrt_is_cd` 가 있는 그리드에서, 시장별 그리드는 통화코드는
+     * 있고 종목코드는 없는 그리드에서 읽는다. 값이 전부 빈 행은 거르고 경고한다(실계좌 2026-09-24 에 매매가 없는 날 I749 와 빈 행 89개가 왔다).
+     * 머리(`summary`)와 시장별 그리드(`markets`)는 원문이고 첫 쪽 기준이다. 연속조회는 끝까지 따라가고 상한에 걸리면 `truncated` 다.
+     * 실계좌에서 값이 있는 응답을 확인하지 못했다(그날은 매매가 없었다).
+     */
+    async fetchOverseasPnlToday(date: Int, options: KbsecOverseasPnlOptions, params: Dict = {}): Promise<KbsecOverseasPnlToday> {
+        const method = 'fetchOverseasPnlToday';
+        if (date === undefined || date === null) throw new ArgumentsRequired(`${this.id} ${method}() requires a date argument`);
+        const codes = this.overseasPnlCodes(method, options);
+        const tradeType = this.kbsecCode(method, 'tradeType', options.tradeType ?? 'all', KBSEC_PNL_TRADE_TYPE_CODE);
+        const first: { body?: Dict } = {};
+        const result = await this.collectTrPages(KBSEC_TR.PNL_TODAY_US, {
+            ordr_dt: kbsecDateUsEastern(new Date(date)),
+            frgn_krx_ccd: '',
+            stnd_is_cd: '',
+            std_crncy_f: codes.currency,
+            exch_r_aplc_f: codes.rate,
+            frgn_stk_mgn_ccd: codes.margin,
+            dl_clsf: tradeType,
+            ...params,
+        }, (row) => row, undefined, (body) => {
+            first.body ??= body;
+            return pickGrid(body, (head) => 'shrt_is_cd' in head).rows;
+        }, 'nxt_key', true);
+        const head = first.body ?? {};
+        const rows = dropBlankRows(KBSEC_TR.PNL_TODAY_US, result.rows).map((row): KbsecOverseasPnlTodayRow => {
+            const code = pickStr(row, 'shrt_is_cd');
+            return {
+                symbol: code !== '' && pickStr(row, 'frgn_krx_ccd') === 'US' ? `${code}/USD` : undefined,
+                code,
+                name: pickStr(row, 'shrt_is_nm'),
+                quantity: pickNum(row, 'ccls_q_p6'),
+                price: pickNum(row, 'frgn_ccls_prc_p6'),
+                averagePrice: pickNum(row, 'byng_avr_prc_p6'),
+                pnl: pickNum(row, 'fcrncy_pl_amt_p2'),
+                info: row,
+            };
+        });
+        return {
+            currencyBasis: options.currencyBasis,
+            marginType: options.marginType,
+            summary: kbsecRawResponse(head).fields,
+            markets: pickGrid(head, (grid) => 'crncy_cd' in grid && !('shrt_is_cd' in grid)).rows,
+            rows,
+            truncated: result.truncated,
+            info: head,
+        };
+    }
+
+    /**
+     * 해외 기간별매매손익(`SPQM2207`). `since`와 `until`(ms)을 **미국 현지 일자**로 바꿔 보낸다. 둘 다 필수다.
+     * 필수 입력(증거금구분, 기준통화, 환율적용)과 금액의 통화는 `fetchOverseasPnlToday` 와 같다. 거래구분(`dl_clsf`)은 명세에 설명이 없어 `tradeType` 을
+     * 주지 않으면 비워 보낸다. 주면 `SPQM2206` 설명의 코드표(0 전체, 1 일반, 2 소수점)를 쓴다. 이 TR 에서 그 뜻인지는 확인하지 못했다.
+     *
+     * 행(일자·시장별)은 주문일자(`ordr_dt`)가 있는 그리드에서 읽고, 시장별 합계 그리드는 `markets` 에 원문으로 둔다. 값이 전부 빈 행은 거르고 경고한다.
+     * **I749(해외주식 매매손익 내역이 없습니다)가 업무 오류(`processFlag B`)로 오면 빈 결과로 보지 않고 그대로 던진다.** 실계좌(2026-09-24)에서 체결이 93건
+     * 있는 30일 구간을 입력을 바꿔 여섯 번 불러도 모두 이 오류였고, 어떤 입력이 행을 주는지 확인하지 못했다.
+     */
+    async fetchOverseasPnlPeriod(since: Int, until: Int, options: KbsecOverseasPnlOptions, params: Dict = {}): Promise<KbsecOverseasPnlPeriod> {
+        const method = 'fetchOverseasPnlPeriod';
+        if (since === undefined || since === null) throw new ArgumentsRequired(`${this.id} ${method}() requires a since argument`);
+        if (until === undefined || until === null) throw new ArgumentsRequired(`${this.id} ${method}() requires an until argument`);
+        const codes = this.overseasPnlCodes(method, options);
+        const tradeType = options.tradeType !== undefined ? this.kbsecCode(method, 'tradeType', options.tradeType, KBSEC_PNL_TRADE_TYPE_CODE) : '';
+        const first: { body?: Dict } = {};
+        const result = await this.collectTrPages(KBSEC_TR.PNL_PERIOD_US, {
+            strt_ordr_dt: kbsecDateUsEastern(new Date(since)),
+            end_ordr_dt: kbsecDateUsEastern(new Date(until)),
+            frgn_krx_ccd: '',
+            stnd_is_cd: '',
+            std_crncy_f: codes.currency,
+            exch_r_aplc_f: codes.rate,
+            frgn_stk_mgn_ccd: codes.margin,
+            dl_clsf: tradeType,
+            ...params,
+        }, (row) => row, undefined, (body) => {
+            first.body ??= body;
+            return pickGrid(body, (head) => 'ordr_dt' in head).rows;
+        }, 'nxt_key', true);
+        const head = first.body ?? {};
+        const rows = dropBlankRows(KBSEC_TR.PNL_PERIOD_US, result.rows).map((row): KbsecOverseasPnlPeriodRow => ({
+            date: pickStr(row, 'ordr_dt'),
+            marketName: pickStr(row, 'mkt_clsf_nm'),
+            exchange: pickStr(row, 'frgn_krx_ccd'),
+            currency: pickStr(row, 'crncy_cd'),
+            buyCost: pickNum(row, 'b_svcst1_p2'),
+            sellCost: pickNum(row, 's_svcst1_p2'),
+            tax: pickNum(row, 'frgn_dl_tx_p4'),
+            tradePnl: pickNum(row, 'fcrncy_trd_pl_sum_p2'),
+            profitPnl: pickNum(row, 'fcrncy_prft_pl_sum_p2'),
+            info: row,
+        }));
+        return {
+            currencyBasis: options.currencyBasis,
+            marginType: options.marginType,
+            summary: kbsecRawResponse(head).fields,
+            markets: pickGrid(head, (grid) => 'crncy_cd' in grid && !('ordr_dt' in grid)).rows,
+            rows,
+            truncated: result.truncated,
+            info: head,
+        };
+    }
+
+    /**
+     * 조회일자를 정해 `request` 를 부른다. `since` 가 있으면 그 한국 날짜로, 없으면 KB 영업일 기준 오늘로 부른다(휴장일이면 `callOnBusinessDate` 가 되감는다).
+     */
+    private async onOrderDate<T>(since: Int, request: (ordrDt: string) => Promise<T>): Promise<T> {
+        return since !== undefined ? request(kbsecDateKst(new Date(since))) : this.callOnBusinessDate(request);
+    }
+
+    /** 국내 종목 코드(표준종목코드·ISIN 도 받는다)를 통합 심볼로. 국내 종목 모양이 아니면 `undefined` 다. */
+    private domesticSymbolOf(raw: string): string | undefined {
+        const code = kbsecNormalizeCode(raw);
+        return code !== '' && kbsecMarketOf(code) === 'KR' ? `${code}/KRW` : undefined;
+    }
+
+    /**
+     * 주문체결현황(`SSQM0832`). 체결, 미체결, 전체를 `filter`(기본 전체)로, 조회 범위를 `scope`(기본 전체)로 고른다. 조회일자는 `since`(ms)의 한국 날짜이고
+     * 없으면 한국 영업일 기준 오늘이다. 연속구분(`cn_clsf`)은 첫 쪽 `0`, 다음 쪽부터 `1` 이고 다음키(`nxt_key`)로 끝까지 따라간다(상한에 걸리면 `truncated`).
+     *
+     * 행은 원문(`info`)과 뜻이 분명한 필드(주문번호, 종목, 방향, 수량, 가격)다. 통합 미체결 조회(`fetchOpenOrders`)는 이 TR 을 쓰지 않는다(`SSQM2341` 이다).
+     * 권한이 없는 계정은 I446 이다(실계좌 2026-09-24). 첫 I446 뒤에는 이 인스턴스가 요청 없이 같은 오류를 다시 던진다.
+     */
+    async fetchOrderExecutionStatus(
+        since: Int = undefined, options: { filter?: KbsecExecutionFilter; scope?: KbsecExecutionScope } = {}, params: Dict = {},
+    ): Promise<KbsecOrderExecutionFetch> {
+        const method = 'fetchOrderExecutionStatus';
+        const ccd = this.kbsecCode(method, 'filter', options?.filter ?? 'all', KBSEC_EXECUTION_FILTER_CODE);
+        const inqCcd = this.kbsecCode(method, 'scope', options?.scope ?? 'all', KBSEC_EXECUTION_SCOPE_CODE);
+        return this.onOrderDate(since, (ordrDt) => this.collectTrPages(KBSEC_TR.ORDERS_KR, {
+            ccd, inq_ccd: inqCcd, cn_clsf: KBSEC_CONT_FIRST, ordr_dt: ordrDt, ...params,
+        }, (row): KbsecOrderExecutionRow => ({
+            ...this.kstStamp(pickStr(row, 'ordr_dt'), pickStr(row, 'ordr_tm')),
+            id: pickStr(row, 'ordr_no'),
+            symbol: this.domesticSymbolOf(pickStr(row, 'stnd_is_cd')),
+            name: pickStr(row, 'hngl_shrt_nm'),
+            side: kbsecTwoDigitSide(pickStr(row, 'trd_dl_ccd')),
+            amount: pickNum(row, 'ordr_q'),
+            filled: pickNum(row, 'tl_ccls_q'),
+            remaining: pickNum(row, 'nccls_q'),
+            price: pickNum(row, 'ordr_uprc'),
+            average: pickNum(row, 'mkti_ccls_uprc'),
+            info: row,
+        }), undefined, pickArray, 'nxt_key', true));
+    }
+
+    /**
+     * 실시간 주식 체결·미체결(`SSQM0833`). `filter`(기본 전체), `side`(기본 전체), `sort`(기본 내림차순)와 종목(`symbol`, 국내만, 없으면 전체)을 고른다.
+     * 조회일자는 `since`(ms)의 한국 날짜이고 없으면 한국 영업일 기준 오늘이다. 특화주문구분(`spclz_ordr_ccd`, 퇴직연금 계좌용)과 주문번호는 비워 보낸다.
+     *
+     * **연속키가 없어 한 번만 부른다. 결과가 잘려도 알 수 없다.** 머리(`summary`)의 총주문수량, 총체결수량과 행의 합을 맞춰 보는 것은 호출하는 쪽이 한다.
+     * 권한이 없는 계정은 I446 이다(실계좌 2026-09-24). 첫 I446 뒤에는 이 인스턴스가 요청 없이 같은 오류를 다시 던진다.
+     */
+    async fetchRealtimeOrderExecutions(
+        since: Int = undefined, options: KbsecRealtimeExecutionOptions = {}, params: Dict = {},
+    ): Promise<KbsecRealtimeExecutions> {
+        const method = 'fetchRealtimeOrderExecutions';
+        const ccls = this.kbsecCode(method, 'filter', options?.filter ?? 'all', KBSEC_REALTIME_FILTER_CODE);
+        const trd = this.kbsecCode(method, 'side', options?.side ?? 'all', KBSEC_REALTIME_SIDE_CODE);
+        const srt = this.kbsecCode(method, 'sort', options?.sort ?? 'desc', KBSEC_REALTIME_SORT_CODE);
+        let isCd = '';
+        if (options?.symbol !== undefined) {
+            const market = this.market(options.symbol);
+            if (this.isUs(market)) throw new NotSupported(`${this.id} ${method}() 는 국내 종목만 지원한다: ${options.symbol}`);
+            isCd = market.id as string;
+        }
+        const body = await this.onOrderDate(since, (ordrDt) => this.callTr(KBSEC_TR.REALTIME_EXECUTIONS_KR, {
+            is_cd: isCd, ccls_clsf: ccls, trd_clsf: trd, srt_clsf: srt, ordr_dt: ordrDt, ordr_no: '', spclz_ordr_ccd: '', ...params,
+        }, true));
+        return {
+            summary: kbsecRawResponse(body).fields,
+            rows: pickArray(body).map((row): KbsecRealtimeExecutionRow => ({
+                id: pickStr(row, 'ordr_no'),
+                originalId: pickStr(row, 'orgn_ordr_no'),
+                symbol: this.domesticSymbolOf(pickStr(row, 'is_cd')),
+                name: pickStr(row, 'is_nm'),
+                side: kbsecTwoDigitSide(pickStr(row, 'trd_dl_ccd')),
+                amount: pickNum(row, 'ordr_q'),
+                price: pickNum(row, 'ordr_prc'),
+                filled: pickNum(row, 'ccls_q'),
+                filledPrice: pickNum(row, 'ccls_prc'),
+                remaining: pickNum(row, 'nccls_rv'),
+                time: pickStr(row, 'ordr_ttm'),
+                info: row,
+            })),
+            info: body,
+        };
+    }
+
+    /**
+     * 계좌예수금변동현황(`SPQM2220`). 통화별 외화예수금과 익일·익익일·익익익일 예수금을 준다. 환율적용(`exchangeRate`)이 필수이고 기본값이 없다
+     * (명세의 예제값이 비어 있다). 빠지면 요청 없이 `ArgumentsRequired` 다. 통화별 그리드는 `fcrncy_ndy_tfnd_p2` 가 있는 그리드에서 읽고, 머리의 배열이 아닌
+     * 필드는 `summary` 원문이다. 연속키가 없어 한 번만 부른다. 실계좌(2026-09-24)에서 이 계좌는 API 권한이 없었다(I446). 값이 있는 응답을 확인하지 못했다.
+     */
+    async fetchCurrencyDeposits(options: { exchangeRate: KbsecExchangeRateBasis }, params: Dict = {}): Promise<KbsecCurrencyDeposits> {
+        const method = 'fetchCurrencyDeposits';
+        if (options === undefined || options === null) throw new ArgumentsRequired(`${this.id} ${method}() requires exchangeRate`);
+        const body = await this.callTr(KBSEC_TR.DEPOSIT_CHANGES_US, {
+            exch_r_aplc_f: this.kbsecCode(method, 'exchangeRate', options.exchangeRate, KBSEC_EXCHANGE_RATE_BASIS_CODE),
+            ...params,
+        }, true);
+        return {
+            summary: kbsecRawResponse(body).fields,
+            rows: pickGrid(body, (head) => 'fcrncy_ndy_tfnd_p2' in head).rows.map((row): KbsecCurrencyDepositRow => ({
+                currency: pickStr(row, 'crncy_cd'),
+                deposit: pickNum(row, 'fcrncy_tfnd'),
+                depositD1: pickNum(row, 'fcrncy_ndy_tfnd_p2'),
+                depositD2: pickNum(row, 'fcrncy_nxt_ndy_tfnd_p2'),
+                depositD3: pickNum(row, 'fcrncy_nxt_nxt_ndy_tfnd_p2'),
+                settlement: pickNum(row, 'fcrncy_stmt_amt'),
+                info: row,
+            })),
+            info: body,
+        };
+    }
+
+    /**
+     * 계좌잔고 평가(통화별예수금, `SPQO2226`). 기준통화(`currencyBasis`)와 환율적용(`exchangeRate`)이 필수이고 기본값이 없다. 빠지면 요청 없이
+     * `ArgumentsRequired` 다. **금액의 통화는 `currencyBasis` 가 정하며** 결과에 함께 싣는다. 연속여부(`cn_f`)는 비워 보낸다.
+     * 통화별 그리드는 `crncy_clsf_nm` 이 있는 그리드에서 읽고, 머리의 배열이 아닌 필드(총자산 환산평가금액 등)는 `summary` 원문이다. 연속키가 없어 한 번만 부른다.
+     * `fetchBalance` 가 쓰는 `SPQM2226` 과 별개 TR 이고 `fetchBalance` 는 이 TR 을 부르지 않는다. 실계좌(2026-09-24)에서 이 계좌는 API 권한이 없었다(I446).
+     */
+    async fetchOverseasBalanceValuation(
+        options: { currencyBasis: KbsecCurrencyBasis; exchangeRate: KbsecExchangeRateBasis }, params: Dict = {},
+    ): Promise<KbsecOverseasBalanceValuation> {
+        const method = 'fetchOverseasBalanceValuation';
+        if (options === undefined || options === null) throw new ArgumentsRequired(`${this.id} ${method}() requires currencyBasis and exchangeRate`);
+        const body = await this.callTr(KBSEC_TR.BALANCE_VALUATION_US, {
+            std_crncy_f: this.kbsecCode(method, 'currencyBasis', options.currencyBasis, KBSEC_CURRENCY_BASIS_CODE),
+            exch_r_aplc_f: this.kbsecCode(method, 'exchangeRate', options.exchangeRate, KBSEC_EXCHANGE_RATE_BASIS_CODE),
+            cn_f: '',
+            ...params,
+        }, true);
+        return {
+            currencyBasis: options.currencyBasis,
+            summary: kbsecRawResponse(body).fields,
+            rows: pickGrid(body, (head) => 'crncy_clsf_nm' in head).rows.map((row): KbsecBalanceValuationRow => ({
+                currencyName: pickStr(row, 'crncy_clsf_nm'),
+                deposit: pickNum(row, 'tfnd'),
+                margin: pickNum(row, 'mgn_p2'),
+                orderable: pickNum(row, 'ordr_psbl_amt_p2'),
+                withdrawable: pickNum(row, 'o_amt_psbl_amt_p2'),
+                depositValuation: pickNum(row, 'tfnd_val_amt'),
+                exchangeRate: pickNum(row, 'std_exch_r'),
+                info: row,
+            })),
+            info: body,
+        };
     }
 
     // ============ 주문 ============
@@ -5246,6 +5711,97 @@ export class kbsec extends Exchange {
             }
         }
         return results;
+    }
+
+    /**
+     * 국내 소수점 주문을 취소한다(`SSAM5764`). **실계좌에서 확인하지 못했다.** 통합 `cancelOrder` 가 아니다. 통합 `cancelOrder` 와 `cancelAllOrders` 는
+     * 소수점 주문을 취소하지 않는다(`cancelAllOrders` 는 미체결 조회 `SSQM2341` 의 온주 주문만 본다).
+     *
+     * `order` 는 `fetchFractionalOrders`(`SSQM5475`)가 돌려준 행이다. 그 행의 원문(`info`)에서 원주문 키를 읽는다 — 주문일자(`ordr_dt`),
+     * 국내주식소수점매매업무구분코드(`dmstc_stk_dcml_trd_jb_ccd`), 주문회차(`ordr_sqc`), 수익증권종목코드(`bnf_is_cd`), 국내주식소수점주문일련번호
+     * (`dmstc_stk_dcml_ordr_sq`), 전량매도설정여부(`tv_s_est_f`). 종목코드(`is_cd`)는 행의 `is_cd`, 없으면 단축종목코드(`shrt_is_cd`)다.
+     * 매매거래구분코드(`trd_dl_ccd`)는 행에 없어서 `side`(`buy` 는 `02`, `sell` 은 `01`)로 정한다. 행 대신 그 원문 사전을 줘도 된다.
+     * 필수 키(주문일자, 주문회차, 수익증권종목코드, 주문일련번호, 종목코드, 전량매도설정여부)가 하나라도 비면 요청 없이 `ArgumentsRequired` 다.
+     *
+     * 명세에 같은 이름이 두 번 나오는 입력(`dmstc_stk_dcml_trd_jb_ccd`, `ordr_sqc`)은 JSON 본문에 한 번만 보낸다(공식 콘솔 본문과 같다). 나머지 선택 입력은 비워 보낸다.
+     * `params` 는 라이브러리가 채운 키를 다른 값으로 덮을 수 없다(`BadRequest`).
+     *
+     * 주문 경로다. 재시도하지 않고, 시간 초과나 연결 끊김은 `OrderOutcomeUnknown` 이다. 다시 보내지 말고 `fetchFractionalOrders` 로 확인한다.
+     * 거래 시간 확인은 소수점 주문과 같은 공용 판정(KRX 정규장)이다. 명세에 취소를 받는 시간대가 없어 이 밖의 제한(동시호가 등)은 걸지 않는다.
+     * 반환은 `status: 'canceled'` 인 통합 `Order` 이고 취소 응답 원문이 `info` 에 있다. `id` 는 원주문번호(`ordr_no`)다. 행에 없으면 비어 있다.
+     */
+    async cancelFractionalOrder(order: Dict, side: 'buy' | 'sell', params: Dict = {}): Promise<Order> {
+        const method = 'cancelFractionalOrder';
+        if (order === undefined || order === null || typeof order !== 'object') {
+            throw new ArgumentsRequired(`${this.id} ${method}() requires an order argument (fetchFractionalOrders 가 돌려준 행)`);
+        }
+        const tradeCode = this.kbsecCode(method, 'side', side, { buy: '02', sell: '01' });
+        const source: Dict = typeof order.info === 'object' && order.info !== null ? order.info : order;
+        const isCd = pickStr(source, 'is_cd') || kbsecNormalizeCode(pickStr(source, 'shrt_is_cd'));
+        const original = {
+            ordr_dt: pickStr(source, 'ordr_dt'),
+            dmstc_stk_dcml_trd_jb_ccd: pickStr(source, 'dmstc_stk_dcml_trd_jb_ccd'),
+            ordr_sqc: pickStr(source, 'ordr_sqc'),
+            bnf_is_cd: pickStr(source, 'bnf_is_cd'),
+            dmstc_stk_dcml_ordr_sq: pickStr(source, 'dmstc_stk_dcml_ordr_sq'),
+            tv_s_est_f: pickStr(source, 'tv_s_est_f'),
+        };
+        const missing = ['ordr_dt', 'ordr_sqc', 'bnf_is_cd', 'dmstc_stk_dcml_ordr_sq', 'tv_s_est_f']
+            .filter((key) => original[key as keyof typeof original] === '')
+            .concat(isCd === '' ? ['is_cd'] : []);
+        if (missing.length > 0) {
+            throw new ArgumentsRequired(`${this.id} ${method}() 원주문 행에 필수 키가 없다: ${missing.join(', ')}`);
+        }
+        const market = this.market(isCd);
+        if (this.isUs(market)) throw new NotSupported(`${this.id} ${method}() 는 국내 소수점 주문만 취소한다: ${isCd}`);
+
+        await this.refreshMarketCalendar();
+        const closed = marketSessionBlockReason('kbsec', isCd, new Date(this.milliseconds()), masterDataOf(this.options));
+        if (closed !== null) {
+            logger.info({ symbol: market.symbol, reason: closed }, '[kbsec] 거래시간 외 소수점 취소 차단');
+            throw new MarketClosed(closed);
+        }
+
+        const response = await this.callTr(KBSEC_TR.FRAC_CANCEL_KR, this.mergeKbsecOrderParams(method, {
+            is_cd: isCd, ...original, trd_dl_ccd: tradeCode,
+        }, params));
+        const orderNo = pickStr(source, 'ordr_no') || (typeof order.id === 'string' ? order.id.trim() : '');
+        logger.info({ symbol: market.symbol, orderNo }, '[kbsec] ✅ 국내 소수점 주문 취소 접수');
+        return this.safeOrder({
+            id: orderNo === '' ? undefined : orderNo, symbol: market.symbol, side, status: 'canceled', trades: [], info: response,
+        }, market);
+    }
+
+    /**
+     * 미국 소수점 주문을 취소한다(`SKAM2202`). **실계좌에서 확인하지 못했다.** 이 TR 은 정정도 받지만 정정은 노출하지 않는다(취소만 가능하다고 명세에 적혀 있다).
+     * 해외거래소구분(`frgn_krx_ccd`)은 설명의 `US`, 정정취소구분(`crct_cncl_clsf`)은 설명의 `2`(취소), 자동취소구분(`at_cncl_clsf`)은 설명의 `0`(고정값)이다.
+     * 공식 예제는 뒤 둘을 `1` 로 보내지만 설명을 따랐다. 원주문번호(`orgn_ordr_no`)에 `id` 를 넣고 특화주문구분은 비워 보낸다.
+     * `symbol` 은 미국 종목인지 확인하는 데만 쓴다(국내 종목이면 요청 없이 `NotSupported`). 소수점 주문 접수(`createMarketBuyOrderWithCost`)와 같은 거래 시간
+     * 판정을 쓴다. `params` 는 라이브러리가 채운 키를 다른 값으로 덮을 수 없다.
+     *
+     * 주문 경로다. 재시도하지 않고, 시간 초과나 연결 끊김은 `OrderOutcomeUnknown` 이다. 반환은 `status: 'canceled'` 인 통합 `Order` 이고 `id` 는 원주문번호다.
+     */
+    async cancelOverseasFractionalOrder(id: string, symbol: string, params: Dict = {}): Promise<Order> {
+        const method = 'cancelOverseasFractionalOrder';
+        if (id === undefined || id === null || String(id).trim() === '') throw new ArgumentsRequired(`${this.id} ${method}() requires an id argument`);
+        const market = this.market(symbol);
+        if (!this.isUs(market)) throw new NotSupported(`${this.id} ${method}() 는 미국 종목만 지원한다: ${symbol}`);
+
+        const closed = marketSessionBlockReason('kbsec', market.id as string, new Date(this.milliseconds()), masterDataOf(this.options));
+        if (closed !== null) {
+            logger.info({ symbol, orderId: id, reason: closed }, '[kbsec] 거래시간 외 소수점 취소 차단');
+            throw new MarketClosed(closed);
+        }
+
+        const response = await this.callTr(KBSEC_TR.FRAC_CANCEL_US, this.mergeKbsecOrderParams(method, {
+            frgn_krx_ccd: 'US',
+            crct_cncl_clsf: '2', // 2-취소(취소만 가능)
+            orgn_ordr_no: String(id).trim(),
+            spclz_ordr_ccd: '',
+            at_cncl_clsf: '0', // 0-고정값
+        }, params));
+        logger.info({ symbol, orderId: id }, '[kbsec] ✅ 해외 소수점 주문 취소 접수');
+        return this.safeOrder({ id: String(id).trim(), symbol: market.symbol, status: 'canceled', trades: [], info: response }, market);
     }
 
     // ============ 주문·체결 조회 ============
