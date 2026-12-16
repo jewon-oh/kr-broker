@@ -1839,11 +1839,15 @@ export class kbsec extends Exchange {
     /** 일시 오류 뒤 원마켓 증거금을 다시 부르기 전까지 기다리는 시각(epoch ms). 0 이면 대기 없음. */
     private oneMarketRetryAt = 0;
     private oneMarketNoticeLogged = false;
+    /** 심볼 없는 `fetchOpenOrders` 가 미국 조회의 영구 실패를 건너뛰었다고 이미 알렸는지. 인스턴스당 한 번만 알린다. */
+    private usOpenOrdersSkipLogged = false;
     /**
      * 확장 조회 TR 의 **영구 실패 래치**. 키는 대문자 TR 코드, 값은 그 TR 이 처음 받은 오류다. 계정 상태를 뜻하는 코드(`KBSEC_PERMANENT_FAILURE_CODES`:
      * I446, H049)로 거절당하면 같은 인스턴스는 그 TR 을 요청 없이 같은 오류로 거절한다. 다시 물어도 답이 같고, KB 는 잘못된 조회의 과도한 반복을 계정
      * 제한 사유로 든다. 영구 실패가 아닌 오류(연결 끊김, 시간 초과, 5xx, 토큰 무효, 요청 값 오류)는 걸지 않는다. 기존 메서드와 주문 TR 에는 걸지 않고,
      * 확장 조회가 `callTr(..., true)` 로 부를 때만 쓴다. 기존 TR 별 래치(`overseasHoldingsUnavailable` 등)는 실패를 삼키는 보조 조회용이라 따로 있다.
+     *
+     * 키는 TR 단위다. 한 입력 조합으로 영구 실패하면 같은 TR 의 다른 입력도 막힌다. 새 인스턴스를 만들면 풀린다.
      */
     private readonly trLatch = new Map<string, ExchangeError>();
 
@@ -3961,6 +3965,8 @@ export class kbsec extends Exchange {
      * 매매구분(`trd_clsf`)은 설명된 전체(`99`), 주문상태(`ordr_st`)와 거래구분(`dl_clsf`)은 설명된 전체(`0`)를 보낸다.
      * 조회일자는 필수라 `since`가 없으면 오늘 하루다(끝은 `params.until`, 없으면 오늘). 출력에 매매구분 코드가 없어 방향은
      * 매매구분명(`sideName`) 원문으로만 준다. 기간별 매수·매도 합계(`prd_pr_*_sum`)는 옮기지 않는다.
+     *
+     * 주문시간(`ordr_tm`)은 명세가 8자인데 6자리 숫자일 때만 읽으므로 8자로 오면 `timestamp` 가 빈다(전에는 그날 자정으로 채웠다).
      */
     async fetchFractionalOrders(since: Int = undefined, params: Dict = {}): Promise<KbsecFractionalOrdersFetch> {
         const until = this.safeInteger(params, 'until');
@@ -4351,6 +4357,8 @@ export class kbsec extends Exchange {
      * 없으면 오늘이다. 체결구분, 매매구분, 거래구분은 설명된 전체(`0`, `99`, `0`)를 보낸다. 해외거래소구분, ISO코드, 원화통합증거금신청여부,
      * 다이렉트인덱싱여부는 설명이 없어 비워 보낸다. 미체결만 보려면 `params.ccls_clsf`를 `2`로 준다. 연속조회는 끝까지 따라가고,
      * 상한(`holdingsMaxPages`)에 걸리면 `truncated`로 알린다. 방향(`side`)은 기타매매구분코드(`etc_trd_ccd`)의 `01` 매도, `02` 매수로 채운다.
+     *
+     * 영구 실패(`isPermanentFillsFailure`: I446, H049)면 이 인스턴스는 이 TR 을 다시 부르지 않고 같은 오류로 거절한다(`trLatch`). 입력(`dl_clsf` 등)과 관계없이 TR 단위다.
      */
     async fetchOverseasOrderStatus(since: Int = undefined, params: Dict = {}): Promise<KbsecOverseasOrderStatusFetch> {
         if (since === undefined) throw new ArgumentsRequired(`${this.id} fetchOverseasOrderStatus() 는 since 인자가 필요하다(시작 주문일자가 필수 입력이다)`);
@@ -4379,7 +4387,7 @@ export class kbsec extends Exchange {
             remainingQuantity: pickNum(row, 'nccls_q_p6'),
             rejectReason: pickStr(row, 'rfsl_rsn'),
             info: row,
-        }));
+        }), undefined, pickArray, 'nxt_key', true);
         if (result.truncated) {
             logger.warn({ rows: result.rows.length, from, to }, '[kbsec] 해외 체결현황 연속조회가 잘렸다 — 기간을 좁혀 다시 불러야 한다');
         }
@@ -5569,10 +5577,16 @@ export class kbsec extends Exchange {
      *
      * 소수점주문수량(`dcml_ordr_q_p6`)은 소수점 아래 6자리 문자열이다(`'0.143500'`, `'2.140000'`). 6자리 아래는 **버린다**(반올림이 아니다). 10^6 을 곱한 정수가 아니다.
      * 문자열 기준으로 버려 부동소수 오차가 자리를 바꾸지 않는다. 이 라이브러리를 쓰는 봇이 같은 본문으로 보내고 있다고 전해 받았지만 **실계좌 접수는 확인하지 못했다.**
-     * 국내 소수점 매도(`ordr_q_p6`)는 반올림이라 다르다. 버린 수량이 0 이어도 막지 않는다(국내와 같다). `params` 는 본문에 합치지 않는다.
+     * 국내 소수점 매도(`ordr_q_p6`)는 반올림이라 다르다. 버린 수량이 0 이고 `sellAll` 이 아니면 요청 없이 `InvalidOrder` 다(0 수량 주문을 보내지 않는다).
+     * 반환 주문의 `amount` 는 실제로 보낸(버린) 수량이다. `params` 는 본문에 합치지 않는다.
      */
     private async createOverseasFractionalSell(market: MarketInterface, amount: number, params: Dict): Promise<Order> {
         const sellAll = params.sellAll === true;
+        const quantity = decimalToPrecision(numberToString(amount), TRUNCATE, 6, DECIMAL_PLACES, PAD_WITH_ZERO);
+        const sentAmount = Number(quantity);
+        if (!sellAll && !(sentAmount > 0)) {
+            throw new InvalidOrder(`${this.id} 미국 소수점 매도 수량 ${amount} 은 소수점 6자리로 버리면 0 이다. 요청을 보내지 않았다`, { detail: KBSEC_ERROR_DETAIL.QUANTITY_INVALID });
+        }
         const response = await this.callTr(KBSEC_TR.FRAC_ORDER_US, {
             frgn_krx_ccd: 'US',
             trd_dl_ccd: KBSEC_ORDER_SIDE_US.SELL,
@@ -5582,21 +5596,21 @@ export class kbsec extends Exchange {
             frgn_ordr_typ_cd: 'E', // 2-지정가, E-유사시장가
             crncy_ccd: '1', // 0-원화, 1-외화(USD)
             ordr_amt: '', // 규격상 필수 표기지만 수량 기준 예시가 없어 빈 값 유지. 실계좌 미검증.
-            dcml_ordr_q_p6: decimalToPrecision(numberToString(amount), TRUNCATE, 6, DECIMAL_PLACES, PAD_WITH_ZERO),
+            dcml_ordr_q_p6: quantity,
             frgn_ordr_prc_p4: '',
             spclz_ordr_ccd: '34', // 소수점매매주문(소수점매매-수량기준)
             cpn_cd: '',
             cutn_mtr_cnfr_f: '',
         });
         const orderId = pickStr(response, 'ordr_no', 'odno');
-        logger.info({ symbol: market.symbol, amount, sellAll, orderId }, '[kbsec] ✅ 미국 소수점 주문(수량 기준 매도)');
+        logger.info({ symbol: market.symbol, amount: sentAmount, sellAll, orderId }, '[kbsec] ✅ 미국 소수점 주문(수량 기준 매도)');
         return this.safeOrder({
             id: orderId === NO_ORDER_ID ? undefined : orderId,
             timestamp: this.milliseconds(),
             symbol: market.symbol,
             type: 'market',
             side: 'sell',
-            amount,
+            amount: sentAmount,
             status: 'open',
             trades: [],
             info: { ...response, fillConfirmed: false, fractional: true },
@@ -5756,21 +5770,57 @@ export class kbsec extends Exchange {
     }
 
     /**
-     * 미체결 주문을 모두 취소한다(심볼을 주면 그 종목만). 국내와 미국 미체결이 모두 대상이다(`fetchOpenOrders`). 미국 주문은 `cancelOrder` 의 미국 경로(`SKAM2102`)로 취소한다.
-     * `params.market`(`'KR'`, `'US'`)으로 한쪽만 취소할 수 있다. 미체결 조회가 실패하면(국내든 미국이든) 아무것도 취소하지 않고 던진다.
+     * 미체결 주문을 모두 취소한다(심볼을 주면 그 종목만). 국내와 미국 미체결이 모두 대상이다(`fetchOpenOrders`). 미국 일반 주문은 `cancelOrder` 의 미국 경로(`SKAM2102`)로,
+     * 미국 소수점 주문(`info.fractional === true`)은 `cancelOverseasFractionalOrder`(`SKAM2202`)로 취소한다.
+     * `params.market`(`'KR'`, `'US'`)으로 한쪽만 취소할 수 있다.
+     *
+     * **순서.** 심볼과 `params.market` 이 없으면 국내 미체결을 먼저 조회해 모두 취소한 **뒤에** 미국 미체결을 조회한다. 해외 조회 실패가 국내 취소를 막지 않게 하려는 순서다.
+     * 국내 미체결 조회가 실패하면 아무것도 취소하지 않고 던진다. 미국 조회가 영구 실패 코드(I446, H049)로 거절되면 국내 결과만 돌려준다(`fetchOpenOrders` 와 같다).
+     * 그 밖의 오류로 미국 조회가 던지면 국내 취소는 이미 끝난 상태에서 그 오류를 던진다. 던지기 전에 국내 취소 결과 요약(건수, 실패 건수)을 warn 로그로 남긴다.
+     * 미국을 명시한 호출(미국 심볼, `params.market: 'US'`)은 영구 실패도 던진다.
+     *
      * 취소를 시도한 주문마다 미체결 조회로 받은 주문을 항목으로 돌려준다.
      * 취소된 항목은 `status: 'canceled'` 이고 취소 응답 원문이 `info.cancelResponse` 에 있다. 실패한 항목은 `status: 'open'` 이고
      * `info.cancelError`(메시지)와 `info.cancelErrorDetail`(오류의 `detail`)이 있다. 일부가 실패해도 던지지 않는다.
      */
     override async cancelAllOrders(symbol: Str = undefined, params: Dict = {}): Promise<Order[]> {
-        const open = await this.fetchOpenOrders(symbol, undefined, undefined, params);
+        const market = symbol !== undefined ? this.market(symbol) : undefined;
+        const scope = this.openOrdersScope(market, params);
+        const tr = this.omit(params, 'market');
+        const results: Order[] = [];
+        if (scope.kr) results.push(...await this.cancelOpenOrders(await this.fetchDomesticOpenOrders(market, tr)));
+        if (scope.us) {
+            let overseas: Order[];
+            try {
+                overseas = await this.fetchUsOpenOrdersOrSkip(market, params, tr);
+            } catch (err) {
+                if (scope.kr) {
+                    const failed = results.filter((order) => order.status === 'open').length;
+                    logger.warn({ err, attempted: results.length, canceled: results.length - failed, failed },
+                        '[kbsec] 국내 미체결 취소를 마친 뒤 미국 미체결 조회가 실패했다 — 국내 취소 결과 요약');
+                }
+                throw err;
+            }
+            results.push(...await this.cancelOpenOrders(overseas));
+        }
+        return results;
+    }
+
+    /** 미체결 주문을 하나씩 취소하고 주문마다 결과를 돌려준다. 실패는 던지지 않고 `info.cancelError` 로 싣는다. */
+    private async cancelOpenOrders(open: Order[]): Promise<Order[]> {
         const results: Order[] = [];
         for (const order of open) {
             try {
                 if (order.id === undefined) throw new ArgumentsRequired(`${this.id} cancelAllOrders() 미체결 행에 주문번호가 없어 취소하지 못했다`);
-                // 목록 행의 라우팅을 넘겨 주문마다 미체결 목록을 다시 조회하지 않는다.
-                const sor = pickStr((order.info ?? {}) as Dict, 'sor_ordr_ccd');
-                const canceled = await this.cancelOrder(order.id, order.symbol, sor !== '' ? { sor_ordr_ccd: sor } : {});
+                let canceled: Order;
+                if ((order.info as Dict | undefined)?.fractional === true) {
+                    // 미국 소수점 주문은 일반 취소(SKAM2102)로 취소되지 않는다.
+                    canceled = await this.cancelOverseasFractionalOrder(order.id, order.symbol as string);
+                } else {
+                    // 목록 행의 라우팅을 넘겨 주문마다 미체결 목록을 다시 조회하지 않는다.
+                    const sor = pickStr((order.info ?? {}) as Dict, 'sor_ordr_ccd');
+                    canceled = await this.cancelOrder(order.id, order.symbol, sor !== '' ? { sor_ordr_ccd: sor } : {});
+                }
                 results.push({ ...order, status: 'canceled', info: { ...order.info, cancelResponse: canceled.info } });
             } catch (err) {
                 logger.warn({ err, orderId: order.id }, '[kbsec] 주문 취소 실패');
@@ -5789,19 +5839,26 @@ export class kbsec extends Exchange {
 
     /**
      * 국내 소수점 주문을 취소한다(`SSAM5764`). **실계좌에서 확인하지 못했다.** 통합 `cancelOrder` 가 아니다. 통합 `cancelOrder` 와 `cancelAllOrders` 는
-     * 소수점 주문을 취소하지 않는다(`cancelAllOrders` 는 미체결 조회 `SSQM2341` 의 온주 주문만 본다).
+     * 국내 소수점 주문을 취소하지 않는다(`cancelAllOrders` 는 미체결 조회 `SSQM2341` 의 온주 주문만 본다). 미국 소수점 주문은 `cancelAllOrders` 가 취소한다.
      *
      * `order` 는 `fetchFractionalOrders`(`SSQM5475`)가 돌려준 행이다. 그 행의 원문(`info`)에서 원주문 키를 읽는다 — 주문일자(`ordr_dt`),
      * 국내주식소수점매매업무구분코드(`dmstc_stk_dcml_trd_jb_ccd`), 주문회차(`ordr_sqc`), 수익증권종목코드(`bnf_is_cd`), 국내주식소수점주문일련번호
      * (`dmstc_stk_dcml_ordr_sq`), 전량매도설정여부(`tv_s_est_f`). 종목코드(`is_cd`)는 행의 `is_cd`, 없으면 단축종목코드(`shrt_is_cd`)다.
-     * 매매거래구분코드(`trd_dl_ccd`)는 행에 없어서 `side`(`buy` 는 `02`, `sell` 은 `01`)로 정한다. 행 대신 그 원문 사전을 줘도 된다.
+     * 매매거래구분코드(`trd_dl_ccd`)는 행에 없어서 `side`(`buy` 는 `02`, `sell` 은 `01`)로 정한다. 행 대신 그 원문 사전을 줘도 된다. 행의 방향은 `side` 와
+     * 대조하지 않는다(출력의 기타매매구분코드 `etc_trd_ccd` 는 값의 뜻이 명세에 없다). `side` 는 호출자가 행에서 확인해 정확히 줘야 한다.
      * 필수 키(주문일자, 주문회차, 수익증권종목코드, 주문일련번호, 종목코드, 전량매도설정여부)가 하나라도 비면 요청 없이 `ArgumentsRequired` 다.
+     * 전량매도설정여부(`tv_s_est_f`)가 행에서 비어 오면 `side` 가 `buy` 일 때 `'0'`(일부매도)으로 보낸다(매수에는 전량매도가 없다). `sell` 이면 `params.tv_s_est_f` 로
+     * 줄 수 있고, 그것도 없으면 `ArgumentsRequired` 다.
+     *
+     * 소수점주문기준구분코드(`dcml_ordr_std_ccd`)는 라이브러리가 값을 정하지 않고 비워 보낸다. `params.dcml_ordr_std_ccd` 로 줄 수 있다. 주문 TR(SSAM5762/5763)에서는
+     * 이 값을 비우면 J626 으로 거절된 실측이 있다. 취소에도 필요한지는 명세에 없다 — 거절되면 주문 때 쓴 값을 `params.dcml_ordr_std_ccd` 로 준다.
      *
      * 명세에 같은 이름이 두 번 나오는 입력(`dmstc_stk_dcml_trd_jb_ccd`, `ordr_sqc`)은 JSON 본문에 한 번만 보낸다(공식 콘솔 본문과 같다). 나머지 선택 입력은 비워 보낸다.
      * `params` 는 라이브러리가 채운 키를 다른 값으로 덮을 수 없다(`BadRequest`).
      *
      * 주문 경로다. 재시도하지 않고, 시간 초과나 연결 끊김은 `OrderOutcomeUnknown` 이다. 다시 보내지 말고 `fetchFractionalOrders` 로 확인한다.
-     * 거래 시간 확인은 소수점 주문과 같은 공용 판정(KRX 정규장)이다. 명세에 취소를 받는 시간대가 없어 이 밖의 제한(동시호가 등)은 걸지 않는다.
+     * 거래 시간 판정(`MarketClosed`)과 휴장일 캘린더 조회는 하지 않는다. 명세에 취소를 받는 시간대가 없고, `cancelOrder` 와 `cancelReservedOrder` 에도 그런 제한이 없다.
+     * 장 밖에도 취소 요청은 한 번 나가고 KB 가 거절하면 그 오류를 던진다.
      * 반환은 `status: 'canceled'` 인 통합 `Order` 이고 취소 응답 원문이 `info` 에 있다. `id` 는 원주문번호(`ordr_no`)다. 행에 없으면 비어 있다.
      */
     async cancelFractionalOrder(order: Dict, side: 'buy' | 'sell', params: Dict = {}): Promise<Order> {
@@ -5818,7 +5875,7 @@ export class kbsec extends Exchange {
             ordr_sqc: pickStr(source, 'ordr_sqc'),
             bnf_is_cd: pickStr(source, 'bnf_is_cd'),
             dmstc_stk_dcml_ordr_sq: pickStr(source, 'dmstc_stk_dcml_ordr_sq'),
-            tv_s_est_f: pickStr(source, 'tv_s_est_f'),
+            tv_s_est_f: pickStr(source, 'tv_s_est_f') || (side === 'buy' ? '0' : pickStr(params, 'tv_s_est_f')),
         };
         const missing = ['ordr_dt', 'ordr_sqc', 'bnf_is_cd', 'dmstc_stk_dcml_ordr_sq', 'tv_s_est_f']
             .filter((key) => original[key as keyof typeof original] === '')
@@ -5828,13 +5885,6 @@ export class kbsec extends Exchange {
         }
         const market = this.market(isCd);
         if (this.isUs(market)) throw new NotSupported(`${this.id} ${method}() 는 국내 소수점 주문만 취소한다: ${isCd}`);
-
-        await this.refreshMarketCalendar();
-        const closed = marketSessionBlockReason('kbsec', isCd, new Date(this.milliseconds()), masterDataOf(this.options));
-        if (closed !== null) {
-            logger.info({ symbol: market.symbol, reason: closed }, '[kbsec] 거래시간 외 소수점 취소 차단');
-            throw new MarketClosed(closed);
-        }
 
         const response = await this.callTr(KBSEC_TR.FRAC_CANCEL_KR, this.mergeKbsecOrderParams(method, {
             is_cd: isCd, ...original, trd_dl_ccd: tradeCode,
@@ -5850,8 +5900,8 @@ export class kbsec extends Exchange {
      * 미국 소수점 주문을 취소한다(`SKAM2202`). **실계좌에서 확인하지 못했다.** 이 TR 은 정정도 받지만 정정은 노출하지 않는다(취소만 가능하다고 명세에 적혀 있다).
      * 해외거래소구분(`frgn_krx_ccd`)은 설명의 `US`, 정정취소구분(`crct_cncl_clsf`)은 설명의 `2`(취소), 자동취소구분(`at_cncl_clsf`)은 설명의 `0`(고정값)이다.
      * 공식 예제는 뒤 둘을 `1` 로 보내지만 설명을 따랐다. 원주문번호(`orgn_ordr_no`)에 `id` 를 넣고 특화주문구분은 비워 보낸다.
-     * `symbol` 은 미국 종목인지 확인하는 데만 쓴다(국내 종목이면 요청 없이 `NotSupported`). 소수점 주문 접수(`createMarketBuyOrderWithCost`)와 같은 거래 시간
-     * 판정을 쓴다. `params` 는 라이브러리가 채운 키를 다른 값으로 덮을 수 없다.
+     * `symbol` 은 미국 종목인지 확인하는 데만 쓴다(국내 종목이면 요청 없이 `NotSupported`). 거래 시간 판정(`MarketClosed`)은 하지 않는다. 명세에 취소를 받는 시간대가 없고
+     * `cancelOrder` 에도 그런 제한이 없다. 장 밖에도 취소 요청은 한 번 나간다. `params` 는 라이브러리가 채운 키를 다른 값으로 덮을 수 없다.
      *
      * 주문 경로다. 재시도하지 않고, 시간 초과나 연결 끊김은 `OrderOutcomeUnknown` 이다. 반환은 `status: 'canceled'` 인 통합 `Order` 이고 `id` 는 원주문번호다.
      */
@@ -5860,12 +5910,6 @@ export class kbsec extends Exchange {
         if (id === undefined || id === null || String(id).trim() === '') throw new ArgumentsRequired(`${this.id} ${method}() requires an id argument`);
         const market = this.market(symbol);
         if (!this.isUs(market)) throw new NotSupported(`${this.id} ${method}() 는 미국 종목만 지원한다: ${symbol}`);
-
-        const closed = marketSessionBlockReason('kbsec', market.id as string, new Date(this.milliseconds()), masterDataOf(this.options));
-        if (closed !== null) {
-            logger.info({ symbol, orderId: id, reason: closed }, '[kbsec] 거래시간 외 소수점 취소 차단');
-            throw new MarketClosed(closed);
-        }
 
         const response = await this.callTr(KBSEC_TR.FRAC_CANCEL_US, this.mergeKbsecOrderParams(method, {
             frgn_krx_ccd: 'US',
@@ -5959,16 +6003,20 @@ export class kbsec extends Exchange {
 
     /**
      * 미체결 주문. 국내는 계좌별주문체결조회(`SSQM2341`)에서 체결구분 `미체결`로 뽑는다. 이 TR 은 미체결이 0건이면 플래그 `B` 와 1861 로 주는데,
-     * 그것은 빈 결과로 흡수한다. 미국은 해외 체결현황(`SPQM2204`)을 체결구분 `2`(미체결)로 부르고 미체결수량(`nccls_q_p6`)이 0 보다 큰 행만 `open` 주문으로 돌려준다.
+     * 그것은 빈 결과로 흡수한다. 미국은 해외 체결현황(`SPQM2204`)을 체결구분 `2`(미체결)로, 거래구분을 일반(`1`)과 소수점(`2`)으로 두 번 불러 `open` 주문으로 돌려준다
+     * (이유와 판정은 `fetchOverseasOpenOrders`). 소수점 주문은 `info.fractional: true` 다.
      * 모든 페이지를 읽고, 국내는 분할체결 행을 주문 단위로 묶는다.
      *
      * - `symbol` 이 미국 종목이면 미국만, 국내 종목이면 국내만 조회한다. 없으면 국내와 미국을 합쳐 돌려준다(국내 먼저).
      * - `params.market` 이 `'KR'` 이면 국내만, `'US'` 이면 미국만 조회한다(대소문자 무관). 이 키는 TR 로 보내지 않는다. 그 밖의 값이나 `symbol` 의 시장과 어긋나는 값은
      *   요청 없이 `BadRequest` 다. 나머지 `params` 는 부르는 TR 본문에 합친다. TR 마다 다른 키는 `params.market` 으로 한쪽만 불러 보낸다.
-     * - **해외 조회가 실패하면 전체가 실패한다**(국내 결과만 돌려주지 않는다). 국내만 필요하면 `params.market: 'KR'` 을 준다. 해외 연속조회가 페이지 상한
+     * - **해외 조회가 실패하면 전체가 실패한다**(국내 결과만 돌려주지 않는다). 국내만 필요하면 `params.market: 'KR'` 을 준다. 예외가 하나 있다. 심볼도 `params.market` 도 없이
+ *   불렀는데 미국 조회가 영구 실패 코드(I446 권한 없음, H049 미신청)로 거절되면(래치된 재발 포함) 던지지 않고 국내 결과만 돌려주고, 인스턴스당 한 번 warn 로그를 남긴다
+ *   (해외 권한이 없는 계좌에는 미국 미체결이 있을 수 없다). 미국을 명시한 호출(미국 심볼, `params.market: 'US'`)과 영구 실패가 아닌 오류는 던진다. 해외 연속조회가 페이지 상한
      *   (`holdingsMaxPages`)에서 잘려도 일부만 돌려주지 않고 `BadResponse` 다. 해외 "자료 없음"(1861, 2149)은 빈 결과다(전역 규칙).
      * - 미국 조회 기간은 `fetchOrder` 의 미국 경로와 같이 최근 사흘이다(미국 현지 일자, `fetchOverseasOrderStatus`). 그보다 오래된 미체결은 이 조회에 나오지 않는다.
-     *   해외 체결현황은 소수점 주문도 함께 준다. 미국 소수점 주문은 `cancelOrder` 가 취소하지 않으므로(`cancelOverseasFractionalOrder`) `cancelAllOrders` 에서 취소 실패로 나올 수 있다.
+     *   미국 소수점 주문은 `cancelOrder` 가 취소하지 못하므로 `cancelAllOrders` 가 `info.fractional === true` 인 주문을 `cancelOverseasFractionalOrder` 로 보낸다.
+ * - 미국 심볼로 불렀을 때 단축종목코드가 빈 미체결 행이 있으면 요청한 종목인지 알 수 없어 `BadResponse` 다.
      * - 미국 주문의 `timestamp` 는 채우지 않는다. 주문시간(`ordr_tm`)의 시간대가 명세에 없다. 원문은 `info` 에 있다.
      *
      * **`since` 는 적용하지 않는다.** 명세에는 행마다 주문일자(`ordr_dt`)와 주문시간(`ordr_tm`)이 있지만 실응답에 오는지 확인하지 못했고, 오지 않거나 형식이 다르면
@@ -5979,10 +6027,34 @@ export class kbsec extends Exchange {
         const market = symbol !== undefined ? this.market(symbol) : undefined;
         const scope = this.openOrdersScope(market, params);
         const tr = this.omit(params, 'market');
-        const domestic = scope.kr ? await this.ordersFromRows(await this.fetchDomesticOrderRows(KBSEC_CCLS_PENDING, market, undefined, tr), market, undefined) : [];
-        const overseas = scope.us ? await this.fetchOverseasOpenOrders(market, tr) : [];
+        const domestic = scope.kr ? await this.fetchDomesticOpenOrders(market, tr) : [];
+        const overseas = scope.us ? await this.fetchUsOpenOrdersOrSkip(market, params, tr) : [];
         const orders = domestic.concat(overseas);
         return limit === undefined ? orders : orders.slice(0, limit);
+    }
+
+    /** 국내 미체결(`SSQM2341`, 체결구분 미체결)을 주문 단위로 묶어 돌려준다. */
+    private async fetchDomesticOpenOrders(market: MarketInterface | undefined, tr: Dict): Promise<Order[]> {
+        return this.ordersFromRows(await this.fetchDomesticOrderRows(KBSEC_CCLS_PENDING, market, undefined, tr), market, undefined);
+    }
+
+    /**
+     * 미국 미체결을 부른다. 심볼도 `params.market` 도 없는(어느 시장인지 정하지 않은) 호출에서 영구 실패 코드(`isPermanentFillsFailure`: I446, H049)로 거절되면
+     * 던지지 않고 빈 목록이다. 해외 권한이 없는 계좌에는 미국 미체결이 있을 수 없어서다. 이때 인스턴스당 한 번만 warn 로그를 남긴다.
+     * 미국을 명시한 호출(미국 심볼, `params.market: 'US'`)과 영구 실패가 아닌 오류는 그대로 던진다.
+     */
+    private async fetchUsOpenOrdersOrSkip(market: MarketInterface | undefined, params: Dict, tr: Dict): Promise<Order[]> {
+        try {
+            return await this.fetchOverseasOpenOrders(market, tr);
+        } catch (err) {
+            const unspecified = market === undefined && safeString(params, 'market') === undefined;
+            if (!unspecified || !this.isPermanentFillsFailure(err)) throw err;
+            if (!this.usOpenOrdersSkipLogged) {
+                this.usOpenOrdersSkipLogged = true;
+                logger.warn({ err }, '[kbsec] 미국 미체결 조회가 계정 상태(권한 없음·미신청)로 거절돼 국내 결과만 돌려준다 — 이 인스턴스는 미국 미체결을 다시 묻지 않는다');
+            }
+            return [];
+        }
     }
 
     /** `fetchOpenOrders` 가 어느 시장을 부를지. `params.market` 과 `symbol` 의 시장이 어긋나면 요청 없이 `BadRequest` 다. */
@@ -6001,39 +6073,58 @@ export class kbsec extends Exchange {
     }
 
     /**
-     * 미국 미체결 주문. 해외 체결현황(`SPQM2204`)을 체결구분 `2`(미체결)로 부르고, 미체결수량(`nccls_q_p6`)이 0 보다 큰 행만 `open` 주문으로 옮긴다.
+     * 미국 미체결 주문. 해외 체결현황(`SPQM2204`)을 체결구분 `2`(미체결)로 부르고 `open` 주문으로 옮긴다.
+     *
+     * **거래구분(`dl_clsf`) `1`(일반거래)과 `2`(소수점거래)로 두 번 부른다.** 명세는 입력 거래구분만 일반과 소수점을 가른다(0 전체, 1 일반, 2 소수점). 출력의 소수점 여부
+     * 필드(`dcml_dl_f`)는 값의 뜻이 명세에 없어 쓰지 않는다. 입력으로 가르면 어느 행이 소수점 주문인지 정해지고, 소수점 행은 `info.fractional: true` 를 달아
+     * `cancelAllOrders` 가 소수점 취소 TR(`SKAM2202`)로 보낼 수 있다(일반 취소 `SKAM2102` 는 소수점 주문을 취소하지 못한다). 일반 행은 `info.fractional: false` 다.
+     *
+     * - 일반 행은 미체결수량(`nccls_q_p6`)이 0 보다 큰 것만 `open` 이다.
+     * - 소수점 행도 잔량이 0 보다 크면 `open` 이다. 잔량이 0 이어도 주문수량이 0 이고 외화주문금액(`fcrncy_ordr_amt`)이 0 보다 크면(금액 기준 주문) `open` 으로 남기고
+     *   `cost` 에 그 금액을 싣는다. 체결구분 2(미체결)로 조회한 결과이기 때문이다.
+     *
      * 기간은 `fetchOrder` 의 미국 경로와 같은 최근 사흘이다. 연속조회는 `fetchOverseasOrderStatus` 가 끝까지 따라가고, 상한에서 잘리면 일부만 돌려주지 않고 던진다.
-     * 종목(`market`)을 주면 단축종목코드(`shrt_is_cd`)가 그 티커인 행만 남긴다(SPQM2204 입력에 티커가 없다).
+     * 종목(`market`)을 주면 단축종목코드(`shrt_is_cd`)가 그 티커인 행만 남긴다(SPQM2204 입력에 티커가 없다). 이때 미체결 행의 단축종목코드가 비어 있으면
+     * 그 행이 요청한 종목인지 알 수 없다. 빈 목록으로 "미체결 없음"이라 답하면 중복 주문이 나므로 `BadResponse` 를 던진다. 종목 없이 부르면 그런 행을 `symbol` 없이 돌려준다.
      * 취소에 필요한 값은 `id`(주문번호 `ordr_no`)와 `symbol`(단축종목코드 `shrt_is_cd` 의 티커)이다. 티커가 비어 오는 행은 `symbol` 이 비어 취소할 수 없다.
      */
     private async fetchOverseasOpenOrders(market: MarketInterface | undefined, params: Dict): Promise<Order[]> {
         const lookbackMs = 3 * 24 * 60 * 60 * 1000;
-        const result = await this.fetchOverseasOrderStatus(this.milliseconds() - lookbackMs, { ...params, ccls_clsf: '2' });
-        if (result.truncated) {
-            throw new BadResponse(`${this.id} 해외 체결현황(${KBSEC_TR.ORDER_STATUS_US})이 페이지 상한(holdingsMaxPages)에서 잘렸다. 일부만 돌려주지 않는다`);
-        }
+        const since = this.milliseconds() - lookbackMs;
         const orders: Order[] = [];
-        for (const row of result.rows) {
-            if (!(row.remainingQuantity > 0)) continue;
-            const ticker = row.shortCode === '' ? '' : this.market(row.shortCode).id as string;
-            if (market !== undefined && ticker !== market.id) continue;
-            const rowMarket = ticker === '' ? market : this.market(ticker);
-            const type = pickStr(row.info, 'frgn_ordr_typ_cd');
-            orders.push(this.safeOrder({
-                info: row.info,
-                id: row.id === '' ? undefined : row.id,
-                symbol: rowMarket?.symbol,
-                type: type === KBSEC_ORDER_TYPE_US.LIMIT ? 'limit' : type === KBSEC_ORDER_TYPE_US.MARKET ? 'market' : undefined,
-                side: row.side,
-                status: 'open',
-                price: row.price > 0 ? row.price : undefined,
-                amount: row.quantity,
-                filled: row.filledQuantity,
-                remaining: row.remainingQuantity,
-                cost: row.filledQuantity > 0 && row.filledPrice > 0 ? row.filledQuantity * row.filledPrice : 0,
-                average: row.filledQuantity > 0 && row.filledPrice > 0 ? row.filledPrice : undefined,
-                trades: [],
-            }, rowMarket));
+        for (const fractional of [false, true]) {
+            const result = await this.fetchOverseasOrderStatus(since, { ...params, ccls_clsf: '2', dl_clsf: fractional ? '2' : '1' });
+            if (result.truncated) {
+                throw new BadResponse(`${this.id} 해외 체결현황(${KBSEC_TR.ORDER_STATUS_US})이 페이지 상한(holdingsMaxPages)에서 잘렸다. 일부만 돌려주지 않는다`);
+            }
+            for (const row of result.rows) {
+                const orderAmount = fractional ? pickNum(row.info, 'fcrncy_ordr_amt') : 0;
+                const amountBased = fractional && !(row.remainingQuantity > 0) && row.quantity === 0 && orderAmount > 0;
+                if (!(row.remainingQuantity > 0) && !amountBased) continue;
+                const ticker = row.shortCode === '' ? '' : this.market(row.shortCode).id as string;
+                if (market !== undefined && ticker === '') {
+                    throw new BadResponse(`${this.id} 미국 미체결 행(${row.id})의 단축종목코드가 비어 ${market.symbol} 의 주문인지 알 수 없다. 빈 목록으로 답하지 않는다`);
+                }
+                if (market !== undefined && ticker !== market.id) continue;
+                const rowMarket = ticker === '' ? market : this.market(ticker);
+                const type = pickStr(row.info, 'frgn_ordr_typ_cd');
+                const hasFill = row.filledQuantity > 0 && row.filledPrice > 0;
+                orders.push(this.safeOrder({
+                    info: { ...row.info, fractional },
+                    id: row.id === '' ? undefined : row.id,
+                    symbol: rowMarket?.symbol,
+                    type: type === KBSEC_ORDER_TYPE_US.LIMIT ? 'limit' : type === KBSEC_ORDER_TYPE_US.MARKET ? 'market' : undefined,
+                    side: row.side,
+                    status: 'open',
+                    price: row.price > 0 ? row.price : undefined,
+                    amount: amountBased ? undefined : row.quantity,
+                    filled: row.filledQuantity,
+                    remaining: amountBased ? undefined : row.remainingQuantity,
+                    cost: amountBased ? orderAmount : hasFill ? row.filledQuantity * row.filledPrice : 0,
+                    average: hasFill ? row.filledPrice : undefined,
+                    trades: [],
+                }, rowMarket));
+            }
         }
         return orders;
     }

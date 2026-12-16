@@ -4749,7 +4749,30 @@
                             "appKey": "TEST-APPKEY-KBSEC-0001",
                             "Authorization": "bearer kb-token-stored"
                         },
-                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"0\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"1\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "B",
+                                "processCode": "1861",
+                                "processMessage": "조회할 자료가 없습니다."
+                            },
+                            "dataBody": {}
+                        }
+                    }
+                },
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/spqm2204",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"2\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
                     },
                     "response": {
                         "status": 200,
@@ -5171,7 +5194,30 @@
                             "appKey": "TEST-APPKEY-KBSEC-0001",
                             "Authorization": "bearer kb-token-stored"
                         },
-                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260917\",\"end_ordr_dt\":\"20260920\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"0\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260917\",\"end_ordr_dt\":\"20260920\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"1\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "B",
+                                "processCode": "1861",
+                                "processMessage": "조회할 자료가 없습니다."
+                            },
+                            "dataBody": {}
+                        }
+                    }
+                },
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/spqm2204",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260917\",\"end_ordr_dt\":\"20260920\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"2\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
                     },
                     "response": {
                         "status": 200,
@@ -9563,7 +9609,7 @@
             }
         },
         {
-            "description": "cancelAllOrders 는 미체결 주문마다 목록 행의 라우팅으로 취소하고, 취소하지 못한 주문은 던지지 않고 open 과 cancelError 로 돌려준다",
+            "description": "cancelAllOrders 는 미체결 주문마다 목록 행의 라우팅으로 취소하고, 취소하지 못한 주문은 던지지 않고 open 과 cancelError 로 돌려준다. 국내를 먼저 조회·취소한 뒤에 미국 미체결을 조회한다",
             "now": 1790038800000,
             "method": "cancelAllOrders",
             "args": [],
@@ -9622,29 +9668,6 @@
                 {
                     "request": {
                         "method": "POST",
-                        "url": "https://developer.kbsec.com:32484/api/v1/spqm2204",
-                        "headers": {
-                            "Content-Type": "application/json",
-                            "appKey": "TEST-APPKEY-KBSEC-0001",
-                            "Authorization": "bearer kb-token-stored"
-                        },
-                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"0\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
-                    },
-                    "response": {
-                        "status": 200,
-                        "body": {
-                            "dataHeader": {
-                                "processFlag": "B",
-                                "processCode": "1861",
-                                "processMessage": "조회할 자료가 없습니다."
-                            },
-                            "dataBody": {}
-                        }
-                    }
-                },
-                {
-                    "request": {
-                        "method": "POST",
                         "url": "https://developer.kbsec.com:32484/api/v1/ssam1806",
                         "headers": {
                             "Content-Type": "application/json",
@@ -9687,6 +9710,52 @@
                                 "processFlag": "B",
                                 "processCode": "9999",
                                 "processMessage": "취소할 수 없는 주문입니다."
+                            },
+                            "dataBody": {}
+                        }
+                    }
+                },
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/spqm2204",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"1\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "B",
+                                "processCode": "1861",
+                                "processMessage": "조회할 자료가 없습니다."
+                            },
+                            "dataBody": {}
+                        }
+                    }
+                },
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/spqm2204",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"2\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "B",
+                                "processCode": "1861",
+                                "processMessage": "조회할 자료가 없습니다."
                             },
                             "dataBody": {}
                         }
@@ -19908,7 +19977,7 @@
             }
         },
         {
-            "description": "cancelFractionalOrder 는 장 시간 판정을 위해 캘린더를 받고, 원주문 행의 키와 매매거래구분 02 를 SSAM5764 에 보낸다. 같은 이름의 입력은 한 번만 보낸다",
+            "description": "cancelFractionalOrder 는 원주문 행의 키와 매매거래구분 02 를 SSAM5764 에 보낸다. 같은 이름의 입력은 한 번만 보낸다",
             "config": {
                 "options": {
                     "masterData": {
@@ -19956,33 +20025,6 @@
                 "buy"
             ],
             "http": [
-                {
-                    "request": {
-                        "method": "POST",
-                        "url": "https://developer.kbsec.com:32484/api/v1/szqm0771",
-                        "headers": {
-                            "Content-Type": "application/json",
-                            "appKey": "TEST-APPKEY-KBSEC-0001",
-                            "Authorization": "bearer kb-token-stored"
-                        },
-                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{}}"
-                    },
-                    "response": {
-                        "status": 200,
-                        "body": {
-                            "dataHeader": {
-                                "processFlag": "A",
-                                "processCode": "0011",
-                                "processMessage": "정상적으로 조회되었습니다."
-                            },
-                            "dataBody": {
-                                "bfr_bsns_dt": "20260921",
-                                "std_bsnss_dt": "20260922",
-                                "next_biz_dt": "20260923"
-                            }
-                        }
-                    }
-                },
                 {
                     "request": {
                         "method": "POST",
@@ -20072,33 +20114,6 @@
                 {
                     "request": {
                         "method": "POST",
-                        "url": "https://developer.kbsec.com:32484/api/v1/szqm0771",
-                        "headers": {
-                            "Content-Type": "application/json",
-                            "appKey": "TEST-APPKEY-KBSEC-0001",
-                            "Authorization": "bearer kb-token-stored"
-                        },
-                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{}}"
-                    },
-                    "response": {
-                        "status": 200,
-                        "body": {
-                            "dataHeader": {
-                                "processFlag": "A",
-                                "processCode": "0011",
-                                "processMessage": "정상적으로 조회되었습니다."
-                            },
-                            "dataBody": {
-                                "bfr_bsns_dt": "20260921",
-                                "std_bsnss_dt": "20260922",
-                                "next_biz_dt": "20260923"
-                            }
-                        }
-                    }
-                },
-                {
-                    "request": {
-                        "method": "POST",
                         "url": "https://developer.kbsec.com:32484/api/v1/ssam5764",
                         "headers": {
                             "Content-Type": "application/json",
@@ -20184,7 +20199,7 @@
             }
         },
         {
-            "description": "cancelFractionalOrder 는 장 시간 밖(23:00 KST)이면 캘린더만 받고 취소 요청 없이 MarketClosed 다",
+            "description": "cancelFractionalOrder 는 장 시간 밖(23:00 KST)에도 캘린더 조회나 장 시간 판정 없이 취소 요청을 한 번 보낸다",
             "config": {
                 "options": {
                     "masterData": {
@@ -20234,34 +20249,41 @@
                 {
                     "request": {
                         "method": "POST",
-                        "url": "https://developer.kbsec.com:32484/api/v1/szqm0771",
+                        "url": "https://developer.kbsec.com:32484/api/v1/ssam5764",
                         "headers": {
                             "Content-Type": "application/json",
                             "appKey": "TEST-APPKEY-KBSEC-0001",
                             "Authorization": "bearer kb-token-stored"
                         },
-                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{}}"
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"is_cd\":\"005930\",\"ordr_q_p6\":\"\",\"ordr_amt\":\"\",\"spclz_ordr_ccd\":\"\",\"dcml_ordr_std_ccd\":\"\",\"rsv_typ_ordr_f\":\"\",\"rsv_typ_ordr_acpt_dt\":\"\",\"rsv_typ_ordr_sq\":\"\",\"rsv_typ_ordr_sqc\":\"\",\"rsv_amt\":\"\",\"acpt_sq\":\"\",\"cpn_cd\":\"\",\"tv_s_est_f\":\"0\",\"dmstc_stk_dcml_trd_jb_ccd\":\"10\",\"ordr_sqc\":\"7\",\"dmstc_stk_dcml_evnt_ccd\":\"\",\"ordr_dt\":\"20260922\",\"bnf_is_cd\":\"005930\",\"trd_dl_ccd\":\"02\",\"dmstc_stk_dcml_ordr_sq\":\"900001\"}}"
                     },
                     "response": {
                         "status": 200,
                         "body": {
                             "dataHeader": {
                                 "processFlag": "A",
-                                "processCode": "0011",
-                                "processMessage": "정상적으로 조회되었습니다."
+                                "processCode": "0000",
+                                "processMessage": "정상처리되었습니다."
                             },
                             "dataBody": {
-                                "bfr_bsns_dt": "20260921",
-                                "std_bsnss_dt": "20260922",
-                                "next_biz_dt": "20260923"
+                                "ordr_dt": "20260922",
+                                "ordr_sqc": "7"
                             }
                         }
                     }
                 }
             ],
-            "error": {
-                "class": "MarketClosed",
-                "brokerCode": null
+            "output": {
+                "id": "0000000044",
+                "symbol": "005930/KRW",
+                "side": "buy",
+                "status": "canceled",
+                "trades": [],
+                "info": {
+                    "ordr_dt": "20260922",
+                    "ordr_sqc": "7"
+                },
+                "fees": []
             }
         },
         {
@@ -20312,33 +20334,6 @@
                 "buy"
             ],
             "http": [
-                {
-                    "request": {
-                        "method": "POST",
-                        "url": "https://developer.kbsec.com:32484/api/v1/szqm0771",
-                        "headers": {
-                            "Content-Type": "application/json",
-                            "appKey": "TEST-APPKEY-KBSEC-0001",
-                            "Authorization": "bearer kb-token-stored"
-                        },
-                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{}}"
-                    },
-                    "response": {
-                        "status": 200,
-                        "body": {
-                            "dataHeader": {
-                                "processFlag": "A",
-                                "processCode": "0011",
-                                "processMessage": "정상적으로 조회되었습니다."
-                            },
-                            "dataBody": {
-                                "bfr_bsns_dt": "20260921",
-                                "std_bsnss_dt": "20260922",
-                                "next_biz_dt": "20260923"
-                            }
-                        }
-                    }
-                },
                 {
                     "request": {
                         "method": "POST",
@@ -22037,7 +22032,7 @@
                             "appKey": "TEST-APPKEY-KBSEC-0001",
                             "Authorization": "bearer kb-token-stored"
                         },
-                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"0\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"1\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
                     },
                     "response": {
                         "status": 200,
@@ -22094,6 +22089,29 @@
                                     }
                                 ]
                             }
+                        }
+                    }
+                },
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/spqm2204",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"2\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "B",
+                                "processCode": "1861",
+                                "processMessage": "조회할 자료가 없습니다."
+                            },
+                            "dataBody": {}
                         }
                     }
                 }
@@ -22142,7 +22160,8 @@
                         "ccls_q_p6": "2.000000",
                         "frgn_ccls_prc_p6": "219.500000",
                         "nccls_q_p6": "3.000000",
-                        "rfsl_rsn": " "
+                        "rfsl_rsn": " ",
+                        "fractional": false
                     },
                     "id": "0000000070",
                     "symbol": "AAPL/USD",
@@ -22171,7 +22190,8 @@
                         "ccls_q_p6": "0.000000",
                         "frgn_ccls_prc_p6": "0.000000",
                         "nccls_q_p6": "1.000000",
-                        "rfsl_rsn": " "
+                        "rfsl_rsn": " ",
+                        "fractional": false
                     },
                     "id": "0000000072",
                     "symbol": "MSFT/USD",
@@ -22205,7 +22225,7 @@
                             "appKey": "TEST-APPKEY-KBSEC-0001",
                             "Authorization": "bearer kb-token-stored"
                         },
-                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"0\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"1\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
                     },
                     "response": {
                         "status": 200,
@@ -22264,6 +22284,29 @@
                             }
                         }
                     }
+                },
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/spqm2204",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"2\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "B",
+                                "processCode": "1861",
+                                "processMessage": "조회할 자료가 없습니다."
+                            },
+                            "dataBody": {}
+                        }
+                    }
                 }
             ],
             "output": [
@@ -22280,7 +22323,8 @@
                         "ccls_q_p6": "2.000000",
                         "frgn_ccls_prc_p6": "219.500000",
                         "nccls_q_p6": "3.000000",
-                        "rfsl_rsn": " "
+                        "rfsl_rsn": " ",
+                        "fractional": false
                     },
                     "id": "0000000070",
                     "symbol": "AAPL/USD",
@@ -22408,7 +22452,7 @@
                             "appKey": "TEST-APPKEY-KBSEC-0001",
                             "Authorization": "bearer kb-token-stored"
                         },
-                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"0\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"1\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
                     },
                     "response": {
                         "status": 200,
@@ -22467,6 +22511,29 @@
                             }
                         }
                     }
+                },
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/spqm2204",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"2\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "B",
+                                "processCode": "1861",
+                                "processMessage": "조회할 자료가 없습니다."
+                            },
+                            "dataBody": {}
+                        }
+                    }
                 }
             ],
             "output": [
@@ -22483,7 +22550,8 @@
                         "ccls_q_p6": "2.000000",
                         "frgn_ccls_prc_p6": "219.500000",
                         "nccls_q_p6": "3.000000",
-                        "rfsl_rsn": " "
+                        "rfsl_rsn": " ",
+                        "fractional": false
                     },
                     "id": "0000000070",
                     "symbol": "AAPL/USD",
@@ -22512,7 +22580,8 @@
                         "ccls_q_p6": "0.000000",
                         "frgn_ccls_prc_p6": "0.000000",
                         "nccls_q_p6": "1.000000",
-                        "rfsl_rsn": " "
+                        "rfsl_rsn": " ",
+                        "fractional": false
                     },
                     "id": "0000000072",
                     "symbol": "MSFT/USD",
@@ -22589,7 +22658,7 @@
                             "appKey": "TEST-APPKEY-KBSEC-0001",
                             "Authorization": "bearer kb-token-stored"
                         },
-                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"0\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"1\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
                     },
                     "response": {
                         "status": 200,
@@ -22648,6 +22717,29 @@
                             }
                         }
                     }
+                },
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/spqm2204",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"2\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "B",
+                                "processCode": "1861",
+                                "processMessage": "조회할 자료가 없습니다."
+                            },
+                            "dataBody": {}
+                        }
+                    }
                 }
             ],
             "output": [
@@ -22694,7 +22786,8 @@
                         "ccls_q_p6": "2.000000",
                         "frgn_ccls_prc_p6": "219.500000",
                         "nccls_q_p6": "3.000000",
-                        "rfsl_rsn": " "
+                        "rfsl_rsn": " ",
+                        "fractional": false
                     },
                     "id": "0000000070",
                     "symbol": "AAPL/USD",
@@ -22713,7 +22806,7 @@
             ]
         },
         {
-            "description": "fetchOpenOrders 는 미국 조회가 실패하면 국내 결과만 돌려주지 않고 던진다(계약 6). 국내만 필요하면 params.market KR 이다",
+            "description": "fetchOpenOrders 는 미국 조회가 실패하면 국내 결과만 돌려주지 않고 던진다(계약 6). 국내만 필요하면 params.market KR 이다 심볼도 market 도 없어도 영구 실패가 아닌 오류(9999)는 던진다",
             "now": 1790038800000,
             "method": "fetchOpenOrders",
             "args": [],
@@ -22768,7 +22861,7 @@
                             "appKey": "TEST-APPKEY-KBSEC-0001",
                             "Authorization": "bearer kb-token-stored"
                         },
-                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"0\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"1\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
                     },
                     "response": {
                         "status": 200,
@@ -22828,7 +22921,7 @@
                             "appKey": "TEST-APPKEY-KBSEC-0001",
                             "Authorization": "bearer kb-token-stored"
                         },
-                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"0\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"1\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
                     },
                     "response": {
                         "status": 200,
@@ -22885,6 +22978,29 @@
                                     }
                                 ]
                             }
+                        }
+                    }
+                },
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/spqm2204",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"2\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "B",
+                                "processCode": "1861",
+                                "processMessage": "조회할 자료가 없습니다."
+                            },
+                            "dataBody": {}
                         }
                     }
                 },
@@ -22956,7 +23072,8 @@
                         "rfsl_rsn": " ",
                         "cancelResponse": {
                             "ordr_no": "0000000079"
-                        }
+                        },
+                        "fractional": false
                     },
                     "id": "0000000070",
                     "symbol": "AAPL/USD",
@@ -22986,7 +23103,8 @@
                         "frgn_ccls_prc_p6": "0.000000",
                         "nccls_q_p6": "1.000000",
                         "rfsl_rsn": " ",
-                        "cancelError": "KB증권 업무 오류 (SKAM2102): 취소할 수 없는 주문입니다 [processCode=9999]"
+                        "cancelError": "KB증권 업무 오류 (SKAM2102): 취소할 수 없는 주문입니다 [processCode=9999]",
+                        "fractional": false
                     },
                     "id": "0000000072",
                     "symbol": "MSFT/USD",
@@ -23163,7 +23281,7 @@
                 "symbol": "AAPL/USD",
                 "type": "market",
                 "side": "sell",
-                "amount": 0.1234567,
+                "amount": 0.123456,
                 "status": "open",
                 "trades": [],
                 "info": {
@@ -23373,6 +23491,1442 @@
             "http": [],
             "error": {
                 "class": "NotSupported",
+                "brokerCode": null
+            }
+        },
+        {
+            "description": "fetchOpenOrders 는 미국을 거래구분 1(일반)과 2(소수점)로 두 번 조회한다. 소수점 행은 info.fractional 이 true 이고, 잔량이 0 이어도 주문수량 0 에 외화주문금액이 있으면(금액 기준 주문) open 이며 cost 에 그 금액이 실린다",
+            "now": 1790038800000,
+            "method": "fetchOpenOrders",
+            "args": [],
+            "http": [
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/ssqm2341",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"inq_clsf\":\"1\",\"ccls_clsf\":\"2\",\"ordr_dt\":\"20260922\",\"is_cd\":\"\",\"ordr_no\":\"\",\"mthr_ordr_no\":\"\",\"orgn_ordr_no\":\"\",\"s_ccls_amt\":\"\",\"b_ccls_amt\":\"\",\"s_ccls_q\":\"\",\"b_ccls_q\":\"\",\"ac_nm\":\"\",\"is_nm\":\"\",\"cn_clsf\":\"0\",\"nxt_key\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "B",
+                                "processCode": "1861",
+                                "processMessage": "조회할 자료가 없습니다."
+                            },
+                            "dataBody": {}
+                        }
+                    }
+                },
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/spqm2204",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"1\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0011",
+                                "processMessage": "정상적으로 조회되었습니다."
+                            },
+                            "dataBody": {
+                                "nxt_key": "",
+                                "Record1": [
+                                    {
+                                        "ordr_dt": "20260921",
+                                        "ordr_tm": "093000",
+                                        "ordr_no": "0000000080",
+                                        "shrt_is_cd": "AAPL",
+                                        "etc_trd_ccd": "02",
+                                        "frgn_ordr_typ_cd": "2",
+                                        "frgn_ordr_q_p6": "1.000000",
+                                        "frgn_ordr_prc_p6": "210.000000",
+                                        "ccls_q_p6": "0.000000",
+                                        "frgn_ccls_prc_p6": "0.000000",
+                                        "nccls_q_p6": "1.000000",
+                                        "fcrncy_ordr_amt": "0.00"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/spqm2204",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"2\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0011",
+                                "processMessage": "정상적으로 조회되었습니다."
+                            },
+                            "dataBody": {
+                                "nxt_key": "",
+                                "Record1": [
+                                    {
+                                        "ordr_dt": "20260921",
+                                        "ordr_tm": "093000",
+                                        "ordr_no": "0000000081",
+                                        "shrt_is_cd": "AAPL",
+                                        "etc_trd_ccd": "01",
+                                        "frgn_ordr_typ_cd": "E",
+                                        "frgn_ordr_q_p6": "0.500000",
+                                        "frgn_ordr_prc_p6": "0.000000",
+                                        "ccls_q_p6": "0.000000",
+                                        "frgn_ccls_prc_p6": "0.000000",
+                                        "nccls_q_p6": "0.500000",
+                                        "fcrncy_ordr_amt": "0.00"
+                                    },
+                                    {
+                                        "ordr_dt": "20260921",
+                                        "ordr_tm": "093000",
+                                        "ordr_no": "0000000082",
+                                        "shrt_is_cd": "AAPL",
+                                        "etc_trd_ccd": "02",
+                                        "frgn_ordr_typ_cd": "E",
+                                        "frgn_ordr_q_p6": "0.000000",
+                                        "frgn_ordr_prc_p6": "0.000000",
+                                        "ccls_q_p6": "0.000000",
+                                        "frgn_ccls_prc_p6": "0.000000",
+                                        "nccls_q_p6": "0.000000",
+                                        "fcrncy_ordr_amt": "10.00"
+                                    },
+                                    {
+                                        "ordr_dt": "20260921",
+                                        "ordr_tm": "093000",
+                                        "ordr_no": "0000000083",
+                                        "shrt_is_cd": "AAPL",
+                                        "etc_trd_ccd": "01",
+                                        "frgn_ordr_typ_cd": "E",
+                                        "frgn_ordr_q_p6": "0.200000",
+                                        "frgn_ordr_prc_p6": "0.000000",
+                                        "ccls_q_p6": "0.200000",
+                                        "frgn_ccls_prc_p6": "200.000000",
+                                        "nccls_q_p6": "0.000000",
+                                        "fcrncy_ordr_amt": "0.00"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            ],
+            "output": [
+                {
+                    "info": {
+                        "ordr_dt": "20260921",
+                        "ordr_tm": "093000",
+                        "ordr_no": "0000000080",
+                        "shrt_is_cd": "AAPL",
+                        "etc_trd_ccd": "02",
+                        "frgn_ordr_typ_cd": "2",
+                        "frgn_ordr_q_p6": "1.000000",
+                        "frgn_ordr_prc_p6": "210.000000",
+                        "ccls_q_p6": "0.000000",
+                        "frgn_ccls_prc_p6": "0.000000",
+                        "nccls_q_p6": "1.000000",
+                        "fcrncy_ordr_amt": "0.00",
+                        "fractional": false
+                    },
+                    "id": "0000000080",
+                    "symbol": "AAPL/USD",
+                    "side": "buy",
+                    "status": "open",
+                    "filled": 0,
+                    "cost": 0,
+                    "trades": [],
+                    "fees": [],
+                    "type": "limit",
+                    "price": 210,
+                    "amount": 1,
+                    "remaining": 1
+                },
+                {
+                    "info": {
+                        "ordr_dt": "20260921",
+                        "ordr_tm": "093000",
+                        "ordr_no": "0000000081",
+                        "shrt_is_cd": "AAPL",
+                        "etc_trd_ccd": "01",
+                        "frgn_ordr_typ_cd": "E",
+                        "frgn_ordr_q_p6": "0.500000",
+                        "frgn_ordr_prc_p6": "0.000000",
+                        "ccls_q_p6": "0.000000",
+                        "frgn_ccls_prc_p6": "0.000000",
+                        "nccls_q_p6": "0.500000",
+                        "fcrncy_ordr_amt": "0.00",
+                        "fractional": true
+                    },
+                    "id": "0000000081",
+                    "symbol": "AAPL/USD",
+                    "side": "sell",
+                    "status": "open",
+                    "filled": 0,
+                    "cost": 0,
+                    "trades": [],
+                    "fees": [],
+                    "amount": 0.5,
+                    "remaining": 0.5
+                },
+                {
+                    "info": {
+                        "ordr_dt": "20260921",
+                        "ordr_tm": "093000",
+                        "ordr_no": "0000000082",
+                        "shrt_is_cd": "AAPL",
+                        "etc_trd_ccd": "02",
+                        "frgn_ordr_typ_cd": "E",
+                        "frgn_ordr_q_p6": "0.000000",
+                        "frgn_ordr_prc_p6": "0.000000",
+                        "ccls_q_p6": "0.000000",
+                        "frgn_ccls_prc_p6": "0.000000",
+                        "nccls_q_p6": "0.000000",
+                        "fcrncy_ordr_amt": "10.00",
+                        "fractional": true
+                    },
+                    "id": "0000000082",
+                    "symbol": "AAPL/USD",
+                    "side": "buy",
+                    "status": "open",
+                    "filled": 0,
+                    "cost": 10,
+                    "trades": [],
+                    "fees": []
+                }
+            ]
+        },
+        {
+            "description": "fetchOpenOrders 는 심볼도 market 도 없을 때 미국 조회가 영구 실패 코드(I446)로 거절되면 던지지 않고 국내 결과만 돌려준다. 미국 요청은 한 번이다",
+            "now": 1790038800000,
+            "method": "fetchOpenOrders",
+            "args": [],
+            "http": [
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/ssqm2341",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"inq_clsf\":\"1\",\"ccls_clsf\":\"2\",\"ordr_dt\":\"20260922\",\"is_cd\":\"\",\"ordr_no\":\"\",\"mthr_ordr_no\":\"\",\"orgn_ordr_no\":\"\",\"s_ccls_amt\":\"\",\"b_ccls_amt\":\"\",\"s_ccls_q\":\"\",\"b_ccls_q\":\"\",\"ac_nm\":\"\",\"is_nm\":\"\",\"cn_clsf\":\"0\",\"nxt_key\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0011",
+                                "processMessage": "정상적으로 조회되었습니다."
+                            },
+                            "dataBody": {
+                                "nxt_key": "",
+                                "Record1": [
+                                    {
+                                        "ordr_no": "0000000060",
+                                        "stnd_is_no": "A005930",
+                                        "trd_dl_ccd_nm": "현금매수",
+                                        "ordr_q": "2",
+                                        "tl_ccls_q": "0",
+                                        "nccls_q": "2",
+                                        "ccls_uprc": "0",
+                                        "ordr_uprc": "69000",
+                                        "ordr_ccd": "00",
+                                        "ordr_dt": "20260922",
+                                        "ordr_tm": "091500",
+                                        "sor_ordr_ccd": "K"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/spqm2204",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"1\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "resultCode": "200",
+                                "resultMessage": "성공",
+                                "processFlag": "B",
+                                "processCode": "I446",
+                                "processMessage": "API 사용 권한이 없습니다."
+                            },
+                            "dataBody": {}
+                        }
+                    }
+                }
+            ],
+            "output": [
+                {
+                    "info": {
+                        "ordr_no": "0000000060",
+                        "stnd_is_no": "A005930",
+                        "trd_dl_ccd_nm": "현금매수",
+                        "ordr_q": "2",
+                        "tl_ccls_q": "0",
+                        "nccls_q": "2",
+                        "ccls_uprc": "0",
+                        "ordr_uprc": "69000",
+                        "ordr_ccd": "00",
+                        "ordr_dt": "20260922",
+                        "ordr_tm": "091500",
+                        "sor_ordr_ccd": "K"
+                    },
+                    "id": "0000000060",
+                    "symbol": "005930/KRW",
+                    "type": "limit",
+                    "side": "buy",
+                    "status": "open",
+                    "price": 69000,
+                    "amount": 2,
+                    "filled": 0,
+                    "remaining": 2,
+                    "cost": 0,
+                    "trades": [],
+                    "fees": [],
+                    "timestamp": 1790036100000,
+                    "datetime": "2026-09-22T00:15:00.000Z"
+                }
+            ]
+        },
+        {
+            "description": "fetchOpenOrders 는 params.market US 로 미국을 명시했으면 영구 실패 코드(I446)를 던진다",
+            "now": 1790038800000,
+            "method": "fetchOpenOrders",
+            "args": [
+                null,
+                null,
+                null,
+                {
+                    "market": "US"
+                }
+            ],
+            "http": [
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/spqm2204",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"1\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "resultCode": "200",
+                                "resultMessage": "성공",
+                                "processFlag": "B",
+                                "processCode": "I446",
+                                "processMessage": "API 사용 권한이 없습니다."
+                            },
+                            "dataBody": {}
+                        }
+                    }
+                }
+            ],
+            "error": {
+                "class": "PermissionDenied",
+                "brokerCode": "I446"
+            }
+        },
+        {
+            "description": "fetchOpenOrders 는 미국 심볼로 불렀는데 미체결 행의 단축종목코드가 비어 있으면 요청한 종목인지 알 수 없어 BadResponse 다",
+            "now": 1790038800000,
+            "method": "fetchOpenOrders",
+            "args": [
+                "AAPL/USD"
+            ],
+            "http": [
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/spqm2204",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"1\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0011",
+                                "processMessage": "정상적으로 조회되었습니다."
+                            },
+                            "dataBody": {
+                                "nxt_key": "",
+                                "Record1": [
+                                    {
+                                        "ordr_dt": "20260921",
+                                        "ordr_tm": "093000",
+                                        "ordr_no": "0000000090",
+                                        "shrt_is_cd": "",
+                                        "etc_trd_ccd": "02",
+                                        "frgn_ordr_typ_cd": "2",
+                                        "frgn_ordr_q_p6": "1.000000",
+                                        "frgn_ordr_prc_p6": "210.000000",
+                                        "ccls_q_p6": "0.000000",
+                                        "frgn_ccls_prc_p6": "0.000000",
+                                        "nccls_q_p6": "1.000000",
+                                        "fcrncy_ordr_amt": "0.00"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            ],
+            "error": {
+                "class": "BadResponse",
+                "brokerCode": null
+            }
+        },
+        {
+            "description": "fetchOpenOrders 는 심볼 없이 부르면 단축종목코드가 빈 미체결 행도 symbol 없이 돌려준다",
+            "now": 1790038800000,
+            "method": "fetchOpenOrders",
+            "args": [
+                null,
+                null,
+                null,
+                {
+                    "market": "US"
+                }
+            ],
+            "http": [
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/spqm2204",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"1\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0011",
+                                "processMessage": "정상적으로 조회되었습니다."
+                            },
+                            "dataBody": {
+                                "nxt_key": "",
+                                "Record1": [
+                                    {
+                                        "ordr_dt": "20260921",
+                                        "ordr_tm": "093000",
+                                        "ordr_no": "0000000090",
+                                        "shrt_is_cd": "",
+                                        "etc_trd_ccd": "02",
+                                        "frgn_ordr_typ_cd": "2",
+                                        "frgn_ordr_q_p6": "1.000000",
+                                        "frgn_ordr_prc_p6": "210.000000",
+                                        "ccls_q_p6": "0.000000",
+                                        "frgn_ccls_prc_p6": "0.000000",
+                                        "nccls_q_p6": "1.000000",
+                                        "fcrncy_ordr_amt": "0.00"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/spqm2204",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"2\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0011",
+                                "processMessage": "정상적으로 조회되었습니다."
+                            },
+                            "dataBody": {
+                                "nxt_key": "",
+                                "Record1": []
+                            }
+                        }
+                    }
+                }
+            ],
+            "output": [
+                {
+                    "info": {
+                        "ordr_dt": "20260921",
+                        "ordr_tm": "093000",
+                        "ordr_no": "0000000090",
+                        "shrt_is_cd": "",
+                        "etc_trd_ccd": "02",
+                        "frgn_ordr_typ_cd": "2",
+                        "frgn_ordr_q_p6": "1.000000",
+                        "frgn_ordr_prc_p6": "210.000000",
+                        "ccls_q_p6": "0.000000",
+                        "frgn_ccls_prc_p6": "0.000000",
+                        "nccls_q_p6": "1.000000",
+                        "fcrncy_ordr_amt": "0.00",
+                        "fractional": false
+                    },
+                    "id": "0000000090",
+                    "side": "buy",
+                    "status": "open",
+                    "type": "limit",
+                    "price": 210,
+                    "amount": 1,
+                    "filled": 0,
+                    "remaining": 1,
+                    "cost": 0,
+                    "trades": [],
+                    "fees": []
+                }
+            ]
+        },
+        {
+            "description": "cancelAllOrders 는 국내 취소를 마친 뒤 미국 조회가 영구 실패가 아닌 오류로 던지면 그 오류를 던진다(국내 취소 요청은 이미 나갔다)",
+            "now": 1790038800000,
+            "method": "cancelAllOrders",
+            "args": [],
+            "http": [
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/ssqm2341",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"inq_clsf\":\"1\",\"ccls_clsf\":\"2\",\"ordr_dt\":\"20260922\",\"is_cd\":\"\",\"ordr_no\":\"\",\"mthr_ordr_no\":\"\",\"orgn_ordr_no\":\"\",\"s_ccls_amt\":\"\",\"b_ccls_amt\":\"\",\"s_ccls_q\":\"\",\"b_ccls_q\":\"\",\"ac_nm\":\"\",\"is_nm\":\"\",\"cn_clsf\":\"0\",\"nxt_key\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0011",
+                                "processMessage": "정상적으로 조회되었습니다."
+                            },
+                            "dataBody": {
+                                "nxt_key": "",
+                                "Record1": [
+                                    {
+                                        "ordr_no": "0000000050",
+                                        "stnd_is_no": "A005930",
+                                        "trd_dl_ccd_nm": "현금매수",
+                                        "ordr_q": "1",
+                                        "tl_ccls_q": "0",
+                                        "nccls_q": "1",
+                                        "ccls_uprc": "0",
+                                        "ordr_uprc": "69000",
+                                        "ordr_ccd": "00",
+                                        "sor_ordr_ccd": "K"
+                                    },
+                                    {
+                                        "ordr_no": "0000000051",
+                                        "stnd_is_no": "A000660",
+                                        "trd_dl_ccd_nm": "현금매도",
+                                        "ordr_q": "2",
+                                        "tl_ccls_q": "0",
+                                        "nccls_q": "2",
+                                        "ccls_uprc": "0",
+                                        "ordr_uprc": "130000",
+                                        "ordr_ccd": "00",
+                                        "sor_ordr_ccd": "S"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/ssam1806",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"mkt_tm_clsf\":\"1\",\"ordr_jb_clsf\":\"4\",\"s_clsf\":\"\",\"is_cd\":\"005930\",\"ordr_q\":\"0\",\"ordr_uprc\":\"0\",\"ordr_ccd\":\"00\",\"crdt_typ_cd\":\"00\",\"ln_dt\":\"\",\"crct_clsf\":\"2\",\"orgn_ordr_no\":\"0000000050\",\"gtc_ccd\":\"\",\"ordr_mng_no\":\"\",\"spclz_ordr_ccd\":\"\",\"acct_cd\":\"\",\"sor_ordr_ccd\":\"K\",\"stpd_prc\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0000",
+                                "processMessage": "정상처리되었습니다."
+                            },
+                            "dataBody": {
+                                "ordr_no": "0000000059"
+                            }
+                        }
+                    }
+                },
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/ssam1806",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"mkt_tm_clsf\":\"1\",\"ordr_jb_clsf\":\"4\",\"s_clsf\":\"\",\"is_cd\":\"000660\",\"ordr_q\":\"0\",\"ordr_uprc\":\"0\",\"ordr_ccd\":\"00\",\"crdt_typ_cd\":\"00\",\"ln_dt\":\"\",\"crct_clsf\":\"2\",\"orgn_ordr_no\":\"0000000051\",\"gtc_ccd\":\"\",\"ordr_mng_no\":\"\",\"spclz_ordr_ccd\":\"\",\"acct_cd\":\"\",\"sor_ordr_ccd\":\"S\",\"stpd_prc\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "resultCode": "200",
+                                "resultMessage": "성공",
+                                "processFlag": "B",
+                                "processCode": "9999",
+                                "processMessage": "취소할 수 없는 주문입니다."
+                            },
+                            "dataBody": {}
+                        }
+                    }
+                },
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/spqm2204",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"1\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "resultCode": "200",
+                                "resultMessage": "성공",
+                                "processFlag": "B",
+                                "processCode": "9999",
+                                "processMessage": "조회할 수 없습니다"
+                            },
+                            "dataBody": {}
+                        }
+                    }
+                }
+            ],
+            "error": {
+                "class": "ExchangeError",
+                "brokerCode": "9999"
+            }
+        },
+        {
+            "description": "cancelAllOrders 는 국내 취소를 마친 뒤 미국 조회가 영구 실패 코드(I446)로 거절되면 국내 결과만 돌려준다",
+            "now": 1790038800000,
+            "method": "cancelAllOrders",
+            "args": [],
+            "http": [
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/ssqm2341",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"inq_clsf\":\"1\",\"ccls_clsf\":\"2\",\"ordr_dt\":\"20260922\",\"is_cd\":\"\",\"ordr_no\":\"\",\"mthr_ordr_no\":\"\",\"orgn_ordr_no\":\"\",\"s_ccls_amt\":\"\",\"b_ccls_amt\":\"\",\"s_ccls_q\":\"\",\"b_ccls_q\":\"\",\"ac_nm\":\"\",\"is_nm\":\"\",\"cn_clsf\":\"0\",\"nxt_key\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0011",
+                                "processMessage": "정상적으로 조회되었습니다."
+                            },
+                            "dataBody": {
+                                "nxt_key": "",
+                                "Record1": [
+                                    {
+                                        "ordr_no": "0000000050",
+                                        "stnd_is_no": "A005930",
+                                        "trd_dl_ccd_nm": "현금매수",
+                                        "ordr_q": "1",
+                                        "tl_ccls_q": "0",
+                                        "nccls_q": "1",
+                                        "ccls_uprc": "0",
+                                        "ordr_uprc": "69000",
+                                        "ordr_ccd": "00",
+                                        "sor_ordr_ccd": "K"
+                                    },
+                                    {
+                                        "ordr_no": "0000000051",
+                                        "stnd_is_no": "A000660",
+                                        "trd_dl_ccd_nm": "현금매도",
+                                        "ordr_q": "2",
+                                        "tl_ccls_q": "0",
+                                        "nccls_q": "2",
+                                        "ccls_uprc": "0",
+                                        "ordr_uprc": "130000",
+                                        "ordr_ccd": "00",
+                                        "sor_ordr_ccd": "S"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/ssam1806",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"mkt_tm_clsf\":\"1\",\"ordr_jb_clsf\":\"4\",\"s_clsf\":\"\",\"is_cd\":\"005930\",\"ordr_q\":\"0\",\"ordr_uprc\":\"0\",\"ordr_ccd\":\"00\",\"crdt_typ_cd\":\"00\",\"ln_dt\":\"\",\"crct_clsf\":\"2\",\"orgn_ordr_no\":\"0000000050\",\"gtc_ccd\":\"\",\"ordr_mng_no\":\"\",\"spclz_ordr_ccd\":\"\",\"acct_cd\":\"\",\"sor_ordr_ccd\":\"K\",\"stpd_prc\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0000",
+                                "processMessage": "정상처리되었습니다."
+                            },
+                            "dataBody": {
+                                "ordr_no": "0000000059"
+                            }
+                        }
+                    }
+                },
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/ssam1806",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"mkt_tm_clsf\":\"1\",\"ordr_jb_clsf\":\"4\",\"s_clsf\":\"\",\"is_cd\":\"000660\",\"ordr_q\":\"0\",\"ordr_uprc\":\"0\",\"ordr_ccd\":\"00\",\"crdt_typ_cd\":\"00\",\"ln_dt\":\"\",\"crct_clsf\":\"2\",\"orgn_ordr_no\":\"0000000051\",\"gtc_ccd\":\"\",\"ordr_mng_no\":\"\",\"spclz_ordr_ccd\":\"\",\"acct_cd\":\"\",\"sor_ordr_ccd\":\"S\",\"stpd_prc\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "resultCode": "200",
+                                "resultMessage": "성공",
+                                "processFlag": "B",
+                                "processCode": "9999",
+                                "processMessage": "취소할 수 없는 주문입니다."
+                            },
+                            "dataBody": {}
+                        }
+                    }
+                },
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/spqm2204",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"1\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "resultCode": "200",
+                                "resultMessage": "성공",
+                                "processFlag": "B",
+                                "processCode": "I446",
+                                "processMessage": "API 사용 권한이 없습니다."
+                            },
+                            "dataBody": {}
+                        }
+                    }
+                }
+            ],
+            "output": [
+                {
+                    "info": {
+                        "ordr_no": "0000000050",
+                        "stnd_is_no": "A005930",
+                        "trd_dl_ccd_nm": "현금매수",
+                        "ordr_q": "1",
+                        "tl_ccls_q": "0",
+                        "nccls_q": "1",
+                        "ccls_uprc": "0",
+                        "ordr_uprc": "69000",
+                        "ordr_ccd": "00",
+                        "sor_ordr_ccd": "K",
+                        "cancelResponse": {
+                            "ordr_no": "0000000059"
+                        }
+                    },
+                    "id": "0000000050",
+                    "symbol": "005930/KRW",
+                    "type": "limit",
+                    "side": "buy",
+                    "status": "canceled",
+                    "price": 69000,
+                    "amount": 1,
+                    "filled": 0,
+                    "remaining": 1,
+                    "cost": 0,
+                    "trades": [],
+                    "fees": []
+                },
+                {
+                    "info": {
+                        "ordr_no": "0000000051",
+                        "stnd_is_no": "A000660",
+                        "trd_dl_ccd_nm": "현금매도",
+                        "ordr_q": "2",
+                        "tl_ccls_q": "0",
+                        "nccls_q": "2",
+                        "ccls_uprc": "0",
+                        "ordr_uprc": "130000",
+                        "ordr_ccd": "00",
+                        "sor_ordr_ccd": "S",
+                        "cancelError": "KB증권 업무 오류 (SSAM1806): 취소할 수 없는 주문입니다. [processCode=9999]"
+                    },
+                    "id": "0000000051",
+                    "symbol": "000660/KRW",
+                    "type": "limit",
+                    "side": "sell",
+                    "status": "open",
+                    "price": 130000,
+                    "amount": 2,
+                    "filled": 0,
+                    "remaining": 2,
+                    "cost": 0,
+                    "trades": [],
+                    "fees": []
+                }
+            ]
+        },
+        {
+            "description": "cancelAllOrders 는 미국 소수점 미체결(info.fractional)을 SKAM2102 가 아니라 SKAM2202 로 취소하고, 일반 주문은 SKAM2102 로 취소한다",
+            "now": 1790038800000,
+            "method": "cancelAllOrders",
+            "args": [
+                null,
+                {
+                    "market": "US"
+                }
+            ],
+            "http": [
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/spqm2204",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"1\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0011",
+                                "processMessage": "정상적으로 조회되었습니다."
+                            },
+                            "dataBody": {
+                                "nxt_key": "",
+                                "Record1": [
+                                    {
+                                        "ordr_dt": "20260921",
+                                        "ordr_tm": "093000",
+                                        "ordr_no": "0000000080",
+                                        "shrt_is_cd": "AAPL",
+                                        "etc_trd_ccd": "02",
+                                        "frgn_ordr_typ_cd": "2",
+                                        "frgn_ordr_q_p6": "1.000000",
+                                        "frgn_ordr_prc_p6": "210.000000",
+                                        "ccls_q_p6": "0.000000",
+                                        "frgn_ccls_prc_p6": "0.000000",
+                                        "nccls_q_p6": "1.000000",
+                                        "fcrncy_ordr_amt": "0.00"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/spqm2204",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"strt_ordr_dt\":\"20260918\",\"end_ordr_dt\":\"20260921\",\"ccls_clsf\":\"2\",\"frgn_krx_ccd\":\"\",\"trd_clsf\":\"99\",\"stnd_is_cd\":\"\",\"iso_cd\":\"\",\"krw_unty_mgn_rqst_f\":\"\",\"dl_clsf\":\"2\",\"drid_f\":\"\",\"nxt_key\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0011",
+                                "processMessage": "정상적으로 조회되었습니다."
+                            },
+                            "dataBody": {
+                                "nxt_key": "",
+                                "Record1": [
+                                    {
+                                        "ordr_dt": "20260921",
+                                        "ordr_tm": "093000",
+                                        "ordr_no": "0000000081",
+                                        "shrt_is_cd": "AAPL",
+                                        "etc_trd_ccd": "01",
+                                        "frgn_ordr_typ_cd": "E",
+                                        "frgn_ordr_q_p6": "0.500000",
+                                        "frgn_ordr_prc_p6": "0.000000",
+                                        "ccls_q_p6": "0.000000",
+                                        "frgn_ccls_prc_p6": "0.000000",
+                                        "nccls_q_p6": "0.500000",
+                                        "fcrncy_ordr_amt": "0.00"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/skam2102",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"frgn_krx_ccd\":\"\",\"crct_cncl_clsf\":\"2\",\"is_cd\":\"AAPL\",\"orgn_ordr_no\":\"0000000080\",\"frgn_ordr_prc_p4\":\"\",\"set_ordr_no\":\"\",\"bskt_ordr_no\":\"\",\"cutn_mtr_cnfr_f\":\"\",\"aplc_exch_r\":\"\",\"start_tm\":\"\",\"end_tm\":\"\",\"frgn_ordr_typ_cd\":\"\",\"spclz_ordr_ccd\":\"\",\"frgn_stp_prc_p4\":\"\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0000",
+                                "processMessage": "정상처리되었습니다."
+                            },
+                            "dataBody": {
+                                "ordr_no": "0000000079"
+                            }
+                        }
+                    }
+                },
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/skam2202",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"frgn_krx_ccd\":\"US\",\"crct_cncl_clsf\":\"2\",\"orgn_ordr_no\":\"0000000081\",\"spclz_ordr_ccd\":\"\",\"at_cncl_clsf\":\"0\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0000",
+                                "processMessage": "정상처리되었습니다."
+                            },
+                            "dataBody": {
+                                "ordr_no": "0000000099"
+                            }
+                        }
+                    }
+                }
+            ],
+            "output": [
+                {
+                    "info": {
+                        "ordr_dt": "20260921",
+                        "ordr_tm": "093000",
+                        "ordr_no": "0000000080",
+                        "shrt_is_cd": "AAPL",
+                        "etc_trd_ccd": "02",
+                        "frgn_ordr_typ_cd": "2",
+                        "frgn_ordr_q_p6": "1.000000",
+                        "frgn_ordr_prc_p6": "210.000000",
+                        "ccls_q_p6": "0.000000",
+                        "frgn_ccls_prc_p6": "0.000000",
+                        "nccls_q_p6": "1.000000",
+                        "fcrncy_ordr_amt": "0.00",
+                        "fractional": false,
+                        "cancelResponse": {
+                            "ordr_no": "0000000079"
+                        }
+                    },
+                    "id": "0000000080",
+                    "symbol": "AAPL/USD",
+                    "side": "buy",
+                    "status": "canceled",
+                    "filled": 0,
+                    "cost": 0,
+                    "trades": [],
+                    "fees": [],
+                    "type": "limit",
+                    "price": 210,
+                    "amount": 1,
+                    "remaining": 1
+                },
+                {
+                    "info": {
+                        "ordr_dt": "20260921",
+                        "ordr_tm": "093000",
+                        "ordr_no": "0000000081",
+                        "shrt_is_cd": "AAPL",
+                        "etc_trd_ccd": "01",
+                        "frgn_ordr_typ_cd": "E",
+                        "frgn_ordr_q_p6": "0.500000",
+                        "frgn_ordr_prc_p6": "0.000000",
+                        "ccls_q_p6": "0.000000",
+                        "frgn_ccls_prc_p6": "0.000000",
+                        "nccls_q_p6": "0.500000",
+                        "fcrncy_ordr_amt": "0.00",
+                        "fractional": true,
+                        "cancelResponse": {
+                            "ordr_no": "0000000099"
+                        }
+                    },
+                    "id": "0000000081",
+                    "symbol": "AAPL/USD",
+                    "side": "sell",
+                    "status": "canceled",
+                    "filled": 0,
+                    "cost": 0,
+                    "trades": [],
+                    "fees": [],
+                    "amount": 0.5,
+                    "remaining": 0.5
+                }
+            ]
+        },
+        {
+            "description": "cancelOverseasFractionalOrder 는 미국 장 밖(21:00 ET)에도 장 시간 판정 없이 취소 요청을 한 번 보낸다",
+            "config": {
+                "options": {
+                    "masterData": {
+                        "kospi": [
+                            {
+                                "code": "005930",
+                                "name": "삼성전자",
+                                "market": "KOSPI",
+                                "securityType": "STOCK"
+                            }
+                        ],
+                        "kosdaq": [],
+                        "nasdaq": [
+                            {
+                                "code": "AAPL",
+                                "name": "APPLE INC",
+                                "nameKr": "애플",
+                                "market": "NAS",
+                                "currency": "USD"
+                            }
+                        ],
+                        "nyse": [],
+                        "amex": []
+                    }
+                }
+            },
+            "now": 1790038800000,
+            "method": "cancelOverseasFractionalOrder",
+            "args": [
+                "0000000055",
+                "AAPL/USD"
+            ],
+            "http": [
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/skam2202",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"frgn_krx_ccd\":\"US\",\"crct_cncl_clsf\":\"2\",\"orgn_ordr_no\":\"0000000055\",\"spclz_ordr_ccd\":\"\",\"at_cncl_clsf\":\"0\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0000",
+                                "processMessage": "정상처리되었습니다."
+                            },
+                            "dataBody": {
+                                "ordr_no": "0000000099"
+                            }
+                        }
+                    }
+                }
+            ],
+            "output": {
+                "id": "0000000055",
+                "symbol": "AAPL/USD",
+                "status": "canceled",
+                "trades": [],
+                "info": {
+                    "ordr_no": "0000000099"
+                },
+                "fees": []
+            }
+        },
+        {
+            "description": "cancelFractionalOrder 는 행의 전량매도설정여부가 비어 있고 side 가 buy 면 0(일부매도)으로 보내고, params.dcml_ordr_std_ccd 는 본문에 싣는다",
+            "config": {
+                "options": {
+                    "masterData": {
+                        "kospi": [
+                            {
+                                "code": "005930",
+                                "name": "삼성전자",
+                                "market": "KOSPI",
+                                "securityType": "STOCK"
+                            }
+                        ],
+                        "kosdaq": [],
+                        "nasdaq": [
+                            {
+                                "code": "AAPL",
+                                "name": "APPLE INC",
+                                "nameKr": "애플",
+                                "market": "NAS",
+                                "currency": "USD"
+                            }
+                        ],
+                        "nyse": [],
+                        "amex": []
+                    }
+                }
+            },
+            "now": 1790038800000,
+            "method": "cancelFractionalOrder",
+            "args": [
+                {
+                    "id": "0000000044",
+                    "info": {
+                        "ordr_dt": "20260922",
+                        "ordr_no": "0000000044",
+                        "dmstc_stk_dcml_trd_jb_ccd": "10",
+                        "ordr_sqc": "7",
+                        "bnf_is_cd": "005930",
+                        "dmstc_stk_dcml_ordr_sq": "900001",
+                        "tv_s_est_f": "",
+                        "shrt_is_cd": "A005930",
+                        "stnd_is_cd": "KR7005930003",
+                        "trd_clsf_nm": "매수"
+                    }
+                },
+                "buy",
+                {
+                    "dcml_ordr_std_ccd": "1"
+                }
+            ],
+            "http": [
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/ssam5764",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"is_cd\":\"005930\",\"ordr_q_p6\":\"\",\"ordr_amt\":\"\",\"spclz_ordr_ccd\":\"\",\"dcml_ordr_std_ccd\":\"1\",\"rsv_typ_ordr_f\":\"\",\"rsv_typ_ordr_acpt_dt\":\"\",\"rsv_typ_ordr_sq\":\"\",\"rsv_typ_ordr_sqc\":\"\",\"rsv_amt\":\"\",\"acpt_sq\":\"\",\"cpn_cd\":\"\",\"tv_s_est_f\":\"0\",\"dmstc_stk_dcml_trd_jb_ccd\":\"10\",\"ordr_sqc\":\"7\",\"dmstc_stk_dcml_evnt_ccd\":\"\",\"ordr_dt\":\"20260922\",\"bnf_is_cd\":\"005930\",\"trd_dl_ccd\":\"02\",\"dmstc_stk_dcml_ordr_sq\":\"900001\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0000",
+                                "processMessage": "정상처리되었습니다."
+                            },
+                            "dataBody": {
+                                "ordr_dt": "20260922",
+                                "ordr_sqc": "7"
+                            }
+                        }
+                    }
+                }
+            ],
+            "output": {
+                "id": "0000000044",
+                "symbol": "005930/KRW",
+                "side": "buy",
+                "status": "canceled",
+                "trades": [],
+                "info": {
+                    "ordr_dt": "20260922",
+                    "ordr_sqc": "7"
+                },
+                "fees": []
+            }
+        },
+        {
+            "description": "cancelFractionalOrder 는 행의 전량매도설정여부가 비어 있고 side 가 sell 이며 params.tv_s_est_f 도 없으면 요청 없이 ArgumentsRequired 다",
+            "config": {
+                "options": {
+                    "masterData": {
+                        "kospi": [
+                            {
+                                "code": "005930",
+                                "name": "삼성전자",
+                                "market": "KOSPI",
+                                "securityType": "STOCK"
+                            }
+                        ],
+                        "kosdaq": [],
+                        "nasdaq": [
+                            {
+                                "code": "AAPL",
+                                "name": "APPLE INC",
+                                "nameKr": "애플",
+                                "market": "NAS",
+                                "currency": "USD"
+                            }
+                        ],
+                        "nyse": [],
+                        "amex": []
+                    }
+                }
+            },
+            "now": 1790038800000,
+            "method": "cancelFractionalOrder",
+            "args": [
+                {
+                    "id": "0000000044",
+                    "info": {
+                        "ordr_dt": "20260922",
+                        "ordr_no": "0000000044",
+                        "dmstc_stk_dcml_trd_jb_ccd": "10",
+                        "ordr_sqc": "7",
+                        "bnf_is_cd": "005930",
+                        "dmstc_stk_dcml_ordr_sq": "900001",
+                        "tv_s_est_f": "",
+                        "shrt_is_cd": "A005930",
+                        "stnd_is_cd": "KR7005930003",
+                        "trd_clsf_nm": "매수"
+                    }
+                },
+                "sell"
+            ],
+            "http": [],
+            "error": {
+                "class": "ArgumentsRequired",
+                "brokerCode": null
+            }
+        },
+        {
+            "description": "cancelFractionalOrder 는 행의 전량매도설정여부가 비어 있고 side 가 sell 이면 params.tv_s_est_f 로 줄 수 있다",
+            "config": {
+                "options": {
+                    "masterData": {
+                        "kospi": [
+                            {
+                                "code": "005930",
+                                "name": "삼성전자",
+                                "market": "KOSPI",
+                                "securityType": "STOCK"
+                            }
+                        ],
+                        "kosdaq": [],
+                        "nasdaq": [
+                            {
+                                "code": "AAPL",
+                                "name": "APPLE INC",
+                                "nameKr": "애플",
+                                "market": "NAS",
+                                "currency": "USD"
+                            }
+                        ],
+                        "nyse": [],
+                        "amex": []
+                    }
+                }
+            },
+            "now": 1790038800000,
+            "method": "cancelFractionalOrder",
+            "args": [
+                {
+                    "id": "0000000044",
+                    "info": {
+                        "ordr_dt": "20260922",
+                        "ordr_no": "0000000044",
+                        "dmstc_stk_dcml_trd_jb_ccd": "10",
+                        "ordr_sqc": "7",
+                        "bnf_is_cd": "005930",
+                        "dmstc_stk_dcml_ordr_sq": "900001",
+                        "tv_s_est_f": "",
+                        "shrt_is_cd": "A005930",
+                        "stnd_is_cd": "KR7005930003",
+                        "trd_clsf_nm": "매수"
+                    }
+                },
+                "sell",
+                {
+                    "tv_s_est_f": "1"
+                }
+            ],
+            "http": [
+                {
+                    "request": {
+                        "method": "POST",
+                        "url": "https://developer.kbsec.com:32484/api/v1/ssam5764",
+                        "headers": {
+                            "Content-Type": "application/json",
+                            "appKey": "TEST-APPKEY-KBSEC-0001",
+                            "Authorization": "bearer kb-token-stored"
+                        },
+                        "body": "{\"dataHeader\":{\"ipAddr\":\"203.0.113.10\",\"macAddr\":\"00-00-5E-00-53-01\"},\"dataBody\":{\"is_cd\":\"005930\",\"ordr_q_p6\":\"\",\"ordr_amt\":\"\",\"spclz_ordr_ccd\":\"\",\"dcml_ordr_std_ccd\":\"\",\"rsv_typ_ordr_f\":\"\",\"rsv_typ_ordr_acpt_dt\":\"\",\"rsv_typ_ordr_sq\":\"\",\"rsv_typ_ordr_sqc\":\"\",\"rsv_amt\":\"\",\"acpt_sq\":\"\",\"cpn_cd\":\"\",\"tv_s_est_f\":\"1\",\"dmstc_stk_dcml_trd_jb_ccd\":\"10\",\"ordr_sqc\":\"7\",\"dmstc_stk_dcml_evnt_ccd\":\"\",\"ordr_dt\":\"20260922\",\"bnf_is_cd\":\"005930\",\"trd_dl_ccd\":\"01\",\"dmstc_stk_dcml_ordr_sq\":\"900001\"}}"
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "dataHeader": {
+                                "processFlag": "A",
+                                "processCode": "0000",
+                                "processMessage": "정상처리되었습니다."
+                            },
+                            "dataBody": {
+                                "ordr_dt": "20260922",
+                                "ordr_sqc": "7"
+                            }
+                        }
+                    }
+                }
+            ],
+            "output": {
+                "id": "0000000044",
+                "symbol": "005930/KRW",
+                "side": "sell",
+                "status": "canceled",
+                "trades": [],
+                "info": {
+                    "ordr_dt": "20260922",
+                    "ordr_sqc": "7"
+                },
+                "fees": []
+            }
+        },
+        {
+            "description": "createOrder 미국 소수점 매도는 6자리로 버린 수량이 0 이고 sellAll 이 아니면 요청 없이 InvalidOrder 다",
+            "config": {
+                "options": {
+                    "masterData": {
+                        "kospi": [
+                            {
+                                "code": "005930",
+                                "name": "삼성전자",
+                                "market": "KOSPI",
+                                "securityType": "STOCK"
+                            }
+                        ],
+                        "kosdaq": [],
+                        "nasdaq": [
+                            {
+                                "code": "AAPL",
+                                "name": "APPLE INC",
+                                "nameKr": "애플",
+                                "market": "NAS",
+                                "currency": "USD"
+                            }
+                        ],
+                        "nyse": [],
+                        "amex": []
+                    }
+                }
+            },
+            "now": 1790085600000,
+            "method": "createOrder",
+            "args": [
+                "AAPL/USD",
+                "market",
+                "sell",
+                1e-07,
+                null,
+                {
+                    "fractional": true
+                }
+            ],
+            "http": [],
+            "error": {
+                "class": "InvalidOrder",
                 "brokerCode": null
             }
         }

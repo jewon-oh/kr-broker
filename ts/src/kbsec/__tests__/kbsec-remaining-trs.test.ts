@@ -14,7 +14,7 @@ const { mockFetch } = vi.hoisted(() => ({ mockFetch: vi.fn() }));
 global.fetch = mockFetch as unknown as typeof fetch;
 
 import { kbsec } from '../../kbsec';
-import { ArgumentsRequired, BadRequest, BadResponse, ExchangeError, MarketClosed, NotSupported, OrderOutcomeUnknown, PermissionDenied } from '../../base/errors';
+import { ArgumentsRequired, BadRequest, BadResponse, ExchangeError, NotSupported, OrderOutcomeUnknown, PermissionDenied } from '../../base/errors';
 import { KBSEC_ORDER_TR_CODES, KBSEC_TR } from '../kbsec-types';
 import { KBSEC_TR_INPUTS } from '../kbsec-tr-inputs';
 import { __resetKbsecTokenBreaker, resetMarketCalendar } from '../../testing';
@@ -524,7 +524,7 @@ describe('cancelFractionalOrder (SSAM5764)', () => {
         expect(trBody(mockFetch, KBSEC_TR.FRAC_CANCEL_KR).dataBody).toMatchObject({ trd_dl_ccd: '01', is_cd: '005930', ordr_dt: '20260922' });
     });
 
-    it.each(['ordr_dt', 'ordr_sqc', 'bnf_is_cd', 'dmstc_stk_dcml_ordr_sq', 'tv_s_est_f', 'shrt_is_cd'])('원주문 키 %s 가 비면 요청 없이 ArgumentsRequired 다', async (key) => {
+    it.each(['ordr_dt', 'ordr_sqc', 'bnf_is_cd', 'dmstc_stk_dcml_ordr_sq', 'shrt_is_cd'])('원주문 키 %s 가 비면 요청 없이 ArgumentsRequired 다', async (key) => {
         const info = { ...fractionalRow.info, [key]: '' };
 
         await expect(newExchange().cancelFractionalOrder({ info }, 'buy')).rejects.toThrow(ArgumentsRequired);
@@ -545,12 +545,48 @@ describe('cancelFractionalOrder (SSAM5764)', () => {
         expect(requestsTo(KBSEC_TR.FRAC_CANCEL_KR)).toBe(0);
     });
 
-    it('장 시간 밖이면 취소 요청 없이 MarketClosed 다', async () => {
+    it('장 시간 밖(KST 23:00)에도 캘린더 조회 없이 취소 요청을 한 번 보낸다', async () => {
         vi.setSystemTime(US_REGULAR); // KST 23:00
-        routeTr(mockFetch, { [KBSEC_TR.MARKET_STATUS]: CALENDAR });
+        routeTr(mockFetch, { [KBSEC_TR.MARKET_STATUS]: CALENDAR, [KBSEC_TR.FRAC_CANCEL_KR]: {} });
 
-        await expect(newExchange().cancelFractionalOrder(fractionalRow, 'buy')).rejects.toThrow(MarketClosed);
-        expect(requestsTo(KBSEC_TR.FRAC_CANCEL_KR)).toBe(0);
+        const order = await newExchange().cancelFractionalOrder(fractionalRow, 'buy');
+
+        expect(order.status).toBe('canceled');
+        expect(calledTrs(mockFetch)).toEqual([KBSEC_TR.FRAC_CANCEL_KR.toLowerCase()]);
+    });
+
+    it('행의 전량매도설정여부가 비어 있고 side 가 buy 면 0(일부매도)으로 보낸다', async () => {
+        routeTr(mockFetch, { [KBSEC_TR.FRAC_CANCEL_KR]: {} });
+
+        await newExchange().cancelFractionalOrder({ info: { ...fractionalRow.info, tv_s_est_f: '' } }, 'buy');
+
+        expect(trBody(mockFetch, KBSEC_TR.FRAC_CANCEL_KR).dataBody).toMatchObject({ tv_s_est_f: '0', trd_dl_ccd: '02' });
+    });
+
+    it('행의 전량매도설정여부가 비어 있고 side 가 sell 이면 params.tv_s_est_f 로 줄 수 있고, 없으면 요청 없이 ArgumentsRequired 다', async () => {
+        routeTr(mockFetch, { [KBSEC_TR.FRAC_CANCEL_KR]: {} });
+        const row = { info: { ...fractionalRow.info, tv_s_est_f: '' } };
+
+        await expect(newExchange().cancelFractionalOrder(row, 'sell')).rejects.toThrow(ArgumentsRequired);
+        expect(mockFetch).not.toHaveBeenCalled();
+
+        await newExchange().cancelFractionalOrder(row, 'sell', { tv_s_est_f: '1' });
+        expect(trBody(mockFetch, KBSEC_TR.FRAC_CANCEL_KR).dataBody).toMatchObject({ tv_s_est_f: '1', trd_dl_ccd: '01' });
+    });
+
+    it('행에 값이 있으면 params.tv_s_est_f 로 바꿀 수 없다(BadRequest)', async () => {
+        await expect(newExchange().cancelFractionalOrder(fractionalRow, 'sell', { tv_s_est_f: '1' })).rejects.toThrow(BadRequest);
+        expect(mockFetch).not.toHaveBeenCalled();
+    });
+
+    it('소수점주문기준구분코드는 기본이 빈 값이고, params.dcml_ordr_std_ccd 로 주면 본문에 실린다', async () => {
+        routeTr(mockFetch, { [KBSEC_TR.FRAC_CANCEL_KR]: {} });
+
+        await newExchange().cancelFractionalOrder(fractionalRow, 'buy');
+        expect(trBody(mockFetch, KBSEC_TR.FRAC_CANCEL_KR).dataBody.dcml_ordr_std_ccd).toBe('');
+
+        await newExchange().cancelFractionalOrder(fractionalRow, 'buy', { dcml_ordr_std_ccd: '1' });
+        expect(trBody(mockFetch, KBSEC_TR.FRAC_CANCEL_KR).dataBody.dcml_ordr_std_ccd).toBe('1');
     });
 
     it('시간 초과면 다시 보내지 않고 OrderOutcomeUnknown 이다. 요청은 한 번이다', async () => {
@@ -601,11 +637,14 @@ describe('cancelOverseasFractionalOrder (SKAM2202)', () => {
         expect(mockFetch).not.toHaveBeenCalled();
     });
 
-    it('미국 장 시간 밖이면 요청 없이 MarketClosed 다', async () => {
+    it('미국 장 시간 밖(22:00 ET)에도 취소 요청을 한 번 보낸다', async () => {
         vi.setSystemTime(new Date('2026-09-23T02:00:00Z')); // 22:00 ET
+        routeTr(mockFetch, { [KBSEC_TR.FRAC_CANCEL_US]: { ordr_no: '0000000099' } });
 
-        await expect(newExchange().cancelOverseasFractionalOrder('0000000055', 'AAPL/USD')).rejects.toThrow(MarketClosed);
-        expect(mockFetch).not.toHaveBeenCalled();
+        const order = await newExchange().cancelOverseasFractionalOrder('0000000055', 'AAPL/USD');
+
+        expect(order.status).toBe('canceled');
+        expect(calledTrs(mockFetch)).toEqual([KBSEC_TR.FRAC_CANCEL_US.toLowerCase()]);
     });
 
     it('시간 초과면 다시 보내지 않고 OrderOutcomeUnknown 이다. 요청은 한 번이다', async () => {

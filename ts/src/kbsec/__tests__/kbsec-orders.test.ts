@@ -831,7 +831,8 @@ describe('fetchOpenOrders·fetchOrder', () => {
         routeTr(mockFetch, { [KBSEC_TR.ORDER_STATUS_US]: { Record1: [] } });
 
         await expect(newExchange().fetchOpenOrders('AAPL/USD')).resolves.toEqual([]);
-        expect(calledTrs(mockFetch)).toEqual([KBSEC_TR.ORDER_STATUS_US.toLowerCase()]);
+        // 미국 미체결은 일반(dl_clsf 1)과 소수점(2)을 두 번 부른다. 국내 TR 은 부르지 않는다.
+        expect(calledTrs(mockFetch)).toEqual([KBSEC_TR.ORDER_STATUS_US.toLowerCase(), KBSEC_TR.ORDER_STATUS_US.toLowerCase()]);
     });
 
     it('fetchOrder — 미체결 목록에 있으면 open 이고 체결내역의 합계가 체결수량이다', async () => {

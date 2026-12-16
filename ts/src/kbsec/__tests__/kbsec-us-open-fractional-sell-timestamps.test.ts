@@ -9,10 +9,11 @@ const { mockFetch } = vi.hoisted(() => ({ mockFetch: vi.fn() }));
 global.fetch = mockFetch as unknown as typeof fetch;
 
 import { kbsec } from '../../kbsec';
-import { BadRequest, BadResponse, ExchangeError, MarketClosed, NotSupported, OrderOutcomeUnknown } from '../../base/errors';
+import { BadRequest, BadResponse, ExchangeError, InvalidOrder, MarketClosed, NotSupported, OrderOutcomeUnknown, PermissionDenied } from '../../base/errors';
 import { KBSEC_TR } from '../kbsec-types';
 import { kbsecResolveFills, parseKbsecDomesticFillRow, parseKbsecOverseasFillRow } from '../kbsec-fill-row';
 import { kbsecStrictKstTimestamp } from '../kbsec-time';
+import { logger } from '../../logger';
 import { __resetKbsecTokenBreaker, resetMarketCalendar } from '../../testing';
 import { KIS_MASTER_FIXTURE } from '../../__tests__/support/kis-master-fixture';
 import { CREDS, calledTrs, jsonOk, routeTr, tokenOk, trBody } from './support/kbsec-fetch';
@@ -24,6 +25,12 @@ const KR_REGULAR = new Date('2026-08-19T01:00:00Z');
 
 const newExchange = (options: Record<string, unknown> = {}) => new kbsec({ ...CREDS, rateLimit: 0, options: { masterData: KIS_MASTER_FIXTURE, ...options } });
 const TR_STATUS = KBSEC_TR.ORDER_STATUS_US;
+/** SPQM2204 를 거래구분(`dl_clsf`) 입력별로 다르게 답하게 한다. 일반은 `1`, 소수점은 `2` 다. */
+const byDeal = (general: Record<string, unknown>[], fractional: Record<string, unknown>[] = []) =>
+    (body: Record<string, unknown>) => ({ Record1: body.dl_clsf === '2' ? fractional : general });
+const dealsSent = (): unknown[] => mockFetch.mock.calls
+    .filter(c => String(c[0]).endsWith(`/api/v1/${TR_STATUS.toLowerCase()}`))
+    .map(c => (JSON.parse((c[1] as { body: string }).body) as { dataBody: { dl_clsf: string } }).dataBody.dl_clsf);
 
 beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -34,6 +41,7 @@ beforeEach(() => {
 });
 afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
 });
 
 describe('kbsecStrictKstTimestamp', () => {
@@ -81,11 +89,12 @@ describe('C. fetchOpenOrders — 미국 미체결', () => {
     });
 
     it('미체결수량이 0 인 행은 빼고 timestamp 는 채우지 않으며 원문을 info 에 둔다', async () => {
-        routeTr(mockFetch, { [TR_STATUS]: { Record1: [usRow(), usRow({ ordr_no: 'U2', nccls_q_p6: '0.000000' })] } });
+        routeTr(mockFetch, { [TR_STATUS]: byDeal([usRow(), usRow({ ordr_no: 'U2', nccls_q_p6: '0.000000' })]) });
 
         const orders = await newExchange().fetchOpenOrders('AAPL/USD');
 
         expect(orders).toHaveLength(1);
+        expect((orders[0]!.info as { fractional: boolean }).fractional).toBe(false);
         expect(orders[0]).toMatchObject({ id: 'U1', symbol: 'AAPL/USD', side: 'buy', status: 'open', amount: 5, remaining: 5, filled: 0, price: 220, type: 'limit' });
         expect(orders[0]!.timestamp).toBeUndefined();
         expect(orders[0]!.datetime).toBeUndefined();
@@ -97,7 +106,8 @@ describe('C. fetchOpenOrders — 미국 미체결', () => {
 
         await newExchange().fetchOpenOrders(undefined, undefined, undefined, { market: 'US', extra: 'x' });
 
-        expect(calledTrs(mockFetch)).toEqual([TR_STATUS.toLowerCase()]);
+        expect(calledTrs(mockFetch)).toEqual([TR_STATUS.toLowerCase(), TR_STATUS.toLowerCase()]);
+        expect(dealsSent()).toEqual(['1', '2']);
         const body = trBody(mockFetch, TR_STATUS).dataBody;
         expect(body).toMatchObject({ ccls_clsf: '2', strt_ordr_dt: '20260816', end_ordr_dt: '20260819', extra: 'x' });
         expect(body).not.toHaveProperty('market');
@@ -159,11 +169,11 @@ describe('C. fetchOpenOrders — 미국 미체결', () => {
 
 describe('C. cancelAllOrders — 미국 미체결도 취소한다', () => {
     const krRow = { ordr_no: 'K1', stnd_is_no: 'A005930', trd_dl_ccd_nm: '현금매수', ordr_q: '1', tl_ccls_q: '0', nccls_q: '1', ordr_uprc: '70000', ordr_ccd: '00', sor_ordr_ccd: 'K' };
-    const usRow = (no: string, tick: string) => ({ ordr_no: no, shrt_is_cd: tick, etc_trd_ccd: '02', frgn_ordr_q_p6: '1.000000', frgn_ordr_prc_p6: '10.000000', nccls_q_p6: '1.000000', ccls_q_p6: '0.000000' });
+    const usRow = (no: string, tick: string, over: Record<string, unknown> = {}) => ({ ordr_no: no, shrt_is_cd: tick, etc_trd_ccd: '02', frgn_ordr_q_p6: '1.000000', frgn_ordr_prc_p6: '10.000000', nccls_q_p6: '1.000000', ccls_q_p6: '0.000000', ...over });
 
     it('국내와 미국 미체결을 각자 경로로 취소하고, 미국 취소는 원주문번호와 티커를 SKAM2102 에 보낸다', async () => {
         routeTr(mockFetch, {
-            [KBSEC_TR.TRADES_KR]: { Record1: [krRow] }, [TR_STATUS]: { Record1: [usRow('U1', 'AAPL')] },
+            [KBSEC_TR.TRADES_KR]: { Record1: [krRow] }, [TR_STATUS]: byDeal([usRow('U1', 'AAPL')]),
             [KBSEC_TR.CANCEL_KR]: { ordr_no: 'C1' }, [KBSEC_TR.AMEND_CANCEL_US]: { ordr_no: 'C2' },
         });
 
@@ -176,7 +186,7 @@ describe('C. cancelAllOrders — 미국 미체결도 취소한다', () => {
 
     it('미국 취소 하나가 거절돼도 던지지 않고 그 주문은 open 과 cancelError 로 돌려준다(계약 8)', async () => {
         routeTr(mockFetch, {
-            [KBSEC_TR.TRADES_KR]: { Record1: [] }, [TR_STATUS]: { Record1: [usRow('U1', 'AAPL'), usRow('U2', 'MSFT')] },
+            [KBSEC_TR.TRADES_KR]: { Record1: [] }, [TR_STATUS]: byDeal([usRow('U1', 'AAPL'), usRow('U2', 'MSFT')]),
             [KBSEC_TR.AMEND_CANCEL_US]: (body: Record<string, unknown>) => (body.orgn_ordr_no === 'U2' ? '취소할 수 없는 주문입니다' : { ordr_no: 'C2' }),
         });
 
@@ -187,7 +197,7 @@ describe('C. cancelAllOrders — 미국 미체결도 취소한다', () => {
     });
 
     it('주문번호가 없는 미체결 행은 취소 요청 없이 cancelError 로 돌려준다', async () => {
-        routeTr(mockFetch, { [KBSEC_TR.TRADES_KR]: { Record1: [] }, [TR_STATUS]: { Record1: [usRow('', 'AAPL')] } });
+        routeTr(mockFetch, { [KBSEC_TR.TRADES_KR]: { Record1: [] }, [TR_STATUS]: byDeal([usRow('', 'AAPL')]) });
 
         const results = await newExchange().cancelAllOrders(undefined, { market: 'US' });
 
@@ -197,11 +207,195 @@ describe('C. cancelAllOrders — 미국 미체결도 취소한다', () => {
         expect(calledTrs(mockFetch)).not.toContain(KBSEC_TR.AMEND_CANCEL_US.toLowerCase());
     });
 
-    it('미체결 조회(미국)가 실패하면 아무것도 취소하지 않고 던진다', async () => {
-        routeTr(mockFetch, { [KBSEC_TR.TRADES_KR]: { Record1: [krRow] }, [TR_STATUS]: '조회 실패', [KBSEC_TR.CANCEL_KR]: { ordr_no: 'C1' } });
+    it('국내 미체결을 먼저 취소하고 그 뒤에 미국 미체결을 조회한다', async () => {
+        routeTr(mockFetch, {
+            [KBSEC_TR.TRADES_KR]: { Record1: [krRow] }, [TR_STATUS]: byDeal([usRow('U1', 'AAPL')]),
+            [KBSEC_TR.CANCEL_KR]: { ordr_no: 'C1' }, [KBSEC_TR.AMEND_CANCEL_US]: { ordr_no: 'C2' },
+        });
+
+        await newExchange().cancelAllOrders();
+
+        const status = TR_STATUS.toLowerCase();
+        expect(calledTrs(mockFetch)).toEqual([KBSEC_TR.TRADES_KR.toLowerCase(), KBSEC_TR.CANCEL_KR.toLowerCase(), status, status, KBSEC_TR.AMEND_CANCEL_US.toLowerCase()]);
+    });
+
+    it('국내 미체결 조회가 실패하면 아무것도 취소하지 않고 던진다(미국도 부르지 않는다)', async () => {
+        routeTr(mockFetch, { [KBSEC_TR.TRADES_KR]: '조회 실패', [TR_STATUS]: byDeal([usRow('U1', 'AAPL')]) });
 
         await expect(newExchange().cancelAllOrders()).rejects.toThrow(ExchangeError);
-        expect(calledTrs(mockFetch)).not.toContain(KBSEC_TR.CANCEL_KR.toLowerCase());
+        expect(calledTrs(mockFetch)).toEqual([KBSEC_TR.TRADES_KR.toLowerCase()]);
+    });
+
+    it('미국 조회가 영구 실패가 아닌 오류로 던지면 국내 취소는 이미 끝난 상태에서 그 오류를 던지고, 던지기 전에 국내 취소 요약을 warn 으로 남긴다', async () => {
+        const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
+        routeTr(mockFetch, {
+            [KBSEC_TR.TRADES_KR]: { Record1: [krRow, { ...krRow, ordr_no: 'K2' }] }, [TR_STATUS]: '조회 실패',
+            [KBSEC_TR.CANCEL_KR]: (body: Record<string, unknown>) => (body.orgn_ordr_no === 'K2' ? '취소할 수 없는 주문입니다' : { ordr_no: 'C1' }),
+        });
+
+        await expect(newExchange().cancelAllOrders()).rejects.toThrow(ExchangeError);
+
+        expect(calledTrs(mockFetch).filter(tr => tr === KBSEC_TR.CANCEL_KR.toLowerCase())).toHaveLength(2);
+        const summary = warn.mock.calls.find(([, message]) => String(message).includes('국내 취소 결과 요약'));
+        expect(summary?.[0]).toMatchObject({ attempted: 2, canceled: 1, failed: 1 });
+    });
+
+    it('미국 조회가 영구 실패 코드(I446)로 거절되면 국내 결과만 돌려준다. 미국을 명시했으면 던진다', async () => {
+        const denied = (): unknown => ({ ok: true, status: 200, text: async () => JSON.stringify({ dataHeader: { processFlag: 'B', processCode: 'I446', processMessage: 'API 사용 권한이 없습니다.' }, dataBody: {} }) });
+        mockFetch.mockImplementation(async (url: string) => {
+            const u = String(url);
+            if (u.includes('/oauth2/token')) return tokenOk();
+            if (u.endsWith(`/api/v1/${TR_STATUS.toLowerCase()}`)) return denied();
+            if (u.endsWith(`/api/v1/${KBSEC_TR.TRADES_KR.toLowerCase()}`)) return jsonOk({ Record1: [krRow] });
+            return jsonOk({ ordr_no: 'C1' });
+        });
+        const exchange = newExchange();
+
+        const results = await exchange.cancelAllOrders();
+        expect(results.map(o => [o.id, o.status])).toEqual([['K1', 'canceled']]);
+
+        await expect(exchange.cancelAllOrders(undefined, { market: 'US' })).rejects.toThrow(PermissionDenied);
+        await expect(exchange.cancelAllOrders('AAPL/USD')).rejects.toThrow(PermissionDenied);
+    });
+
+    it('미국 소수점 미체결(info.fractional)은 SKAM2102 가 아니라 SKAM2202 로 취소하고, 일반 주문은 SKAM2102 로 취소한다', async () => {
+        routeTr(mockFetch, {
+            [TR_STATUS]: byDeal([usRow('U1', 'AAPL')], [usRow('F1', 'AAPL', { nccls_q_p6: '0.500000', frgn_ordr_q_p6: '0.500000' })]),
+            [KBSEC_TR.AMEND_CANCEL_US]: { ordr_no: 'C2' }, [KBSEC_TR.FRAC_CANCEL_US]: { ordr_no: 'C3' },
+        });
+
+        const results = await newExchange().cancelAllOrders(undefined, { market: 'US' });
+
+        expect(results.map(o => [o.id, o.status])).toEqual([['U1', 'canceled'], ['F1', 'canceled']]);
+        expect(trBody(mockFetch, KBSEC_TR.AMEND_CANCEL_US).dataBody).toMatchObject({ orgn_ordr_no: 'U1' });
+        expect(trBody(mockFetch, KBSEC_TR.FRAC_CANCEL_US).dataBody).toMatchObject({ frgn_krx_ccd: 'US', crct_cncl_clsf: '2', orgn_ordr_no: 'F1' });
+        expect(calledTrs(mockFetch).filter(tr => tr === KBSEC_TR.AMEND_CANCEL_US.toLowerCase())).toHaveLength(1);
+        expect((results[1]!.info as { cancelResponse: unknown }).cancelResponse).toEqual({ ordr_no: 'C3' });
+    });
+
+    it('소수점 취소가 거절돼도 던지지 않고 그 주문은 open 과 cancelError 로 돌려준다(계약 8)', async () => {
+        routeTr(mockFetch, {
+            [TR_STATUS]: byDeal([], [usRow('F1', 'AAPL')]), [KBSEC_TR.FRAC_CANCEL_US]: '취소할 수 없는 주문입니다',
+        });
+
+        const results = await newExchange().cancelAllOrders(undefined, { market: 'US' });
+
+        expect(results.map(o => o.status)).toEqual(['open']);
+        expect((results[0]!.info as { cancelError: string }).cancelError).toContain('취소할 수 없는 주문입니다');
+    });
+});
+
+describe('F1·F2·F4. 미국 미체결 — 소수점 구별, 영구 실패, 티커 없는 행', () => {
+    const row = (over: Record<string, unknown> = {}) => ({
+        ordr_dt: '20260819', ordr_tm: '093000', ordr_no: 'U1', shrt_is_cd: 'AAPL', etc_trd_ccd: '01', frgn_ordr_typ_cd: 'E',
+        frgn_ordr_q_p6: '0.500000', frgn_ordr_prc_p6: '0.000000', ccls_q_p6: '0.000000', frgn_ccls_prc_p6: '0.000000', nccls_q_p6: '0.500000', fcrncy_ordr_amt: '0.00', ...over,
+    });
+    const denied = () => ({ ok: true, status: 200, text: async () => JSON.stringify({ dataHeader: { processFlag: 'B', processCode: 'I446', processMessage: 'API 사용 권한이 없습니다.' }, dataBody: {} }) });
+    const deniedRoute = () => mockFetch.mockImplementation(async (url: string) => {
+        const u = String(url);
+        if (u.includes('/oauth2/token')) return tokenOk();
+        if (u.endsWith(`/api/v1/${TR_STATUS.toLowerCase()}`)) return denied();
+        return jsonOk({ Record1: [] });
+    });
+
+    it('거래구분 1(일반)과 2(소수점)로 두 번 부르고, 소수점 행에만 info.fractional 이 true 다', async () => {
+        routeTr(mockFetch, { [TR_STATUS]: byDeal([row({ ordr_no: 'G1' })], [row({ ordr_no: 'F1' })]) });
+
+        const orders = await newExchange().fetchOpenOrders('AAPL/USD');
+
+        expect(dealsSent()).toEqual(['1', '2']);
+        expect(orders.map(o => [o.id, (o.info as { fractional: boolean }).fractional])).toEqual([['G1', false], ['F1', true]]);
+        expect((orders[1]!.info as { ordr_no: string }).ordr_no).toBe('F1');
+    });
+
+    it('소수점 행은 잔량이 0 이어도 주문수량 0 에 외화주문금액이 있으면(금액 기준) open 이고 cost 에 그 금액이 실린다', async () => {
+        const amountBased = row({ ordr_no: 'F2', frgn_ordr_q_p6: '0.000000', nccls_q_p6: '0.000000', fcrncy_ordr_amt: '10.50' });
+        const done = row({ ordr_no: 'F3', frgn_ordr_q_p6: '0.200000', ccls_q_p6: '0.200000', frgn_ccls_prc_p6: '200.000000', nccls_q_p6: '0.000000', fcrncy_ordr_amt: '40.00' });
+        const empty = row({ ordr_no: 'F4', frgn_ordr_q_p6: '0.000000', nccls_q_p6: '0.000000', fcrncy_ordr_amt: '0.00' });
+        routeTr(mockFetch, { [TR_STATUS]: byDeal([], [amountBased, done, empty]) });
+
+        const orders = await newExchange().fetchOpenOrders();
+
+        expect(orders.map(o => o.id)).toEqual(['F2']);
+        expect(orders[0]).toMatchObject({ status: 'open', cost: 10.5, symbol: 'AAPL/USD', side: 'sell' });
+    });
+
+    it('일반 행은 잔량이 0 이면 금액이 있어도 open 이 아니다', async () => {
+        routeTr(mockFetch, { [TR_STATUS]: byDeal([row({ ordr_no: 'G1', frgn_ordr_q_p6: '0.000000', nccls_q_p6: '0.000000', fcrncy_ordr_amt: '10.50' })]) });
+
+        await expect(newExchange().fetchOpenOrders()).resolves.toEqual([]);
+    });
+
+    it('심볼도 market 도 없이 불렀는데 미국이 영구 실패(I446)로 거절되면 국내 결과만 돌려주고 warn 은 인스턴스당 한 번이며, 래치로 요청도 한 번이다', async () => {
+        const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
+        deniedRoute();
+        const exchange = newExchange();
+
+        await expect(exchange.fetchOpenOrders()).resolves.toEqual([]);
+        await expect(exchange.fetchOpenOrders()).resolves.toEqual([]);
+
+        expect(dealsSent()).toEqual(['1']);   // 첫 호출의 일반 조회만 나가고 래치가 걸려 이후에는 요청이 없다
+        expect(warn.mock.calls.filter(([, message]) => String(message).includes('국내 결과만 돌려준다'))).toHaveLength(1);
+    });
+
+    it('미국을 명시한 호출(미국 심볼, market US)은 영구 실패를 던지고, 래치된 뒤에도 요청 없이 던진다', async () => {
+        deniedRoute();
+        const exchange = newExchange();
+
+        await expect(exchange.fetchOpenOrders('AAPL/USD')).rejects.toThrow(PermissionDenied);
+        await expect(exchange.fetchOpenOrders(undefined, undefined, undefined, { market: 'US' })).rejects.toThrow(PermissionDenied);
+        await expect(exchange.fetchOpenOrders('AAPL/USD')).rejects.toThrow(PermissionDenied);
+
+        expect(dealsSent()).toEqual(['1']);
+    });
+
+    it('영구 실패가 아닌 오류(알 수 없는 업무 오류, 네트워크)는 심볼 없이 불러도 던진다', async () => {
+        routeTr(mockFetch, { [KBSEC_TR.TRADES_KR]: { Record1: [] }, [TR_STATUS]: '조회할 수 없습니다' });
+        await expect(newExchange().fetchOpenOrders()).rejects.toThrow(ExchangeError);
+
+        mockFetch.mockReset();
+        mockFetch.mockImplementation(async (url: string) => {
+            if (String(url).includes('/oauth2/token')) return tokenOk();
+            if (String(url).endsWith(`/api/v1/${TR_STATUS.toLowerCase()}`)) throw new TypeError('fetch failed');
+            return jsonOk({ Record1: [] });
+        });
+        await expect(newExchange({ maxRetriesOnFailure: 0 }).fetchOpenOrders()).rejects.toThrow();
+    });
+
+    it('래치는 TR 단위라 같은 인스턴스의 fetchOverseasOrderStatus 도 막고, 새 인스턴스는 푼다', async () => {
+        deniedRoute();
+        const exchange = newExchange();
+        await exchange.fetchOpenOrders();
+
+        await expect(exchange.fetchOverseasOrderStatus(Date.now())).rejects.toThrow(PermissionDenied);
+        expect(dealsSent()).toHaveLength(1);
+
+        mockFetch.mockClear();
+        routeTr(mockFetch, { [TR_STATUS]: { Record1: [] } });
+        await expect(newExchange().fetchOpenOrders()).resolves.toEqual([]);
+        expect(dealsSent()).toEqual(['1', '2']);
+    });
+
+    it('미국 심볼로 불렀는데 미체결 행의 단축종목코드가 비어 있으면 BadResponse 다(빈 목록으로 답하지 않는다)', async () => {
+        routeTr(mockFetch, { [TR_STATUS]: byDeal([row({ ordr_no: 'U9', shrt_is_cd: '' })]) });
+
+        await expect(newExchange().fetchOpenOrders('AAPL/USD')).rejects.toThrow(BadResponse);
+    });
+
+    it('단축종목코드가 빈 행이 미체결이 아니면(잔량 0) 심볼 필터에 걸리지 않는다', async () => {
+        routeTr(mockFetch, { [TR_STATUS]: byDeal([row({ ordr_no: 'U9', shrt_is_cd: '', nccls_q_p6: '0.000000' })]) });
+
+        await expect(newExchange().fetchOpenOrders('AAPL/USD')).resolves.toEqual([]);
+    });
+
+    it('심볼 없이 부르면 단축종목코드가 빈 행을 symbol 없이 그대로 돌려준다', async () => {
+        routeTr(mockFetch, { [TR_STATUS]: byDeal([row({ ordr_no: 'U9', shrt_is_cd: '' })]) });
+
+        const orders = await newExchange().fetchOpenOrders(undefined, undefined, undefined, { market: 'US' });
+
+        expect(orders).toHaveLength(1);
+        expect(orders[0]!.id).toBe('U9');
+        expect(orders[0]!.symbol).toBeUndefined();
     });
 });
 
@@ -231,11 +425,31 @@ describe('D. 미국 소수점 매도', () => {
 
     // 6자리 아래는 버린다. 0.29 는 이진수로 0.28999999999999998 이라 곱셈 기반 버림은 0.28 이 된다.
     it.each([
-        [0.1435, '0.143500'], [2.14, '2.140000'], [0.29, '0.290000'], [0.1234567, '0.123456'], [0.9999999, '0.999999'], [1e-7, '0.000000'], [12, '12.000000'], [1.1, '1.100000'],
+        [0.1435, '0.143500'], [2.14, '2.140000'], [0.29, '0.290000'], [0.1234567, '0.123456'], [0.9999999, '0.999999'], [12, '12.000000'], [1.1, '1.100000'],
     ])('수량 %s 는 %s 로 보낸다(버림, 반올림 아님)', async (amount, expected) => {
         routeTr(mockFetch, { [KBSEC_TR.FRAC_ORDER_US]: { ordr_no: 'F1' } });
         await sell(amount);
         expect(trBody(mockFetch, KBSEC_TR.FRAC_ORDER_US).dataBody.dcml_ordr_q_p6).toBe(expected);
+    });
+
+    it('6자리로 버린 수량이 0 이면 sellAll 이 아닐 때 요청 없이 InvalidOrder 다', async () => {
+        routeTr(mockFetch, { [KBSEC_TR.FRAC_ORDER_US]: { ordr_no: 'F1' } });
+
+        await expect(sell(1e-7)).rejects.toThrow(InvalidOrder);
+        await expect(sell(0.0000009)).rejects.toThrow(InvalidOrder);
+        expect(calledTrs(mockFetch)).toEqual([]);
+    });
+
+    it('sellAll 이면 버린 수량이 0 이어도 보내고, 반환 amount 는 보낸(버린) 수량이다', async () => {
+        routeTr(mockFetch, { [KBSEC_TR.FRAC_ORDER_US]: { ordr_no: 'F1' } });
+
+        const order = await sell(1e-7, { sellAll: true });
+        expect(trBody(mockFetch, KBSEC_TR.FRAC_ORDER_US).dataBody).toMatchObject({ tv_s_est_f: '1', dcml_ordr_q_p6: '0.000000' });
+        expect(order.amount ?? 0).toBe(0);   // safeOrder 는 0 수량을 비운다
+
+        const truncated = await sell(0.1234567);
+        expect(trBody(mockFetch, KBSEC_TR.FRAC_ORDER_US).dataBody.dcml_ordr_q_p6).toBe('0.123456');
+        expect(truncated.amount).toBe(0.123456);
     });
 
     it('정규장 밖이면 요청을 하나도 보내지 않고 MarketClosed 다', async () => {
