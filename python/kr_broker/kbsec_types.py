@@ -40,6 +40,9 @@ KBSEC_TR = {
     'CHART_KR': 'IVS11560',
     # 주식시간대별추이(국내 시간대별 체결)
     'TRADES_TIMELINE_KR': 'IVU10080',
+    # 해외 종목 마스터(종목관리). 응답 필드가 ISO코드, SEDOL, 해외거래소, 통화, 매매단위, 소수점매매 여부라 해외 종목의 마스터다(국내 종목이 아니다).
+    # 명세에 입력이 없고, 실계좌(2026-09-24)에서 입력 없이 부르면 1861(자료 없음)과 빈 행만 온다. 어떤 입력이 종목을 고르는지 명세로 알 수 없다.
+    'MASTER_OVERSEAS': 'SIAM4983',
     # 장운영상태
     'MARKET_STATUS': 'SZQM0771',
     # 종목별투자자
@@ -142,6 +145,8 @@ KBSEC_TR = {
     'ONEMARKET_MARGIN_USAGE': 'SPQN3390',
     # 매매정산현황상세(원마켓플러스)
     'ONEMARKET_SETTLEMENT_DETAIL': 'SKQO3390',
+    # 총 자산평가 내역 조회 — 조회구분, 조회기준구분, 유가증권구분이 모두 필수다
+    'ASSET_VALUATION_TOTAL': 'SSQM0009',
     # 매수주문가능금액 조회(국내)
     'BUYABLE_KR': 'SSQM1802',
     # 계좌별매매가정산현황(국내). KB 가 실제로 청구한 국내 매매비용의 정본이다. 행 파서는 `kbsec_settlement_row` 다.
@@ -202,6 +207,13 @@ KBSEC_TR = {
     # 소수점 매수, 매도(국내)
     'FRAC_BUY_KR': 'SSAM5763',
     'FRAC_SELL_KR': 'SSAM5762',
+    # 소수점 주문 취소(국내) — `cancel_fractional_order` 만 부른다. 통합 `cancel_order` 와 `cancel_all_orders` 는 이 TR 을 쓰지 않는다
+    'FRAC_CANCEL_KR': 'SSAM5764',
+    # 주문체결현황 — 권한이 없는 계정에서는 HTTP 500 과 `processCode=I446`("API 사용 권한이 없습니다.")을 준다.
+    # 통합 미체결 조회는 `TRADES_KR`(SSQM2341, `ccls_clsf=2`)로 하고 이 TR 은 `fetch_order_execution_status` 만 부른다.
+    'ORDERS_KR': 'SSQM0832',
+    # 실시간 주식체결 미체결 — 연속키가 없다. `fetch_realtime_order_executions` 만 부른다
+    'REALTIME_EXECUTIONS_KR': 'SSQM0833',
     # 해외 매도/매수주문
     'ORDER_US': 'SKAM2101',
     # 해외 정정/취소주문
@@ -209,6 +221,16 @@ KBSEC_TR = {
     # 소수점매도/매수주문(해외). 금액(`amt_q_clsf='0'`)이나 수량 기준으로 낸다. 미국만 지원한다.
     # 주문유형코드(`frgn_ordr_typ_cd`)가 `ORDER_US` 와 다른 코드표를 쓴다. `2`(지정가)와 `E`(유사시장가)뿐이다.
     'FRAC_ORDER_US': 'SKAM2201',
+    # 해외 소수점 정정/취소주문 — 취소만 노출한다(`cancel_overseas_fractional_order`). 정정은 연결하지 않는다
+    'FRAC_CANCEL_US': 'SKAM2202',
+    # 해외 당일매매손익
+    'PNL_TODAY_US': 'SPQM2206',
+    # 해외 기간별매매손익
+    'PNL_PERIOD_US': 'SPQM2207',
+    # 계좌예수금변동현황조회 — 통화별 예수금과 익일·익익일·익익익일 예수금
+    'DEPOSIT_CHANGES_US': 'SPQM2220',
+    # 계좌잔고 평가조회(통화별예수금) — `fetch_balance` 가 쓰는 `HOLDINGS_US`(SPQM2226)와 별개 TR 이다. `fetch_overseas_balance_valuation` 만 부른다
+    'BALANCE_VALUATION_US': 'SPQO2226',
 }
 
 # 통합차트 차트구분(`chrt_clsf`).
@@ -304,6 +326,34 @@ KBSEC_INVESTOR_RANKING_TYPE_CODE = {'BUY': '0', 'SELL': '1', 'HOLDING_UP': '2', 
 KBSEC_SECTOR_MARKET_CODE = {'KOSPI': '1', 'KOSDAQ': '2'}
 # 종목별기간실현손익(`SSQM2443`)의 매체구분(`md_clsf`). 설명대로 오프라인 `1`, 온라인 `2`, 지점 `3` 이다.
 KBSEC_MEDIA_CLASS_CODE = {'OFFLINE': '1', 'ONLINE': '2', 'BRANCH': '3'}
+
+# ============ 확장 조회·주문의 코드표 ============
+# 이 아래의 코드표는 공식 명세의 설명에서 옮긴 값이다. 설명에 없는 값은 만들지 않는다. 키는 TypeScript 판의 인자 값과 같다.
+
+# 총 자산평가(`SSQM0009`)의 조회구분(`inq_clsf`) — 1 관리자별, 2 권유/유치자별, 3 고객별.
+KBSEC_INQUIRY_BY_CODE = {'manager': '1', 'solicitor': '2', 'customer': '3'}
+# 총 자산평가(`SSQM0009`)의 조회기준구분(`inq_std_clsf`) — 1 상품별, 2 계좌별, 3 상품유형별 합산, 4 계좌별 합산.
+KBSEC_VALUATION_BASIS_CODE = {'product': '1', 'account': '2', 'productTypeTotal': '3', 'accountTotal': '4'}
+# 총 자산평가(`SSQM0009`)의 유가증권구분코드(`scrts_ccd`) — 1 주식, 2 금현물, 3 선물옵션, 9 주식/금현물.
+KBSEC_VALUATION_SECURITIES_CODE = {'stock': '1', 'gold': '2', 'derivatives': '3', 'stockAndGold': '9'}
+# 해외 매매손익(`SPQM2206`·`SPQM2207`)의 해외주식증거금구분코드(`frgn_stk_mgn_ccd`) — 1 원화, 2 외화.
+KBSEC_MARGIN_TYPE_CODE = {'krw': '1', 'foreign': '2'}
+# 기준통화여부(`std_crncy_f`) — 1 외화기준, 2 원화기준. 금액의 통화가 이 값으로 정해진다.
+KBSEC_CURRENCY_BASIS_CODE = {'foreign': '1', 'krw': '2'}
+# 환율적용여부(`exch_r_aplc_f`) — 1 환전시매도환율, 2 매매기준율.
+KBSEC_EXCHANGE_RATE_BASIS_CODE = {'exchangeSell': '1', 'standard': '2'}
+# 해외 매매손익의 거래구분(`dl_clsf`) — 0 전체, 1 일반거래, 2 소수점거래.
+KBSEC_PNL_TRADE_TYPE_CODE = {'all': '0', 'normal': '1', 'fractional': '2'}
+# 주문체결현황(`SSQM0832`)의 구분코드(`ccd`) — 1 전체, 2 체결, 3 미체결.
+KBSEC_EXECUTION_FILTER_CODE = {'all': '1', 'filled': '2', 'open': '3'}
+# 주문체결현황(`SSQM0832`)의 조회구분코드(`inq_ccd`) — 1 주식만, 2 채권만, 3 주식 ELW만, 6 일반상품, 9 전체.
+KBSEC_EXECUTION_SCOPE_CODE = {'stock': '1', 'bond': '2', 'elw': '3', 'general': '6', 'all': '9'}
+# 실시간 체결·미체결(`SSQM0833`)의 체결구분(`ccls_clsf`) — 0 미체결, 1 체결, 2 전체. `SSQM0832` 와 값의 순서가 다르다.
+KBSEC_REALTIME_FILTER_CODE = {'open': '0', 'filled': '1', 'all': '2'}
+# 실시간 체결·미체결(`SSQM0833`)의 매매구분(`trd_clsf`) — 0 전체, 1 매도, 2 매수.
+KBSEC_REALTIME_SIDE_CODE = {'all': '0', 'sell': '1', 'buy': '2'}
+# 실시간 체결·미체결(`SSQM0833`)의 정렬구분(`srt_clsf`) — 0 내림차순, 1 오름차순.
+KBSEC_REALTIME_SORT_CODE = {'desc': '0', 'asc': '1'}
 
 _A_PREFIXED_CODE = re.compile(r'A([0-9A-Za-z]{6})')
 _KR_ISIN = re.compile(r'KR7([0-9A-Za-z]{6})[0-9A-Za-z]{3}')

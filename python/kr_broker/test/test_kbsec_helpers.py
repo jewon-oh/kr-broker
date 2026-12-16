@@ -1,4 +1,5 @@
-"""KB증권 도우미 가운데 요청 픽스처로 재현할 수 없는 동작(`jti` 읽기, 호스트 주소, 토큰 차단기, 해외 체결 조회 래치, `price_to_precision`, `kbsec_num`).
+"""KB증권 도우미 가운데 요청 픽스처로 재현할 수 없는 동작(`jti` 읽기, 호스트 주소, 토큰 차단기, 해외 체결 조회 래치, 확장 조회 TR 래치, 엄격한 한국 시각,
+체결 시각 상속, 빈 행 거르기, 미국 소수점 수량 버림, `price_to_precision`, `kbsec_num`).
 기대값은 TypeScript 판의 같은 테스트에서 가져왔다."""
 
 import base64
@@ -15,6 +16,9 @@ from kr_broker import kbsec_envelope
 from kr_broker.async_support.kbsec import token_jti
 from kr_broker.base import functions as fn
 from kr_broker.base.errors import ExchangeNotAvailable
+from kr_broker.kbsec_fill_row import kbsec_resolve_fills, parse_kbsec_domestic_fill_row, parse_kbsec_overseas_fill_row
+from kr_broker.kbsec_pick import drop_blank_rows, is_blank_row
+from kr_broker.kbsec_time import kbsec_strict_kst_timestamp
 from kr_broker.kbsec_token_breaker import (
     TOKEN_BREAKER_OPEN_MS, TOKEN_BREAKER_THRESHOLD, kbsec_token_breaker_state, record_kbsec_call_ok, record_token_failure,
     throw_if_token_breaker_open,
@@ -214,10 +218,11 @@ def test_a_backoff_limit_below_the_steps_cached_today_raises_bad_request_without
     future_date = {'status': 200, 'body': {'dataHeader': {'processFlag': 'B', 'processCode': '2854'}, 'dataBody': {}}}
     no_rows = {'status': 200, 'body': {'dataHeader': {'processFlag': 'B', 'processCode': '1861'}, 'dataBody': {}}}
     broker = _broker([TOKEN, future_date, no_rows])
-    assert broker.fetch_open_orders() == []   # 월요일이 2854 라 금요일로 한 칸 되감고, 그 칸 수를 그날 캐시한다
+    # `market` KR 로 국내 조회(`SSQM2341`)만 부른다. 심볼 없는 호출은 미국 미체결(`SPQM2204`)도 부른다.
+    assert broker.fetch_open_orders(None, None, None, {'market': 'KR'}) == []   # 월요일이 2854 라 금요일로 한 칸 되감고, 그 칸 수를 그날 캐시한다
     broker.options['businessDateMaxBackoff'] = 0
     with pytest.raises(kr_broker.BadRequest):
-        broker.fetch_open_orders()
+        broker.fetch_open_orders(None, None, None, {'market': 'KR'})
     assert broker.session.seen == ['token', 'ssqm2341', 'ssqm2341']
 
 
@@ -239,3 +244,184 @@ def test_price_to_precision_rounds_domestic_stock_prices_with_the_krx_table() ->
 ])
 def test_kbsec_num_rounds_like_javascript_to_fixed(value: float, decimals: int, expected: str) -> None:
     assert kbsec_num(value, decimals) == expected
+
+
+# ============ 확장 조회 TR 의 영구 실패 래치 ============
+
+class _RecordingSession(_ScriptedSession):
+    """`_ScriptedSession` 에 요청 본문도 남긴다."""
+
+    def __init__(self, replies: List[Dict[str, Any]]) -> None:
+        super().__init__(replies)
+        self.bodies: List[Any] = []
+
+    def request(self, method: str, url: str, **kwargs: Any) -> Any:
+        self.bodies.append(json.loads(kwargs['data'].decode('utf-8')) if kwargs.get('data') else None)
+        return super().request(method, url, **kwargs)
+
+
+def _biz_error(code: str) -> Dict[str, Any]:
+    return {'status': 500, 'body': {'dataHeader': {'processFlag': 'B', 'processCode': code}, 'dataBody': {}}}
+
+
+I446_REPLY = _biz_error('I446')
+EMPTY_REPLY: Dict[str, Any] = {'status': 200, 'body': {'dataHeader': {'processFlag': 'A', 'processCode': '0011'}, 'dataBody': {'Record1': []}}}
+NOW_MS = 1790038800000  # 2026-09-22 10:00 KST
+PNL_OPTIONS = {'marginType': 'krw', 'currencyBasis': 'foreign', 'exchangeRate': 'standard'}
+
+# (메서드, 부르는 TR, 호출). 두 번째 호출이 요청 없이 같은 오류를 던지는지 본다.
+LATCH_CASES = [
+    ('fetch_overseas_stock_master', 'siam4983', lambda b: b.fetch_overseas_stock_master('AAPL/USD')),
+    ('fetch_total_asset_valuation', 'ssqm0009',
+     lambda b: b.fetch_total_asset_valuation({'inquiryBy': 'customer', 'basis': 'account', 'securities': 'stock'})),
+    ('fetch_holding_quantities', 'ssqm1801', lambda b: b.fetch_holding_quantities()),
+    ('fetch_overseas_pnl_today', 'spqm2206', lambda b: b.fetch_overseas_pnl_today(NOW_MS, PNL_OPTIONS)),
+    ('fetch_overseas_pnl_period', 'spqm2207', lambda b: b.fetch_overseas_pnl_period(NOW_MS, NOW_MS, PNL_OPTIONS)),
+    ('fetch_order_execution_status', 'ssqm0832', lambda b: b.fetch_order_execution_status()),
+    ('fetch_realtime_order_executions', 'ssqm0833', lambda b: b.fetch_realtime_order_executions()),
+    ('fetch_currency_deposits', 'spqm2220', lambda b: b.fetch_currency_deposits({'exchangeRate': 'standard'})),
+    ('fetch_overseas_balance_valuation', 'spqo2226',
+     lambda b: b.fetch_overseas_balance_valuation({'currencyBasis': 'foreign', 'exchangeRate': 'standard'})),
+]
+
+
+@pytest.mark.parametrize('name,tr,call', LATCH_CASES, ids=[case[0] for case in LATCH_CASES])
+def test_extension_queries_latch_after_the_first_i446_and_rethrow_the_same_error_without_a_request(name: str, tr: str, call: Any) -> None:
+    broker = _broker([TOKEN, I446_REPLY])
+    with pytest.raises(kr_broker.PermissionDenied) as first:
+        call(broker)
+    with pytest.raises(kr_broker.PermissionDenied) as second:
+        call(broker)
+    assert first.value.broker_code == 'I446'
+    assert second.value is first.value
+    assert broker.session.seen == ['token', tr]
+
+
+def test_the_extension_latch_is_per_instance_and_h049_latches_too() -> None:
+    for _ in range(2):
+        broker = _broker([TOKEN, I446_REPLY])
+        with pytest.raises(kr_broker.PermissionDenied):
+            broker.fetch_currency_deposits({'exchangeRate': 'standard'})
+        assert broker.session.seen == ['token', 'spqm2220']
+    broker = _broker([TOKEN, _biz_error('H049')])
+    for _ in range(2):
+        with pytest.raises(kr_broker.AccountNotEnabled):
+            broker.fetch_currency_deposits({'exchangeRate': 'standard'})
+    assert broker.session.seen == ['token', 'spqm2220']
+
+
+def test_a_non_permanent_error_does_not_latch_and_the_next_call_asks_again() -> None:
+    broker = _broker([TOKEN, _biz_error('9999'), {'status': 503, 'body': 'down'}, EMPTY_REPLY])
+    with pytest.raises(kr_broker.ExchangeError):
+        broker.fetch_currency_deposits({'exchangeRate': 'standard'})
+    with pytest.raises(ExchangeNotAvailable):
+        broker.fetch_currency_deposits({'exchangeRate': 'standard'})
+    assert broker.fetch_currency_deposits({'exchangeRate': 'standard'})['rows'] == []
+    assert broker.session.seen == ['token', 'spqm2220', 'spqm2220', 'spqm2220']
+
+
+def test_one_trs_latch_does_not_block_another_tr_and_existing_methods_do_not_latch() -> None:
+    broker = _broker([TOKEN, I446_REPLY, EMPTY_REPLY, I446_REPLY, I446_REPLY])
+    with pytest.raises(kr_broker.PermissionDenied):
+        broker.fetch_currency_deposits({'exchangeRate': 'standard'})
+    assert broker.fetch_overseas_balance_valuation({'currencyBasis': 'foreign', 'exchangeRate': 'standard'})['rows'] == []
+    for _ in range(2):
+        with pytest.raises(kr_broker.PermissionDenied):
+            broker.fetch_one_market_margin_usage()
+    assert broker.session.seen == ['token', 'spqm2220', 'spqo2226', 'spqn3390', 'spqn3390']
+
+
+def test_the_latch_never_covers_order_trs(monkeypatch: pytest.MonkeyPatch) -> None:
+    """취소 TR 은 `_call_tr` 의 래치를 쓰지 않는다. I446 뒤에도 다음 호출은 요청을 보낸다."""
+    monkeypatch.setattr(fn, 'milliseconds', lambda: 1790085600000)   # 2026-09-22 10:00 ET, 미국 정규장
+    broker = _broker([TOKEN, I446_REPLY, I446_REPLY])
+    broker.options['masterData'] = {**MASTER, 'nasdaq': [{'code': 'AAPL', 'name': 'APPLE INC', 'market': 'NAS', 'currency': 'USD'}]}
+    for _ in range(2):
+        with pytest.raises(kr_broker.PermissionDenied):
+            broker.cancel_overseas_fractional_order('0000000055', 'AAPL/USD')
+    assert broker.session.seen == ['token', 'skam2202', 'skam2202']
+
+
+# ============ 엄격한 한국 시각 ============
+
+def test_strict_kst_timestamp_reads_only_a_valid_six_digit_time_on_an_eight_digit_date() -> None:
+    assert kbsec_strict_kst_timestamp('20260922', '093012') == 1790037012000
+    assert kbsec_strict_kst_timestamp('20260922', '000000') == 1790002800000
+
+
+@pytest.mark.parametrize('ymd,hms', [
+    ('20260922', ''), ('20260922', '      '), ('20260922', '93012'), ('20260922', '09301500'), ('20260922', '240000'), ('20260922', '096000'),
+    ('20260922', '093060'), ('20260922', '09:30:1'), ('', '093012'), ('2026092', '093012'), ('20260931', '093012'), ('00000000', '093012'),
+    (None, '093012'), ('20260922', None),
+])
+def test_strict_kst_timestamp_is_none_instead_of_midnight(ymd: Any, hms: Any) -> None:
+    assert kbsec_strict_kst_timestamp(ymd, hms) is None
+
+
+# ============ 체결 시각 상속 ============
+
+_FILL_HEADER = {'ordr_no': 'H1', 'stnd_is_no': 'A005930', 'trd_dl_ccd_nm': '현금매수', 'ordr_q': '6', 'tl_ccls_q': '1', 'ccls_uprc': '70000',
+                'ccls_ntc_tm': '093012', 'ordr_dt': '20260922'}
+
+
+def _fill_continuation(**over: Any) -> Dict[str, Any]:
+    return {'ordr_no': '0000000000', 'stnd_is_no': ' ', 'trd_dl_ccd_nm': ' ', 'ordr_q': '0', 'tl_ccls_q': '2', 'ccls_uprc': '70000',
+            'ccls_ntc_tm': '      ', 'ordr_dt': '        ', **over}
+
+
+def _resolve(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    return kbsec_resolve_fills([parse_kbsec_domestic_fill_row(row) for row in rows])
+
+
+def test_continuation_rows_inherit_the_previous_rows_time_and_order_date() -> None:
+    fills = _resolve([_FILL_HEADER, _fill_continuation(), _fill_continuation(ccls_ntc_tm='093500'), _fill_continuation()])
+    assert [fill.get('time') for fill in fills] == ['093012', '093012', '093500', '093500']
+    assert [fill.get('orderDate') for fill in fills] == ['20260922'] * 4
+
+
+def test_a_header_row_does_not_inherit_and_an_empty_chain_stays_empty() -> None:
+    fills = _resolve([_FILL_HEADER, {**_FILL_HEADER, 'ordr_no': 'H2', 'ccls_ntc_tm': '      ', 'ordr_dt': ''}, _fill_continuation()])
+    assert [fill.get('time') for fill in fills] == ['093012', None, None]
+    assert [fill.get('orderDate') for fill in fills] == ['20260922', None, None]
+    assert all('time' not in fill and 'orderDate' not in fill for fill in fills[1:])
+
+
+def test_a_continuation_row_without_a_header_has_nothing_to_inherit() -> None:
+    fills = _resolve([_fill_continuation(), _FILL_HEADER])
+    assert 'time' not in fills[0] and 'orderDate' not in fills[0]
+    assert fills[0]['orderId'] == ''
+    assert fills[1]['time'] == '093012'
+
+
+def test_overseas_fills_never_carry_a_time() -> None:
+    fills = kbsec_resolve_fills([parse_kbsec_overseas_fill_row({
+        'ordr_no': 'U1', 'is_cd': 'AAPL', 'dl_clsf_nm': '매수', 'ccls_q_p6': '1', 'frgn_ccls_prc_p6': '200', 'ccls_ttm': '09301500', 'ordr_ttm': '093000'})])
+    assert len(fills) == 1
+    assert 'time' not in fills[0]
+
+
+# ============ 빈 행 거르기 ============
+
+def test_a_row_is_blank_only_when_every_value_is_none_or_whitespace() -> None:
+    assert is_blank_row({'a': '', 'b': '   ', 'c': None})
+    assert is_blank_row({})
+    assert not is_blank_row({'a': '', 'b': '0'})
+    assert not is_blank_row({'a': '0.00'})
+    assert not is_blank_row({'a': 0})
+    assert drop_blank_rows('SIAM4983', [{'a': ' '}, {'a': 'x'}, {'a': None}]) == [{'a': 'x'}]
+
+
+# ============ 미국 소수점 매도 수량 ============
+
+@pytest.mark.parametrize('amount,expected', [
+    (0.5, '0.500000'), (2.14, '2.140000'), (1.9999999, '1.999999'), (0.1435009, '0.143500'), (3, '3.000000'), (1e-7, '0.000000'),
+    (0.1 + 0.2, '0.300000'), (1.1, '1.100000'),
+])
+def test_us_fractional_sell_truncates_the_quantity_to_six_decimals_as_text(amount: float, expected: str) -> None:
+    broker = _broker([TOKEN, {'status': 200, 'body': {'dataHeader': {'processFlag': 'A', 'processCode': '0011'}, 'dataBody': {'ordr_no': '7'}}}])
+    session = _RecordingSession(broker.session.replies)
+    broker.session = session
+    order = broker._create_overseas_fractional_sell(broker.market('AAPL/USD'), amount, {})
+    body = session.bodies[-1]['dataBody']
+    assert (body['dcml_ordr_q_p6'], body['amt_q_clsf'], body['spclz_ordr_ccd'], body['frgn_ordr_typ_cd']) == (expected, '1', '34', 'E')
+    assert order['amount'] == amount and order['side'] == 'sell' and order['info']['fillConfirmed'] is False

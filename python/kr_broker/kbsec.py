@@ -14,8 +14,10 @@
 `fetch_fractional_trades`, `fetch_fractional_orders`, `fetch_overseas_fractional_orders`, `fetch_overseas_fractional_order_history`, 예약주문 조회
 `fetch_reserved_order_results`, `fetch_reserved_orders`, 계좌원장 `fetch_account_ledger`, `fetch_cma_ledger`, `fetch_ledger_entry_detail`,
 예수금 `fetch_withdrawable_amount`, `fetch_deposit_details`, `fetch_one_market_margin_usage`, `fetch_one_market_settlement_detail`, 그 밖에
-`fetch_corporate_actions`, `fetch_coupons`, `fetch_overseas_orders`, 정산 `fetch_domestic_settlements`, `fetch_overseas_settlements`), 예약주문
-(`create_reserved_order`, `cancel_reserved_order`)을 옮겼다. 공개 메서드와 통합 메서드의 `has` 는 TypeScript 판과 같다. 모든 TR 은 암묵 메서드로
+`fetch_corporate_actions`, `fetch_coupons`, `fetch_overseas_orders`, 정산 `fetch_domestic_settlements`, `fetch_overseas_settlements`, 그 밖의 TR
+`fetch_overseas_stock_master`, `fetch_total_asset_valuation`, `fetch_holding_quantities`, `fetch_overseas_pnl_today`, `fetch_overseas_pnl_period`,
+`fetch_order_execution_status`, `fetch_realtime_order_executions`, `fetch_currency_deposits`, `fetch_overseas_balance_valuation`), 예약주문
+(`create_reserved_order`, `cancel_reserved_order`), 소수점 취소(`cancel_fractional_order`, `cancel_overseas_fractional_order`)를 옮겼다. 공개 메서드와 통합 메서드의 `has` 는 TypeScript 판과 같다. 모든 TR 은 암묵 메서드로
 부를 수 있다.
 
 .. code-block:: python
@@ -69,7 +71,7 @@ from kr_broker.base.token_store import refresh_token_with_lock
 from kr_broker.execution_confirm import confirm_execution_detailed, fill_deviation_bps, trade_list_probe
 from kr_broker.market_calendar import refresh_market_calendar as refresh_shared_market_calendar
 from kr_broker.base import functions as fn
-from kr_broker.base.decimal_to_precision import NO_PADDING, ROUND, TICK_SIZE, decimal_to_precision
+from kr_broker.base.decimal_to_precision import DECIMAL_PLACES, NO_PADDING, PAD_WITH_ZERO, ROUND, TICK_SIZE, TRUNCATE, decimal_to_precision
 from kr_broker.base.errors import (
     ArgumentsRequired, AuthenticationError, BadRequest, BadResponse, BadSymbol, BaseError, ExchangeError, ExchangeNotAvailable, InvalidOrder,
     MarketClosed, NetworkError, NotSupported, NullResponse, OrderNotFound, RateLimitExceeded,
@@ -85,7 +87,7 @@ from kr_broker.kbsec_chart import (
     kbsec_candle_timestamp, kbsec_chart_params, kbsec_us_candle_timestamp,
 )
 from kr_broker.kbsec_envelope import is_kbsec_business_error, is_kbsec_token_failure, kbsec_host_addr
-from kr_broker.kbsec_error_codes import KBSEC_ERROR_DETAIL, kbsec_error_detail, kbsec_exact_exceptions
+from kr_broker.kbsec_error_codes import KBSEC_ERROR_DETAIL, KBSEC_PERMANENT_FAILURE_CODES, kbsec_error_detail, kbsec_exact_exceptions
 from kr_broker.kbsec_fee import kbsec_estimated_fee_rate
 from kr_broker.kbsec_fill_row import kbsec_resolve_fills, parse_kbsec_domestic_fill_row, parse_kbsec_overseas_fill_row
 from kr_broker.kbsec_fill_warnings import warn_fill_without_price, warn_if_fill_side_unreadable, warn_if_fill_totals_inconsistent
@@ -96,19 +98,22 @@ from kr_broker.kbsec_overseas_settlement_row import (
     kbsec_resolve_overseas_settlement_rows, parse_kbsec_overseas_settlement_row,
 )
 from kr_broker.kbsec_pick import (
-    OVERSEAS_QTY_CANDIDATES, is_empty_cash_row, is_usd_cash_row, kbsec_holding_quantity, kbsec_raw_fields, kbsec_raw_response, kbsec_sector_index,
+    OVERSEAS_QTY_CANDIDATES, drop_blank_rows, is_empty_cash_row, is_usd_cash_row, kbsec_holding_quantity, kbsec_raw_fields, kbsec_raw_response, kbsec_sector_index,
     pick_array, pick_cash_grid, pick_grid, pick_holding_grid, pick_num, pick_optional_num, pick_overseas_settlement_grid, pick_positive_num,
     pick_settlement_grid, pick_str, unknown_grids,
 )
 from kr_broker.kbsec_settlement_row import KBSEC_SETTLE_CLSF, KBSEC_SETTLE_TRD_CLSF, kbsec_resolve_settlement_rows, parse_kbsec_domestic_settlement_row
+from kr_broker.kbsec_time import kbsec_strict_kst_timestamp
 from kr_broker.kbsec_token_breaker import record_kbsec_call_ok, record_token_failure, throw_if_token_breaker_open
-from kr_broker.kbsec_tr_inputs import fill_tr_inputs
+from kr_broker.kbsec_tr_inputs import KBSEC_TR_INPUTS, fill_tr_inputs
 from kr_broker.kbsec_types import (
     KBSEC_API_BASE, KBSEC_CCLS_ALL, KBSEC_CCLS_FILLED, KBSEC_CCLS_PENDING, KBSEC_CHART_KIND, KBSEC_CONT_FIRST, KBSEC_CONT_NEXT, KBSEC_CREDIT_CASH,
-    KBSEC_EXCH_RATE_MARKET, KBSEC_FEE_EXCLUDED, KBSEC_FRACTIONAL_STD, KBSEC_HIGH_LOW_TYPE_CODE, KBSEC_INQ_ALL, KBSEC_INQ_STOCK, KBSEC_INVESTOR_CODE,
-    KBSEC_INVESTOR_RANKING_TYPE_CODE, KBSEC_MEDIA_CLASS_CODE, KBSEC_ORDER_SIDE_KR, KBSEC_ORDER_SIDE_US, KBSEC_ORDER_TYPE_KR, KBSEC_ORDER_TYPE_US,
-    KBSEC_REVOKE_PATH, KBSEC_SECTOR_MARKET_CODE, KBSEC_SESSION_REGULAR, KBSEC_SOR, KBSEC_STD_CURRENCY_FOREIGN, KBSEC_TOKEN_DEFAULT_TTL_MS, KBSEC_TOKEN_PATH,
-    KBSEC_TOKEN_SAFETY_MARGIN_MS, KBSEC_TR, KBSEC_TR_PATH_PREFIX, KBSEC_US_EXCHANGES, KBSEC_WORLD_INDEX_SCOPE_CODE, kbsec_base_symbol,
+    KBSEC_CURRENCY_BASIS_CODE, KBSEC_EXCH_RATE_MARKET, KBSEC_EXCHANGE_RATE_BASIS_CODE, KBSEC_EXECUTION_FILTER_CODE, KBSEC_EXECUTION_SCOPE_CODE,
+    KBSEC_FEE_EXCLUDED, KBSEC_FRACTIONAL_STD, KBSEC_HIGH_LOW_TYPE_CODE, KBSEC_INQ_ALL, KBSEC_INQ_STOCK, KBSEC_INQUIRY_BY_CODE, KBSEC_INVESTOR_CODE,
+    KBSEC_INVESTOR_RANKING_TYPE_CODE, KBSEC_MARGIN_TYPE_CODE, KBSEC_MEDIA_CLASS_CODE, KBSEC_ORDER_SIDE_KR, KBSEC_ORDER_SIDE_US, KBSEC_ORDER_TYPE_KR, KBSEC_ORDER_TYPE_US,
+    KBSEC_PNL_TRADE_TYPE_CODE, KBSEC_REALTIME_FILTER_CODE, KBSEC_REALTIME_SIDE_CODE, KBSEC_REALTIME_SORT_CODE, KBSEC_REVOKE_PATH, KBSEC_SECTOR_MARKET_CODE, KBSEC_SESSION_REGULAR, KBSEC_SOR, KBSEC_STD_CURRENCY_FOREIGN, KBSEC_TOKEN_DEFAULT_TTL_MS, KBSEC_TOKEN_PATH,
+    KBSEC_TOKEN_SAFETY_MARGIN_MS, KBSEC_TR, KBSEC_TR_PATH_PREFIX, KBSEC_US_EXCHANGES, KBSEC_VALUATION_BASIS_CODE, KBSEC_VALUATION_SECURITIES_CODE,
+    KBSEC_WORLD_INDEX_SCOPE_CODE, kbsec_base_symbol,
     kbsec_business_date_kst, kbsec_business_date_us_eastern, kbsec_market_of, kbsec_normalize_code, kbsec_num,
 )
 from kr_broker.kis_master_data import master_data_of
@@ -460,6 +465,11 @@ class kbsec(Exchange, ImplicitAPI):
         # 일시 오류 뒤 원마켓 증거금을 다시 부르기 전까지 기다리는 시각(epoch ms). 0 이면 대기 없음.
         self._one_market_retry_at = 0
         self._one_market_notice_logged = False
+        # 확장 조회 TR 의 영구 실패 래치. 키는 대문자 TR 코드, 값은 그 TR 이 처음 받은 오류다. 계정 상태를 뜻하는 코드(`KBSEC_PERMANENT_FAILURE_CODES`:
+        # I446, H049)로 거절당하면 같은 인스턴스는 그 TR 을 요청 없이 같은 오류로 거절한다. 다시 물어도 답이 같고, KB 는 잘못된 조회의 과도한 반복을
+        # 계정 제한 사유로 든다. 영구 실패가 아닌 오류(연결 끊김, 시간 초과, 5xx, 토큰 무효, 요청 값 오류)는 걸지 않는다. 기존 메서드와 주문 TR 에는
+        # 걸지 않고, 확장 조회가 `_call_tr(..., True)` 로 부를 때만 쓴다. 기존 TR 별 래치(`_overseas_holdings_unavailable` 등)는 실패를 삼키는 보조 조회용이라 따로 있다.
+        self._tr_latch: Dict[str, ExchangeError] = {}
         super().__init__(config)
 
     def describe(self) -> Dict[str, Any]:
@@ -690,13 +700,28 @@ class kbsec(Exchange, ImplicitAPI):
             raise BadResponse(f'KB증권 응답이 JSON 이 아님 ({tr_code}): {body_for_error(body)}')
         return None
 
-    def _call_tr(self, tr_code: str, data_body: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-        """TR 을 부르고 봉투에서 `dataBody` 를 꺼낸다. 오류는 `handle_errors` 가 던진다."""
+    def _call_tr(self, tr_code: str, data_body: Optional[Dict[str, Any]] = None, latch: bool = False) -> Dict[str, Any]:
+        """TR 을 부르고 봉투에서 `dataBody` 를 꺼낸다. 오류는 `handle_errors` 가 던진다.
+
+        `latch` 가 참이면 영구 실패 래치(`_tr_latch`)를 쓴다. 이 TR 이 이미 영구 실패로 거절당했으면 요청 없이 그 오류를 다시 던지고, 이번에 영구 실패로
+        거절당하면 그 오류를 기억한다. 확장 조회만 켠다.
+        """
+        key = tr_code.strip().upper()
+        if latch:
+            latched = self._tr_latch.get(key)
+            if latched is not None:
+                raise latched
         method = getattr(self, 'private_post_' + tr_code.lower(), None)
         if method is None:
             raise NotSupported(f'{self.id} 에 없는 TR 이다: {tr_code}')
-        response = method({} if data_body is None else data_body)
-        return self.safe_dict(response, 'dataBody', {}) or {}
+        try:
+            response = method({} if data_body is None else data_body)
+            return self.safe_dict(response, 'dataBody', {}) or {}
+        except ExchangeError as err:
+            if latch and self._is_permanent_fills_failure(err):
+                self._tr_latch[key] = err
+                logger.warning('[kbsec] 조회가 계정 상태로 거절됐다 — 이 인스턴스는 이 TR 을 요청 없이 같은 오류로 거절한다(반복 호출은 계정 제한 사유): trCode=%s err=%s', key, err)
+            raise
 
     # ============ 종목 ============
 
@@ -1614,8 +1639,9 @@ class kbsec(Exchange, ImplicitAPI):
         - KB 해외는 시장가 매수를 받지 않는다. 매도호가에 버퍼를 더한 지정가(체결 가능 지정가, `fetch_marketable_buy_price`)로 바꿔 보낸다.
           지정가가 호가보다 높으면 체결은 호가에서 일어나므로 버퍼는 상한일 뿐 비용이 아니다. 호가를 못 구하면 보내지 않는다.
         - 접수 뒤에는 체결 조회로 체결가와 수량을 확정한다. 확정하지 못하면 `order['info']['fillConfirmed']` 가 `False` 이고 `filled` 는 비어 있다.
-        - `params['fractional']` 이 참이면 국내 소수점 주문이다(체결 확정을 하지 않는다). 매수는 금액 기준이라 `params['cost']`(원화)가 필수다.
-          없거나 1 미만이면 요청 없이 `InvalidOrder` 다. 매도는 수량 기준이고 `params['sellAll'] is True` 면 전량매도로 보낸다.
+        - `params['fractional']` 이 참이면 소수점 주문이다(체결 확정을 하지 않는다). 국내 매수는 금액 기준이라 `params['cost']`(원화)가 필수다.
+          없거나 1 미만이면 요청 없이 `InvalidOrder` 다. 매도는 수량 기준이고 `params['sellAll'] is True` 면 전량매도로 보낸다. 미국은 시장가 매도만
+          받는다(`SKAM2201`, 수량 기준). 미국 소수점 매수는 `NotSupported` 이고 `create_market_buy_order_with_cost` 로 낸다.
         - `params['sor']` 는 국내 라우팅(`K` KRX, `N` NXT, `S` SOR)이다. 생략하면 `options['nxtRouting']` 을 따른다.
         - 조건 인자는 받지 않는다. `params` 에 `triggerPrice`·`stopPrice`·`stopLossPrice`·`takeProfitPrice`·`stopLoss`·`takeProfit` 가 있으면
           요청 없이 `NotSupported` 다. 스탑지정가는 `create_trigger_order` 로 낸다.
@@ -1638,6 +1664,9 @@ class kbsec(Exchange, ImplicitAPI):
         fractional = params.get('fractional') is True
         sor_override = self.safe_string(params, 'sor')
         extra = self.omit(params, ['fractional', 'sor', 'timeInForce', 'postOnly', 'reduceOnly', 'clientOrderId', 'cost'])
+        # 미국 소수점 매도는 시장가(유사시장가)만 연다. 지정가를 조용히 시장가로 보내지 않는다.
+        if fractional and not is_kr and type != 'market':
+            raise NotSupported(f'{self.id} createOrder() 의 미국 소수점 주문은 시장가 매도만 지원한다 (type {type}): {symbol}')
 
         # 세션 게이트. 거래시간 밖 주문은 KB 로 보내지 않고 `MarketClosed` 로 막는다.
         if is_kr:
@@ -1876,8 +1905,9 @@ class kbsec(Exchange, ImplicitAPI):
         }, market)
 
     def _create_fractional_order(self, market: MarketInterface, side: str, amount: float, params: Dict[str, Any]) -> Order:
-        """국내 소수점 주문. 체결 확정은 하지 않는다. 해외는 지원하지 않는다.
-        KB 규격은 소수점주문기준구분코드(`dcml_ordr_std_ccd`, `1` 금액, `2` 수량)를 필수로 받는다. 비우면 `수량으로 구매는 불가능합니다`(J626)로 거절된다.
+        """소수점 주문. 체결 확정은 하지 않는다. 국내는 아래와 같고, 미국은 **수량 기준 매도만** 받는다(`_create_overseas_fractional_sell`). 미국 매수는
+        금액 기준이라 `create_market_buy_order_with_cost` 로 낸다.
+        국내: KB 규격은 소수점주문기준구분코드(`dcml_ordr_std_ccd`, `1` 금액, `2` 수량)를 필수로 받는다. 비우면 `수량으로 구매는 불가능합니다`(J626)로 거절된다.
 
         - 매수는 금액 기준만 보낸다. `params['cost']`(원화)를 내림해 `ordr_amt` 로 보낸다. 없거나 유한한 양수가 아니거나 내림값이 1 미만이면 요청 없이 `InvalidOrder` 다.
           반환 주문은 수량을 모르므로 `amount` 가 비고 `cost` 에 보낸 금액이 든다.
@@ -1885,7 +1915,9 @@ class kbsec(Exchange, ImplicitAPI):
           `ordr_amt` 는 규격상 필수 표기지만 수량 기준 예시가 없어 빈 값을 유지한다. 실계좌 미검증.
         - 규격에 없어 확인하지 못한 것: `ordr_amt` 단위, 최소 주문 금액, 주문 가능 시간."""
         if self._is_us(market):
-            raise NotSupported(f'{self.id} 해외 소수점은 미배선이다')
+            if side == 'buy':
+                raise NotSupported(f"{self.id} 미국 소수점 매수는 createOrder 가 아니라 createMarketBuyOrderWithCost(금액 기준)로 낸다: {market['symbol']}")
+            return self._create_overseas_fractional_sell(market, amount, params)
         if side == 'buy':
             cost = fn.safe_number(params, 'cost')
             submitted_cost = math.floor(cost) if cost is not None and math.isfinite(cost) else 0
@@ -1926,6 +1958,49 @@ class kbsec(Exchange, ImplicitAPI):
             'symbol': market['symbol'],
             'type': 'market',
             'side': side,
+            'amount': amount,
+            'status': 'open',
+            'trades': [],
+            'info': self.extend(response, {'fillConfirmed': False, 'fractional': True}),
+        }, market)
+
+    def _create_overseas_fractional_sell(self, market: MarketInterface, amount: float, params: Dict[str, Any]) -> Order:
+        """미국 소수점 시장가 매도(수량 기준). 소수점매도/매수주문(`SKAM2201`)을 수량 기준(`amt_q_clsf='1'`)으로 부른다. `create_order(symbol, 'market', 'sell',
+        amount, None, {'fractional': True})` 가 부르고, 거래 시간 판정은 호출한 `create_order` 가 이미 했다(매수 `create_market_buy_order_with_cost` 와 같은 판정).
+        국내 소수점 매도(`SSAM5762`)와 같은 모양이다. `params['sellAll'] is True` 면 전량매도(`tv_s_est_f: '1'`), 아니면 일부매도(`'0'`)다.
+        반환 주문은 수량 기준이라 `amount` 가 있다. 체결 확정은 하지 않는다(`info['fillConfirmed']` 는 `False`).
+
+        본문은 명세 설명을 따른다: 해외거래소 `US`, 매매구분 `01`(매도), 금액수량구분 `1`(수량), 해외주문유형 `E`(유사시장가), 통화 `1`(USD), 특화주문구분 `34`(수량기준).
+        주문금액(`ordr_amt`)은 필수 표기지만 수량 기준 예시가 없어 국내 매도처럼 빈 값이다. **실계좌에서 확인하지 못했다.**
+
+        소수점주문수량(`dcml_ordr_q_p6`)은 소수점 아래 6자리 문자열이다(`'0.143500'`, `'2.140000'`). 6자리 아래는 **버린다**(반올림이 아니다). 10^6 을 곱한 정수가 아니다.
+        문자열 기준으로 버려 부동소수 오차가 자리를 바꾸지 않는다. **실계좌 접수는 확인하지 못했다.**
+        국내 소수점 매도(`ordr_q_p6`)는 반올림이라 다르다. 버린 수량이 0 이어도 막지 않는다(국내와 같다). `params` 는 본문에 합치지 않는다.
+        """
+        sell_all = params.get('sellAll') is True
+        response = self._call_tr(KBSEC_TR['FRAC_ORDER_US'], {
+            'frgn_krx_ccd': 'US',
+            'trd_dl_ccd': KBSEC_ORDER_SIDE_US['SELL'],
+            'is_cd': market['id'],
+            'amt_q_clsf': '1',  # 0 금액, 1 수량
+            'tv_s_est_f': '1' if sell_all else '0',  # 0 일부매도, 1 전량매도
+            'frgn_ordr_typ_cd': 'E',  # 2 지정가, E 유사시장가
+            'crncy_ccd': '1',  # 0 원화, 1 외화(USD)
+            'ordr_amt': '',  # 규격상 필수 표기지만 수량 기준 예시가 없어 빈 값 유지. 실계좌 미검증.
+            'dcml_ordr_q_p6': decimal_to_precision(fn.number_to_string(amount), TRUNCATE, 6, DECIMAL_PLACES, PAD_WITH_ZERO),
+            'frgn_ordr_prc_p4': '',
+            'spclz_ordr_ccd': '34',  # 소수점매매주문(소수점매매-수량기준)
+            'cpn_cd': '',
+            'cutn_mtr_cnfr_f': '',
+        })
+        order_id = pick_str(response, 'ordr_no', 'odno')
+        logger.info('[kbsec] 미국 소수점 주문(수량 기준 매도): symbol=%s amount=%s sellAll=%s orderId=%s', market['symbol'], amount, sell_all, order_id)
+        return self.safe_order({
+            'id': None if order_id == NO_ORDER_ID else order_id,
+            'timestamp': self.milliseconds(),
+            'symbol': market['symbol'],
+            'type': 'market',
+            'side': 'sell',
             'amount': amount,
             'status': 'open',
             'trades': [],
@@ -2072,15 +2147,18 @@ class kbsec(Exchange, ImplicitAPI):
         return self.safe_order({'id': id, 'symbol': market['symbol'], 'status': 'canceled', 'trades': [], 'info': response}, market)
 
     def cancel_all_orders(self, symbol: Str = None, params: Optional[Dict[str, Any]] = None) -> List[Order]:
-        """미체결 주문을 모두 취소한다(종목을 주면 그 종목만). 국내만 지원한다(`fetch_open_orders` 가 국내만 본다). 취소를 시도한 주문마다
-        미체결 조회로 받은 주문을 항목으로 돌려준다. 취소된 항목은 `status: 'canceled'` 이고 취소 응답 원문이 `info['cancelResponse']` 에 있다.
-        실패한 항목은 원래 상태(`open`)이고 `info['cancelError']`(메시지)와 `info['cancelErrorDetail']`(오류의 `detail`)이 있다.
-        일부가 실패해도 던지지 않는다. 미체결 조회가 실패하면 하나도 취소하지 않고 던진다."""
+        """미체결 주문을 모두 취소한다(종목을 주면 그 종목만). 국내와 미국 미체결이 모두 대상이다(`fetch_open_orders`). 미국 주문은 `cancel_order` 의 미국
+        경로(`SKAM2102`)로 취소한다. `params['market']`(`'KR'`, `'US'`)으로 한쪽만 취소할 수 있다. 미체결 조회가 실패하면(국내든 미국이든) 아무것도
+        취소하지 않고 던진다. 취소를 시도한 주문마다 미체결 조회로 받은 주문을 항목으로 돌려준다.
+        취소된 항목은 `status: 'canceled'` 이고 취소 응답 원문이 `info['cancelResponse']` 에 있다. 실패한 항목은 원래 상태(`open`)이고
+        `info['cancelError']`(메시지)와 `info['cancelErrorDetail']`(오류의 `detail`)이 있다. 일부가 실패해도 던지지 않는다."""
         params = {} if params is None else params
         open_orders = self.fetch_open_orders(symbol, None, None, params)
         results: List[Order] = []
         for order in open_orders:
             try:
+                if order.get('id') is None:
+                    raise ArgumentsRequired(f'{self.id} cancelAllOrders() 미체결 행에 주문번호가 없어 취소하지 못했다')
                 # 목록 행의 라우팅을 넘겨 주문마다 미체결 목록을 다시 조회하지 않는다.
                 sor = pick_str(order.get('info') or {}, 'sor_ordr_ccd')
                 canceled = self.cancel_order(cast(str, order['id']), order.get('symbol'), {'sor_ordr_ccd': sor} if sor != '' else {})
@@ -2092,7 +2170,100 @@ class kbsec(Exchange, ImplicitAPI):
                 results.append(cast(Order, self.extend(order, {'info': info})))
         return results
 
+    def cancel_fractional_order(self, order: Dict[str, Any], side: str, params: Optional[Dict[str, Any]] = None) -> Order:
+        """국내 소수점 주문을 취소한다(`SSAM5764`). **실계좌에서 확인하지 못했다.** 통합 `cancel_order` 가 아니다. 통합 `cancel_order` 와 `cancel_all_orders` 는
+        소수점 주문을 취소하지 않는다(`cancel_all_orders` 는 미체결 조회 `SSQM2341` 의 온주 주문만 본다).
+
+        `order` 는 `fetch_fractional_orders`(`SSQM5475`)가 돌려준 행이다. 그 행의 원문(`info`)에서 원주문 키를 읽는다 — 주문일자(`ordr_dt`),
+        국내주식소수점매매업무구분코드(`dmstc_stk_dcml_trd_jb_ccd`), 주문회차(`ordr_sqc`), 수익증권종목코드(`bnf_is_cd`), 국내주식소수점주문일련번호
+        (`dmstc_stk_dcml_ordr_sq`), 전량매도설정여부(`tv_s_est_f`). 종목코드(`is_cd`)는 행의 `is_cd`, 없으면 단축종목코드(`shrt_is_cd`)다.
+        매매거래구분코드(`trd_dl_ccd`)는 행에 없어서 `side`(`buy` 는 `02`, `sell` 은 `01`)로 정한다. 행 대신 그 원문 사전을 줘도 된다.
+        필수 키(주문일자, 주문회차, 수익증권종목코드, 주문일련번호, 종목코드, 전량매도설정여부)가 하나라도 비면 요청 없이 `ArgumentsRequired` 다.
+
+        명세에 같은 이름이 두 번 나오는 입력(`dmstc_stk_dcml_trd_jb_ccd`, `ordr_sqc`)은 JSON 본문에 한 번만 보낸다(공식 콘솔 본문과 같다). 나머지 선택 입력은 비워 보낸다.
+        `params` 는 라이브러리가 채운 키를 다른 값으로 덮을 수 없다(`BadRequest`).
+
+        주문 경로다. 재시도하지 않고, 시간 초과나 연결 끊김은 `OrderOutcomeUnknown` 이다. 다시 보내지 말고 `fetch_fractional_orders` 로 확인한다.
+        거래 시간 확인은 소수점 주문과 같은 공용 판정(KRX 정규장)이다. 명세에 취소를 받는 시간대가 없어 이 밖의 제한(동시호가 등)은 걸지 않는다.
+        반환은 `status: 'canceled'` 인 통합 `Order` 이고 취소 응답 원문이 `info` 에 있다. `id` 는 원주문번호(`ordr_no`)다. 행에 없으면 비어 있다.
+        """
+        method = 'cancelFractionalOrder'
+        if not isinstance(order, dict):
+            raise ArgumentsRequired(f'{self.id} {method}() requires an order argument (fetchFractionalOrders 가 돌려준 행)')
+        trade_code = self._kbsec_code(method, 'side', side, {'buy': '02', 'sell': '01'})
+        info = order.get('info')
+        source: Dict[str, Any] = info if isinstance(info, dict) else order
+        is_cd = pick_str(source, 'is_cd') or kbsec_normalize_code(pick_str(source, 'shrt_is_cd'))
+        original = {
+            'ordr_dt': pick_str(source, 'ordr_dt'),
+            'dmstc_stk_dcml_trd_jb_ccd': pick_str(source, 'dmstc_stk_dcml_trd_jb_ccd'),
+            'ordr_sqc': pick_str(source, 'ordr_sqc'),
+            'bnf_is_cd': pick_str(source, 'bnf_is_cd'),
+            'dmstc_stk_dcml_ordr_sq': pick_str(source, 'dmstc_stk_dcml_ordr_sq'),
+            'tv_s_est_f': pick_str(source, 'tv_s_est_f'),
+        }
+        missing = [key for key in ('ordr_dt', 'ordr_sqc', 'bnf_is_cd', 'dmstc_stk_dcml_ordr_sq', 'tv_s_est_f') if original[key] == '']
+        if is_cd == '':
+            missing.append('is_cd')
+        if len(missing) > 0:
+            raise ArgumentsRequired(f"{self.id} {method}() 원주문 행에 필수 키가 없다: {', '.join(missing)}")
+        market = self.market(is_cd)
+        if self._is_us(market):
+            raise NotSupported(f'{self.id} {method}() 는 국내 소수점 주문만 취소한다: {is_cd}')
+
+        self.refresh_market_calendar()
+        closed = self._session_block_reason(is_cd, None)
+        if closed is not None:
+            logger.info('[kbsec] 거래시간 외 소수점 취소 차단: symbol=%s reason=%s', market['symbol'], closed)
+            raise MarketClosed(closed)
+
+        response = self._call_tr(KBSEC_TR['FRAC_CANCEL_KR'], self._merge_kbsec_order_params('cancel_fractional_order', self.extend({
+            'is_cd': is_cd}, original, {'trd_dl_ccd': trade_code}), params))
+        order_id = order.get('id')
+        order_no = pick_str(source, 'ordr_no') or (order_id.strip() if isinstance(order_id, str) else '')
+        logger.info('[kbsec] 국내 소수점 주문 취소 접수: symbol=%s orderNo=%s', market['symbol'], order_no)
+        return self.safe_order({
+            'id': None if order_no == '' else order_no, 'symbol': market['symbol'], 'side': side, 'status': 'canceled', 'trades': [], 'info': response,
+        }, market)
+
+    def cancel_overseas_fractional_order(self, id: str, symbol: str, params: Optional[Dict[str, Any]] = None) -> Order:
+        """미국 소수점 주문을 취소한다(`SKAM2202`). **실계좌에서 확인하지 못했다.** 이 TR 은 정정도 받지만 정정은 노출하지 않는다(취소만 가능하다고 명세에 적혀 있다).
+        해외거래소구분(`frgn_krx_ccd`)은 설명의 `US`, 정정취소구분(`crct_cncl_clsf`)은 설명의 `2`(취소), 자동취소구분(`at_cncl_clsf`)은 설명의 `0`(고정값)이다.
+        공식 예제는 뒤 둘을 `1` 로 보내지만 설명을 따랐다. 원주문번호(`orgn_ordr_no`)에 `id` 를 넣고 특화주문구분은 비워 보낸다.
+        `symbol` 은 미국 종목인지 확인하는 데만 쓴다(국내 종목이면 요청 없이 `NotSupported`). 소수점 주문 접수(`create_market_buy_order_with_cost`)와 같은 거래 시간
+        판정을 쓴다. `params` 는 라이브러리가 채운 키를 다른 값으로 덮을 수 없다.
+
+        주문 경로다. 재시도하지 않고, 시간 초과나 연결 끊김은 `OrderOutcomeUnknown` 이다. 반환은 `status: 'canceled'` 인 통합 `Order` 이고 `id` 는 원주문번호다.
+        """
+        method = 'cancelOverseasFractionalOrder'
+        if id is None or fn.js_string(id).strip() == '':
+            raise ArgumentsRequired(f'{self.id} {method}() requires an id argument')
+        market = self.market(symbol)
+        if not self._is_us(market):
+            raise NotSupported(f'{self.id} {method}() 는 미국 종목만 지원한다: {symbol}')
+
+        closed = self._session_block_reason(market['id'] or '', None)
+        if closed is not None:
+            logger.info('[kbsec] 거래시간 외 소수점 취소 차단: symbol=%s orderId=%s reason=%s', symbol, id, closed)
+            raise MarketClosed(closed)
+
+        order_id = fn.js_string(id).strip()
+        response = self._call_tr(KBSEC_TR['FRAC_CANCEL_US'], self._merge_kbsec_order_params('cancel_overseas_fractional_order', {
+            'frgn_krx_ccd': 'US',
+            'crct_cncl_clsf': '2',  # 2 취소(취소만 가능)
+            'orgn_ordr_no': order_id,
+            'spclz_ordr_ccd': '',
+            'at_cncl_clsf': '0',  # 0 고정값
+        }, params))
+        logger.info('[kbsec] 해외 소수점 주문 취소 접수: symbol=%s orderId=%s', symbol, id)
+        return self.safe_order({'id': order_id, 'symbol': market['symbol'], 'status': 'canceled', 'trades': [], 'info': response}, market)
+
     # ============ 주문·체결 조회 ============
+
+    def _is_permanent_fills_failure(self, err: BaseException) -> bool:
+        """계정 상태를 뜻하는 코드(`KBSEC_PERMANENT_FAILURE_CODES`: I446, H049)로 거절당한 실패인가. `_is_permanent_failure` 와 달리 `ExchangeError` 전체를
+        영구로 보지 않는다. 확장 조회의 TR 래치가 쓴다."""
+        return isinstance(err, ExchangeError) and err.broker_code is not None and err.broker_code.strip() in KBSEC_PERMANENT_FAILURE_CODES
 
     def _is_permanent_failure(self, err: BaseException) -> bool:
         """이 인스턴스에서 다시 불러도 답이 같은 영구 실패인가. KB 가 응답으로 거절한 업무 오류(권한 없음 I446, 미신청 H049 등)만 해당한다.
@@ -2101,7 +2272,7 @@ class kbsec(Exchange, ImplicitAPI):
 
     def _collect_tr_pages(self, tr_code: str, request: Dict[str, Any], parse: Callable[[Dict[str, Any]], Any], max_pages: Optional[int] = None,
                                 rows_of: Callable[[Dict[str, Any]], List[Dict[str, Any]]] = pick_array,
-                                key_field: str = 'nxt_key') -> Dict[str, Any]:
+                                key_field: str = 'nxt_key', latch: bool = False) -> Dict[str, Any]:
         """다음키(`nxt_key`)가 있는 목록 TR 을 끝까지 읽어 `{'rows', 'truncated'}` 로 돌려준다. 첫 페이지만 보면 2페이지 이후 행이 빠진다.
 
         - 다음키가 빈 값이면 멈춘다(KB 는 마지막 페이지에 공백을 주고, `pick_str` 가 잘라 낸다).
@@ -2110,7 +2281,7 @@ class kbsec(Exchange, ImplicitAPI):
         - 호출하는 쪽이 `request` 에 넣은 다음키는 무시하고 처음부터 읽는다. 다음키 필드는 `key_field`(기본 `nxt_key`)다.
         - 행은 첫 배열에서 읽는다. 그리드가 둘 이상인 TR 은 `rows_of` 로 행 그리드를 고른다.
 
-        조회 실패는 그대로 던진다(빈 목록으로 삼키지 않는다).
+        조회 실패는 그대로 던진다(빈 목록으로 삼키지 않는다). `latch` 는 `_call_tr` 의 영구 실패 래치를 쓸지다.
         """
         page_limit: int = self.options['holdingsMaxPages'] if max_pages is None else max_pages
         base = self.omit(request, key_field)
@@ -2120,7 +2291,7 @@ class kbsec(Exchange, ImplicitAPI):
         for page in range(page_limit):
             # 연속구분(`cn_clsf`)을 받는 TR 은 둘째 페이지부터 `1`(연속)을 보낸다.
             continued = {'cn_clsf': KBSEC_CONT_NEXT} if next_key != '' and 'cn_clsf' in base else {}
-            body = self._call_tr(tr_code, self.extend(base, continued, {key_field: next_key}))
+            body = self._call_tr(tr_code, self.extend(base, continued, {key_field: next_key}), latch)
             page_rows = [parse(row) for row in rows_of(body)]
             prev_key = next_key
             next_key = pick_str(body, key_field)
@@ -2203,24 +2374,85 @@ class kbsec(Exchange, ImplicitAPI):
 
     def fetch_open_orders(self, symbol: Str = None, since: Int = None, limit: Int = None,
                                 params: Optional[Dict[str, Any]] = None) -> List[Order]:
-        """국내 미체결 주문. 계좌별주문체결조회(`SSQM2341`)에서 체결구분 `미체결` 로 뽑는다. 이 TR 은 미체결이 0건이면 플래그 `B` 와 1861 로 주는데,
-        그것은 빈 결과로 받는다. 해외 미체결은 지원하지 않는다. 모든 페이지를 읽고 분할체결 행을 주문 단위로 묶는다.
+        """미체결 주문. 국내는 계좌별주문체결조회(`SSQM2341`)에서 체결구분 `미체결` 로 뽑는다. 이 TR 은 미체결이 0건이면 플래그 `B` 와 1861 로 주는데,
+        그것은 빈 결과로 받는다. 미국은 해외 체결현황(`SPQM2204`)을 체결구분 `2`(미체결)로 부르고 미체결수량(`nccls_q_p6`)이 0 보다 큰 행만 `open` 주문으로 돌려준다.
+        모든 페이지를 읽고, 국내는 분할체결 행을 주문 단위로 묶는다.
 
-        `since` 는 적용하지 않는다. 미체결 행에는 주문 날짜가 없어 `timestamp` 를 채울 수 없고, 기본 필터는 `timestamp` 가 없는 항목을 전부 버린다.
-        미체결은 빠지면 위험한 목록이라 시각을 모르는 항목을 거르지 않고 전부 돌려준다. `symbol` 과 `limit` 은 그대로 적용한다.
+        - `symbol` 이 미국 종목이면 미국만, 국내 종목이면 국내만 조회한다. 없으면 국내와 미국을 합쳐 돌려준다(국내 먼저).
+        - `params['market']` 이 `'KR'` 이면 국내만, `'US'` 이면 미국만 조회한다(대소문자 무관). 이 키는 TR 로 보내지 않는다. 그 밖의 값이나 `symbol` 의 시장과 어긋나는 값은
+          요청 없이 `BadRequest` 다. 나머지 `params` 는 부르는 TR 본문에 합친다. TR 마다 다른 키는 `params['market']` 으로 한쪽만 불러 보낸다.
+        - **해외 조회가 실패하면 전체가 실패한다**(국내 결과만 돌려주지 않는다). 국내만 필요하면 `params['market'] = 'KR'` 을 준다. 해외 연속조회가 페이지 상한
+          (`holdingsMaxPages`)에서 잘려도 일부만 돌려주지 않고 `BadResponse` 다. 해외 "자료 없음"(1861, 2149)은 빈 결과다(전역 규칙).
+        - 미국 조회 기간은 `fetch_order` 의 미국 경로와 같이 최근 사흘이다(미국 현지 일자, `fetch_overseas_order_status`). 그보다 오래된 미체결은 이 조회에 나오지 않는다.
+          해외 체결현황은 소수점 주문도 함께 준다. 미국 소수점 주문은 `cancel_order` 가 취소하지 않으므로(`cancel_overseas_fractional_order`) `cancel_all_orders` 에서 취소 실패로 나올 수 있다.
+        - 미국 주문의 `timestamp` 는 채우지 않는다. 주문시간(`ordr_tm`)의 시간대가 명세에 없다. 원문은 `info` 에 있다.
+
+        `since` 는 적용하지 않는다. 명세에는 행마다 주문일자(`ordr_dt`)와 주문시간(`ordr_tm`)이 있지만 실응답에 오는지 확인하지 못했고, 오지 않거나 형식이 다르면
+        `timestamp` 가 비는데 기본 필터는 `timestamp` 가 없는 항목을 전부 버린다. 미체결은 빠지면 위험한 목록이라 시각을 모르는 항목을 거르지 않고 전부 돌려준다.
+        `symbol` 과 `limit` 은 그대로 적용한다(`limit` 은 합친 목록에 건다).
         """
         params = {} if params is None else params
         market = None if symbol is None else self.market(symbol)
-        if market is not None and self._is_us(market):
-            raise NotSupported(f'{self.id} fetchOpenOrders() 는 국내 종목만 지원한다')
-        rows = self._fetch_domestic_order_rows(KBSEC_CCLS_PENDING, market, None, params)
-        return self._orders_from_rows(rows, market, limit)
+        scope = self._open_orders_scope(market, params)
+        tr = self.omit(params, 'market')
+        domestic = self._orders_from_rows(self._fetch_domestic_order_rows(KBSEC_CCLS_PENDING, market, None, tr), market, None) if scope['kr'] else []
+        overseas = self._fetch_overseas_open_orders(market, tr) if scope['us'] else []
+        orders = domestic + overseas
+        return orders if limit is None else orders[:limit]
+
+    def _open_orders_scope(self, market: Optional[MarketInterface], params: Dict[str, Any]) -> Dict[str, bool]:
+        """`fetch_open_orders` 가 어느 시장을 부를지. `params['market']` 과 `symbol` 의 시장이 어긋나면 요청 없이 `BadRequest` 다."""
+        requested = self.safe_string(params, 'market')
+        wanted = None if requested is None else requested.upper()
+        if wanted is not None and wanted != 'KR' and wanted != 'US':
+            raise BadRequest(f"{self.id} fetchOpenOrders() 의 params.market 은 'KR' 이나 'US' 다: {requested}")
+        symbol_side = None if market is None else 'US' if self._is_us(market) else 'KR'
+        if symbol_side is not None and wanted is not None and wanted != symbol_side:
+            raise BadRequest(f"{self.id} fetchOpenOrders() 의 params.market({wanted}) 이 symbol({None if market is None else market['symbol']}) 의 시장과 다르다")
+        only = symbol_side if symbol_side is not None else wanted
+        return {'kr': only is None or only == 'KR', 'us': only is None or only == 'US'}
+
+    def _fetch_overseas_open_orders(self, market: Optional[MarketInterface], params: Dict[str, Any]) -> List[Order]:
+        """미국 미체결 주문. 해외 체결현황(`SPQM2204`)을 체결구분 `2`(미체결)로 부르고, 미체결수량(`nccls_q_p6`)이 0 보다 큰 행만 `open` 주문으로 옮긴다.
+        기간은 `fetch_order` 의 미국 경로와 같은 최근 사흘이다. 연속조회는 `fetch_overseas_order_status` 가 끝까지 따라가고, 상한에서 잘리면 일부만 돌려주지 않고 던진다.
+        종목(`market`)을 주면 단축종목코드(`shrt_is_cd`)가 그 티커인 행만 남긴다(SPQM2204 입력에 티커가 없다).
+        취소에 필요한 값은 `id`(주문번호 `ordr_no`)와 `symbol`(단축종목코드 `shrt_is_cd` 의 티커)이다. 티커가 비어 오는 행은 `symbol` 이 비어 취소할 수 없다."""
+        lookback_ms = 3 * 24 * 60 * 60 * 1000
+        result = self.fetch_overseas_order_status(self.milliseconds() - lookback_ms, self.extend(params, {'ccls_clsf': '2'}))
+        if result['truncated']:
+            raise BadResponse(f"{self.id} 해외 체결현황({KBSEC_TR['ORDER_STATUS_US']})이 페이지 상한(holdingsMaxPages)에서 잘렸다. 일부만 돌려주지 않는다")
+        orders: List[Order] = []
+        for row in result['rows']:
+            if not row['remainingQuantity'] > 0:
+                continue
+            ticker = '' if row['shortCode'] == '' else self.market(row['shortCode'])['id'] or ''
+            if market is not None and ticker != market['id']:
+                continue
+            row_market = market if ticker == '' else self.market(ticker)
+            order_type = pick_str(row['info'], 'frgn_ordr_typ_cd')
+            filled_cost = row['filledQuantity'] > 0 and row['filledPrice'] > 0
+            orders.append(self.safe_order({
+                'info': row['info'],
+                'id': None if row['id'] == '' else row['id'],
+                'symbol': None if row_market is None else row_market['symbol'],
+                'type': 'limit' if order_type == KBSEC_ORDER_TYPE_US['LIMIT'] else 'market' if order_type == KBSEC_ORDER_TYPE_US['MARKET'] else None,
+                'side': row['side'],
+                'status': 'open',
+                'price': row['price'] if row['price'] > 0 else None,
+                'amount': row['quantity'],
+                'filled': row['filledQuantity'],
+                'remaining': row['remainingQuantity'],
+                'cost': row['filledQuantity'] * row['filledPrice'] if filled_cost else 0,
+                'average': row['filledPrice'] if filled_cost else None,
+                'trades': [],
+            }, row_market))
+        return orders
 
     def fetch_orders(self, symbol: Str = None, since: Int = None, limit: Int = None,
                            params: Optional[Dict[str, Any]] = None) -> List[Order]:
         """국내 전체 주문(체결+미체결+취소). 계좌별주문체결조회(`SSQM2341`)에서 체결구분 전체로 뽑아 주문 단위로 묶는다. 해외는 지원하지 않는다.
 
-        `since` 는 적용하지 않는다. 이 TR 행으로는 `timestamp` 를 채우지 않아서 `since` 를 그대로 넘기면 기본 필터가 전부 버린다(`fetch_open_orders` 와 같은 이유).
+        `since` 는 적용하지 않는다. 행의 주문 시각(`ordr_dt`, `ordr_tm`)이 오지 않거나 형식이 다르면 `timestamp` 가 비고, `since` 를 그대로 넘기면 기본 필터가 그 주문을 전부 버린다(`fetch_open_orders` 와 같은 이유).
         `params['date']`(`YYYYMMDD`)를 주면 그 영업일을 조회한다.
         """
         params = {} if params is None else params
@@ -2253,6 +2485,8 @@ class kbsec(Exchange, ImplicitAPI):
 
     def _parse_order_group(self, header: Dict[str, Any], filled: float, cost: float, market: Market) -> Order:
         """헤더 행과 그 주문의 체결 합계로 주문을 만든다. 필드 이름은 `kbsec_fill_row` 가 정본이다.
+        `timestamp` 는 행의 `ordr_dt`(8자리 숫자)와 `ordr_tm`(6자리 숫자, 올바른 시각)이 둘 다 있을 때만 한국 시각으로 채운다. 명세에는 두 필드가 있으나 실응답에
+        오는지 실계좌로 확인하지 못했다. 하나라도 형식이 다르거나 없으면 비운다.
         상태는 미체결수량(`nccls_q`)으로 정한다. 남았으면 `open`, 전량 체결이면 `closed`, 남지 않았는데 덜 체결됐으면 `canceled`(전부나 일부 취소)다.
         미체결수량 필드가 없으면 취소를 가릴 수 없어 체결 수량만 본다."""
         fill = parse_kbsec_domestic_fill_row(header)
@@ -2263,9 +2497,13 @@ class kbsec(Exchange, ImplicitAPI):
         status = 'closed' if fully_filled else 'open' if remaining > 0 or not knows_unfilled else 'canceled'
         # `A005930` 을 그대로 두면 심볼 필터가 맞지 않고 취소가 해외 TR 로 잘못 넘어간다. 종목코드를 정규화해 심볼로 옮긴다.
         symbol = self.market(fill['symbol'])['symbol'] if fill['symbol'] != '' else None if market is None else market['symbol']
+        # 주문 시각은 주문일자(`ordr_dt`, 8자리 숫자)와 주문시간(`ordr_tm`, 6자리 숫자)이 둘 다 형식에 맞을 때만 채운다. 하나라도 아니면 비운다(자정으로 채우지 않는다).
+        stamp = self.ms_stamp(kbsec_strict_kst_timestamp(pick_str(header, 'ordr_dt'), pick_str(header, 'ordr_tm')))
         return self.safe_order({
             'info': header,
             'id': None if fill['orderId'] == '' else fill['orderId'],
+            'timestamp': stamp['timestamp'],
+            'datetime': stamp['datetime'],
             'symbol': symbol,
             'type': 'market' if pick_str(header, 'ordr_ccd') == KBSEC_ORDER_TYPE_KR['MARKET'] else 'limit',
             'side': fill['side'],
@@ -2398,7 +2636,9 @@ class kbsec(Exchange, ImplicitAPI):
         """체결내역. 계좌 체결내역을 종목 단위로 준다(`symbol` 이 필요하다). 국내는 `SSQM2341`, 해외는 `SPQM2103` 이고 모든 페이지를 읽는다.
 
         조회일자는 세 가지다. `params['date']`(`YYYYMMDD`)를 주면 그날만 조회한다. `since` 를 주면 그 날짜부터 오늘까지 영업일마다 조회한다(최대 31일).
-        둘 다 없으면 가장 최근 영업일이다. 날짜는 국내가 한국 날짜, 미국이 미국 현지 날짜다. 체결 행에는 시각이 없어 `since` 는 날짜 단위로만 적용된다.
+        둘 다 없으면 가장 최근 영업일이다. 날짜는 국내가 한국 날짜, 미국이 미국 현지 날짜다. 체결 시각이 모든 행에 오는 것이 아니라서 `since` 는 날짜 단위로만 적용된다.
+
+        국내 체결의 `timestamp` 는 체결통지시간(`ccls_ntc_tm`)이 숫자 6자리일 때만 채운다(`parse_trade`). 해외 체결은 채우지 않는다.
 
         분할체결은 식별자를 지운 연속 행으로 온다. 이 메서드가 그 행을 앞 헤더에 귀속시키므로 주문번호(`trade['order']`)별로 `amount` 를 더하면 체결수량이다.
         단가가 0 인 체결은 체결가를 모르므로 버린다. 체결 id 는 `주문번호#조회일자#순번` 이다(`_fill_rows_to_trades`).
@@ -2458,7 +2698,7 @@ class kbsec(Exchange, ImplicitAPI):
 
     def _fetch_overseas_trades(self, market: MarketInterface, dates: Optional[List[str]], limit: Int) -> List[Trade]:
         """해외 체결내역(`SPQM2103`). 응답 필드는 공식 스펙 이름(`ccls_q_p6`·`frgn_ccls_prc_p6`·`dl_clsf_nm`)이 먼저이고 국내 이름은 폴백이다.
-        체결구분은 비우면 거부되므로 명시한다. 조회일자는 미국 현지 날짜이고, 날짜를 주지 않으면 미국 날짜 기준 가장 최근 영업일이다.
+        체결구분은 비우면 거부되므로 명시한다(`1` 은 명세상 전체이고 체결 시각이 빈 행이 섞여 온다). 조회일자는 미국 현지 날짜이고, 날짜를 주지 않으면 미국 날짜 기준 가장 최근 영업일이다.
         모든 페이지를 읽고, 페이지 상한에서 잘리면 던진다.
 
         영구 실패(`_is_permanent_failure`)면 이 인스턴스에서는 다시 부르지 않는다(반복 실패는 계정 제한 사유). 해외 체결 확정이 실패해도
@@ -2469,7 +2709,7 @@ class kbsec(Exchange, ImplicitAPI):
         try:
             def request(ordr_dt: str) -> List[Dict[str, Any]]:
                 result = self._collect_tr_pages(KBSEC_TR['ORDERS_US'], {
-                    'ccls_clsf': KBSEC_CCLS_FILLED,  # 체결만. 비우면 거부된다
+                    'ccls_clsf': KBSEC_CCLS_FILLED,  # 값 `1` 은 SPQM2103 명세에서 "전체"다(2 체결, 3 미체결). 비우면 거부된다. 체결 수량이 0 인 행은 `kbsec_resolve_fills` 가 체결로 내지 않는다
                     'ordr_dt': ordr_dt,
                     'is_cd': market['id'],
                 }, lambda row: row)
@@ -2532,18 +2772,28 @@ class kbsec(Exchange, ImplicitAPI):
                 trades.append(self.parse_trade(self.extend(fill, {'date': date, 'index': index}), market))
         side_known = len([fill for _, fills in fill_days for fill in fills if fill['side'] is not None])
         warn_if_fill_side_unreadable(rows, side_known, f"체결내역 {market['symbol']}")
-        # 행 순서가 체결 순서다. `parse_trades` 는 시각·id 로 다시 정렬하는데, 체결 시각을 모르는 채로 id 문자열 순서로 섞이게 둘 수 없다.
+        # 행 순서가 체결 순서다. `parse_trades` 는 시각·id 로 다시 정렬하는데, 체결 시각이 비는 행이 있어 id 문자열 순서로 섞이게 둘 수 없다.
         return trades[-limit:] if limit is not None else trades
 
     def parse_trade(self, trade: Dict[str, Any], market: Market = None) -> Trade:
         """`kbsec_resolve_fills` 의 체결 건 하나(조회일자 `date` 와 순번 `index` 를 더한 것)를 체결로 옮긴다. id 는 `주문번호#조회일자#순번` 이고,
-        순번은 그날 그 주문 안에서 센다."""
+        순번은 그날 그 주문 안에서 센다.
+
+        체결 시각(`timestamp`, `datetime`)은 국내 체결만 채우고, 아래 조건이 모두 맞을 때만이다.
+
+        - 명세 이름은 체결통지시간(`ccls_ntc_tm`, 6자)이고 **실계좌에서 형식을 확인하지 못했다.** 숫자 6자리(시 24 미만, 분과 초 60 미만)일 때만 읽는다.
+          공백, 빈 값, 자릿수가 다른 값은 비운다. 자정으로 채우지 않는다. 분할체결의 연속 행은 같은 주문의 앞 행 시각을 물려받는다(`kbsec_resolve_fills`).
+        - 날짜는 행의 주문일자(`ordr_dt`)가 숫자 8자리면 그것이고, 아니면 그 행을 조회한 일자(`date`)다.
+        - **해외 체결(`ccls_ttm`, 8자)은 채우지 않는다.** 8자리의 뜻과 시간대(한국인지 미국 현지인지)가 명세에 없다. 지어낸 시각을 넣지 않는다.
+        """
+        order_date = trade.get('orderDate') or ''
+        row_date = order_date if re.fullmatch(r'[0-9]{8}', order_date) is not None else trade['date']
+        stamp = self.ms_stamp(kbsec_strict_kst_timestamp(row_date, trade.get('time')))
         return self.safe_trade({
             'id': f"{trade['orderId']}#{trade['date']}#{trade['index']}",
             'info': trade,
-            # 체결 시각은 응답에 있으나 형식이 확정되지 않아 읽지 않는다. 지어낸 시각을 넣지 않는다.
-            'timestamp': None,
-            'datetime': None,
+            'timestamp': stamp['timestamp'],
+            'datetime': stamp['datetime'],
             'order': trade['orderId'],
             'symbol': None if market is None else market['symbol'],
             'type': None,
@@ -3017,7 +3267,7 @@ class kbsec(Exchange, ImplicitAPI):
                 try:
                     result = self._collect_tr_pages(KBSEC_TR['TRADES_KR'], {
                         'inq_clsf': KBSEC_INQ_STOCK,  # 주식
-                        'ccls_clsf': KBSEC_CCLS_FILLED,  # 체결만. 비우면 거부된다(8654)
+                        'ccls_clsf': KBSEC_CCLS_FILLED,  # 값 `1` 은 SPQM2103 명세에서 "전체"다(2 체결, 3 미체결). 비우면 거부된다. 체결 수량이 0 인 행은 `kbsec_resolve_fills` 가 체결로 내지 않는다(8654)
                         'ordr_dt': ordr_dt,
                         'cn_clsf': KBSEC_CONT_FIRST,
                     }, lambda row: row)
@@ -3336,7 +3586,10 @@ class kbsec(Exchange, ImplicitAPI):
         date_from = kst_ymd(since) if since is not None else date_to
         result = self._collect_tr_pages(KBSEC_TR['FRAC_ORDERS_KR'], self.extend({
             'inq_strt_dt': date_from, 'inq_end_dt': date_to, 'trd_clsf': '99', 'is_cd': '', 'ordr_st': '0', 'dl_clsf': '0',
-        }, self.omit(params, 'until')), lambda row: self.extend(self.kst_stamp(pick_str(row, 'ordr_dt'), pick_str(row, 'ordr_tm')), {
+        }, self.omit(params, 'until')), lambda row: self.extend(
+            # 명세의 주문시간(`ordr_tm`)은 8자다. 6자리 숫자(`HHMMSS`)가 아니면 시각을 읽지 않는다(8자리를 `HHMMSSss` 로 풀 근거가 없다).
+            # 읽지 못하면 그날 0시로 채우지 않고 비운다. 원문은 `time` 에 있다.
+            self.ms_stamp(kbsec_strict_kst_timestamp(pick_str(row, 'ordr_dt'), pick_str(row, 'ordr_tm'))), {
             'date': pick_str(row, 'ordr_dt'),
             'time': pick_str(row, 'ordr_tm'),
             'id': pick_str(row, 'ordr_no'),
@@ -4108,6 +4361,406 @@ class kbsec(Exchange, ImplicitAPI):
                            start_date_us, end_date_us, err)
         return {'ok': True, 'rows': resolved['rows'], 'truncated': result['truncated']}
 
+    # ============ 확장 조회 ============
+
+    def _kbsec_code(self, method: str, name: str, value: Any, table: Dict[str, str]) -> str:
+        """확장 조회의 코드 인자를 명세의 코드로 바꾼다. 값이 없으면 요청 없이 `ArgumentsRequired`, 표에 없는 값이면 요청 없이 `BadRequest` 다.
+        코드를 기본값으로 정하지 않는다. 명세는 이 입력들의 예제값을 비워 두거나 뜻과 다르게 채웠다."""
+        if value is None:
+            raise ArgumentsRequired(f'{self.id} {method}() requires {name}')
+        if not isinstance(value, str) or value not in table:
+            raise BadRequest(f"{self.id} {method}() {name} 값을 지원하지 않는다: {fn.js_string(value)} ({', '.join(table)})")
+        return table[value]
+
+    def _overseas_pnl_codes(self, method: str, options: Optional[Dict[str, Any]]) -> Dict[str, str]:
+        """해외 매매손익이 받는 세 필수 입력(증거금구분·기준통화·환율적용)의 코드."""
+        if options is None:
+            raise ArgumentsRequired(f'{self.id} {method}() requires marginType, currencyBasis and exchangeRate')
+        return {
+            'margin': self._kbsec_code(method, 'marginType', options.get('marginType'), KBSEC_MARGIN_TYPE_CODE),
+            'currency': self._kbsec_code(method, 'currencyBasis', options.get('currencyBasis'), KBSEC_CURRENCY_BASIS_CODE),
+            'rate': self._kbsec_code(method, 'exchangeRate', options.get('exchangeRate'), KBSEC_EXCHANGE_RATE_BASIS_CODE),
+        }
+
+    def fetch_overseas_stock_master(self, symbol: str, params: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+        """해외 종목 마스터(`SIAM4983`, 종목관리). 응답 필드는 ISO코드, SEDOL, 해외거래소, 통화, 호가단위, 매매단위, 소수점매매 여부, 매매제한이다.
+
+        `symbol` 은 통합 심볼(`NVDA/USD`)이나 티커다. 공식 샘플의 입력은 표준종목코드(`stnd_is_cd`) 한 필드이고 그 자리에 **티커**를 넣는다(실계좌에서 확인하지 못했다).
+        없으면 요청 전에 `ArgumentsRequired`, 국내 종목이면 `NotSupported` 다. `params` 로 입력표의 다른 필드를 더 줄 수 있다(입력 이름에 드는 키만 문자열로 보내고
+        나머지는 버리고 경고한다). `stnd_is_cd` 는 `symbol` 로 정하므로 `params` 로 덮지 못한다. 값이 전부 빈 행은 거르고, 걸러낸 뒤 행이 없으면 빈 목록이다.
+        행의 `code` 는 출력의 `symbl_is_cd`(티커)를 먼저 읽는다. `standardCode` 는 출력의 `stnd_is_cd`(예 `US67066G1040`)다. `fractional` 은 `dcml_trd_f` 원문이다 —
+        값의 뜻이 명세에 없다. 공식 샘플에서 소수점 매매가 되는 종목이 `'1'` 이었고, 빈 행의 값은 공백 1자다. 이 메서드의 결과로 `fetch_markets` 나 `has` 를 채우지 않는다.
+        """
+        params = {} if params is None else params
+        if symbol is None or fn.js_string(symbol).strip() == '':
+            raise ArgumentsRequired(f'{self.id} fetchOverseasStockMaster() requires a symbol argument')
+        market = self.market(symbol)
+        if not self._is_us(market):
+            raise NotSupported(f'{self.id} fetchOverseasStockMaster() 는 미국 종목만 지원한다: {symbol}')
+        inputs = KBSEC_TR_INPUTS[KBSEC_TR['MASTER_OVERSEAS']]
+        request: Dict[str, Any] = {}
+        ignored: List[str] = []
+        for key, value in params.items():
+            if key == 'stnd_is_cd':
+                continue
+            if key not in inputs:
+                ignored.append(key)
+            elif value is not None:
+                request[key] = fn.js_string(value)
+        if len(ignored) > 0:
+            logger.warning('[kbsec] 종목관리 입력 필드 이름에 없는 params 키를 보내지 않았다: trCode=%s ignored=%s', KBSEC_TR['MASTER_OVERSEAS'], ignored)
+        request['stnd_is_cd'] = market['id']
+        body = self._call_tr(KBSEC_TR['MASTER_OVERSEAS'], request, True)
+        grid = pick_grid(body, lambda first: 'shrt_is_cd' in first or 'stnd_is_cd' in first)
+        out: List[Dict[str, Any]] = []
+        for row in drop_blank_rows(KBSEC_TR['MASTER_OVERSEAS'], grid['rows']):
+            code = pick_str(row, 'symbl_is_cd', 'shrt_is_cd')
+            currency = pick_str(row, 'dl_crncy_cd', 'crncy_cd')
+            out.append({
+                'symbol': f'{code}/USD' if code != '' and currency == 'USD' else None,
+                'code': code,
+                'standardCode': pick_str(row, 'stnd_is_cd'),
+                'name': pick_str(row, 'hngl_is_nm'),
+                'englishName': pick_str(row, 'eng_is_nm'),
+                'exchange': pick_str(row, 'frex_cd', 'frgn_stk_krx_cd'),
+                'currency': currency,
+                'fractional': pick_str(row, 'dcml_trd_f'),
+                'info': row,
+            })
+        return out
+
+    def fetch_total_asset_valuation(self, query: Dict[str, Any], params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """총 자산평가 내역(`SSQM0009`). 조회구분(`inquiryBy`), 조회기준(`basis`), 유가증권구분(`securities`)이 모두 필수 입력이고 명세에 기본값이 없어 하나라도
+        빠지면 요청 없이 `ArgumentsRequired` 다. 상장폐지종목제외여부(`lstng_dscnt_is_xcl_f`)와 설명이 없는 입력은 비워 보낸다. 조회일자는 `date`(ms)를 주면 한국 날짜로 보낸다.
+
+        머리 필드와 행을 읽는다. 고객명, 계좌번호, 계좌별명은 통합 필드로 올리지 않고 `info` 에만 둔다. 연속키가 없어 한 번만 부른다.
+        실계좌(2026-09-24)에서 이 계좌는 API 권한이 없었다(I446). 권한이 있는 계좌에서 확인하지 못했고, 고객이 조회구분에 무엇을 보내야 하는지 명세에 없다.
+        """
+        method = 'fetchTotalAssetValuation'
+        if query is None:
+            raise ArgumentsRequired(f'{self.id} {method}() requires inquiryBy, basis and securities')
+        date = query.get('date')
+        body = self._call_tr(KBSEC_TR['ASSET_VALUATION_TOTAL'], self.extend({
+            'inq_clsf': self._kbsec_code(method, 'inquiryBy', query.get('inquiryBy'), KBSEC_INQUIRY_BY_CODE),
+            'inq_std_clsf': self._kbsec_code(method, 'basis', query.get('basis'), KBSEC_VALUATION_BASIS_CODE),
+            'scrts_ccd': self._kbsec_code(method, 'securities', query.get('securities'), KBSEC_VALUATION_SECURITIES_CODE),
+            'inq_dt': kst_ymd(date) if date is not None else '',
+            'lstng_dscnt_is_xcl_f': '',
+        }, params), True)
+        return {
+            'date': pick_str(body, 'inq_dt'),
+            'time': pick_str(body, 'inq_micro_ttm'),
+            'customerGradeName': pick_str(body, 'cs_grd_nm'),
+            'investmentProfileName': pick_str(body, 'cs_invst_dspstn_nm'),
+            'recommendableName': pick_str(body, 'invst_rcmnd_psbl_f_nm'),
+            'infoProvisionName': pick_str(body, 'info_ofr_clsf_nm'),
+            'title': pick_str(body, 'title'),
+            'rows': [{
+                'code': pick_str(row, 'is_cd'),
+                'name': pick_str(row, 'is_nm'),
+                'productTypeName': pick_str(row, 'gds_typ_dtls_nm'),
+                'securitiesKindName': pick_str(row, 'scrts_knd_nm'),
+                'quantity': pick_num(row, 'blnc_q'),
+                'averagePrice': pick_num(row, 'byng_avr_prc_p6'),
+                'purchaseAmount': pick_num(row, 'byng_amt'),
+                'valuationAmount': pick_num(row, 'val_amt'),
+                'price': pick_num(row, 'now_prc_p6'),
+                'pnl': pick_num(row, 'val_pl'),
+                'pnlRate': pick_num(row, 'val_yld_p2'),
+                'weight': pick_num(row, 'val_sgrvt_p2'),
+                'info': row,
+            } for row in pick_array(body)],
+            'info': body,
+        }
+
+    def fetch_holding_quantities(self, params: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+        """국내 보유주식별 수량(`SSQM1801`). 내부 잔고 조회가 쓰는 호출과 같다 — 조회구분 `1`, 시장시간구분 `1`(정규시장)이고, 다음키(`nxt_key`)를 끝까지 따라간다.
+        주문가능수량(`orderable`)과 일반수량(`general`)만 주고, 두 값의 관계(매도 뒤 결제대기 등)는 해석하지 않는다. 해석은 `fetch_balance` 가 한다.
+        연속조회가 상한(`options['holdingsMaxPages']`)에 걸려 목록이 잘렸으면 일부만 돌려주지 않고 `BadResponse` 다.
+        `params` 는 요청 본문에 합친다(기본 입력을 덮을 수 있다).
+        """
+        def parse(row: Dict[str, Any]) -> Dict[str, Any]:
+            code = kbsec_normalize_code(pick_str(row, 'is_no'))
+            return {
+                'symbol': f'{code}/KRW',
+                'code': code,
+                'name': pick_str(row, 'is_nm'),
+                'orderable': pick_num(row, 'ordr_psbl_q'),
+                'general': pick_num(row, 'gnrl_q'),
+                'info': row,
+            }
+
+        result = self._collect_tr_pages(KBSEC_TR['HOLDINGS'], self.extend({
+            'inq_clsf': KBSEC_INQ_STOCK, 'mkt_tm_ccd': KBSEC_SESSION_REGULAR,
+        }, params), parse, None, pick_array, 'nxt_key', True)
+        if result['truncated']:
+            raise BadResponse(f"{self.id} 보유주식 연속조회가 상한(options.holdingsMaxPages)에 걸려 목록이 잘렸다({len(result['rows'])}행). 일부만 돌려주지 않는다")
+        return result['rows']
+
+    def fetch_overseas_pnl_today(self, date: int, options: Dict[str, Any], params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """해외 당일매매손익(`SPQM2206`). `date`(ms)를 **미국 현지 일자**로 바꿔 보낸다(해외 정산 `SPQM2205` 와 같은 날짜 변환).
+
+        증거금구분(`marginType`), 기준통화(`currencyBasis`), 환율적용(`exchangeRate`)은 필수이고 기본값이 없다. 빠지면 요청 없이 `ArgumentsRequired` 다.
+        **금액의 통화는 `currencyBasis` 가 정한다.** 종목 행에 통화코드가 없고 통화로 환산하지 않으므로 결과에 `currencyBasis` 를 함께 싣는다.
+        거래구분은 `tradeType` 이고 기본은 전체다. 해외거래소구분코드와 표준종목코드는 비워 보내 전체를 받는다.
+
+        응답에 같은 필드 이름을 가진 그리드가 여럿이라 첫 배열을 집지 않는다. 종목 행은 `shrt_is_cd` 가 있는 그리드에서, 시장별 그리드는 통화코드는
+        있고 종목코드는 없는 그리드에서 읽는다. 값이 전부 빈 행은 거르고 경고한다(실계좌 2026-09-24 에 매매가 없는 날 I749 와 빈 행 89개가 왔다).
+        머리(`summary`)와 시장별 그리드(`markets`)는 원문이고 첫 쪽 기준이다. 연속조회는 끝까지 따라가고 상한에 걸리면 `truncated` 다.
+        실계좌에서 값이 있는 응답을 확인하지 못했다(그날은 매매가 없었다).
+        """
+        params = {} if params is None else params
+        method = 'fetchOverseasPnlToday'
+        if date is None:
+            raise ArgumentsRequired(f'{self.id} {method}() requires a date argument')
+        codes = self._overseas_pnl_codes(method, options)
+        trade_type_option = options.get('tradeType')
+        trade_type = self._kbsec_code(method, 'tradeType', trade_type_option if trade_type_option is not None else 'all', KBSEC_PNL_TRADE_TYPE_CODE)
+        first: Dict[str, Any] = {}
+
+        def rows_of(body: Dict[str, Any]) -> List[Dict[str, Any]]:
+            first.setdefault('body', body)
+            return pick_grid(body, lambda head: 'shrt_is_cd' in head)['rows']
+
+        result = self._collect_tr_pages(KBSEC_TR['PNL_TODAY_US'], self.extend({
+            'ordr_dt': et_ymd(date),
+            'frgn_krx_ccd': '',
+            'stnd_is_cd': '',
+            'std_crncy_f': codes['currency'],
+            'exch_r_aplc_f': codes['rate'],
+            'frgn_stk_mgn_ccd': codes['margin'],
+            'dl_clsf': trade_type,
+        }, params), lambda row: row, None, rows_of, 'nxt_key', True)
+        head = first.get('body') or {}
+        rows: List[Dict[str, Any]] = []
+        for row in drop_blank_rows(KBSEC_TR['PNL_TODAY_US'], result['rows']):
+            code = pick_str(row, 'shrt_is_cd')
+            rows.append({
+                'symbol': f'{code}/USD' if code != '' and pick_str(row, 'frgn_krx_ccd') == 'US' else None,
+                'code': code,
+                'name': pick_str(row, 'shrt_is_nm'),
+                'quantity': pick_num(row, 'ccls_q_p6'),
+                'price': pick_num(row, 'frgn_ccls_prc_p6'),
+                'averagePrice': pick_num(row, 'byng_avr_prc_p6'),
+                'pnl': pick_num(row, 'fcrncy_pl_amt_p2'),
+                'info': row,
+            })
+        return {
+            'currencyBasis': options.get('currencyBasis'),
+            'marginType': options.get('marginType'),
+            'summary': kbsec_raw_fields(head),
+            'markets': pick_grid(head, lambda grid: 'crncy_cd' in grid and 'shrt_is_cd' not in grid)['rows'],
+            'rows': rows,
+            'truncated': result['truncated'],
+            'info': head,
+        }
+
+    def fetch_overseas_pnl_period(self, since: int, until: int, options: Dict[str, Any], params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """해외 기간별매매손익(`SPQM2207`). `since`와 `until`(ms)을 **미국 현지 일자**로 바꿔 보낸다. 둘 다 필수다.
+        필수 입력(증거금구분, 기준통화, 환율적용)과 금액의 통화는 `fetch_overseas_pnl_today` 와 같다. 거래구분(`dl_clsf`)은 명세에 설명이 없어 `tradeType` 을
+        주지 않으면 비워 보낸다. 주면 `SPQM2206` 설명의 코드표(0 전체, 1 일반, 2 소수점)를 쓴다. 이 TR 에서 그 뜻인지는 확인하지 못했다.
+
+        행(일자·시장별)은 주문일자(`ordr_dt`)가 있는 그리드에서 읽고, 시장별 합계 그리드는 `markets` 에 원문으로 둔다. 값이 전부 빈 행은 거르고 경고한다.
+        **I749(해외주식 매매손익 내역이 없습니다)가 업무 오류(`processFlag B`)로 오면 빈 결과로 보지 않고 그대로 던진다.** 실계좌(2026-09-24)에서 체결이 93건
+        있는 30일 구간을 입력을 바꿔 여섯 번 불러도 모두 이 오류였고, 어떤 입력이 행을 주는지 확인하지 못했다.
+        """
+        params = {} if params is None else params
+        method = 'fetchOverseasPnlPeriod'
+        if since is None:
+            raise ArgumentsRequired(f'{self.id} {method}() requires a since argument')
+        if until is None:
+            raise ArgumentsRequired(f'{self.id} {method}() requires an until argument')
+        codes = self._overseas_pnl_codes(method, options)
+        trade_type_option = options.get('tradeType')
+        trade_type = self._kbsec_code(method, 'tradeType', trade_type_option, KBSEC_PNL_TRADE_TYPE_CODE) if trade_type_option is not None else ''
+        first: Dict[str, Any] = {}
+
+        def rows_of(body: Dict[str, Any]) -> List[Dict[str, Any]]:
+            first.setdefault('body', body)
+            return pick_grid(body, lambda head: 'ordr_dt' in head)['rows']
+
+        result = self._collect_tr_pages(KBSEC_TR['PNL_PERIOD_US'], self.extend({
+            'strt_ordr_dt': et_ymd(since),
+            'end_ordr_dt': et_ymd(until),
+            'frgn_krx_ccd': '',
+            'stnd_is_cd': '',
+            'std_crncy_f': codes['currency'],
+            'exch_r_aplc_f': codes['rate'],
+            'frgn_stk_mgn_ccd': codes['margin'],
+            'dl_clsf': trade_type,
+        }, params), lambda row: row, None, rows_of, 'nxt_key', True)
+        head = first.get('body') or {}
+        rows = [{
+            'date': pick_str(row, 'ordr_dt'),
+            'marketName': pick_str(row, 'mkt_clsf_nm'),
+            'exchange': pick_str(row, 'frgn_krx_ccd'),
+            'currency': pick_str(row, 'crncy_cd'),
+            'buyCost': pick_num(row, 'b_svcst1_p2'),
+            'sellCost': pick_num(row, 's_svcst1_p2'),
+            'tax': pick_num(row, 'frgn_dl_tx_p4'),
+            'tradePnl': pick_num(row, 'fcrncy_trd_pl_sum_p2'),
+            'profitPnl': pick_num(row, 'fcrncy_prft_pl_sum_p2'),
+            'info': row,
+        } for row in drop_blank_rows(KBSEC_TR['PNL_PERIOD_US'], result['rows'])]
+        return {
+            'currencyBasis': options.get('currencyBasis'),
+            'marginType': options.get('marginType'),
+            'summary': kbsec_raw_fields(head),
+            'markets': pick_grid(head, lambda grid: 'crncy_cd' in grid and 'ordr_dt' not in grid)['rows'],
+            'rows': rows,
+            'truncated': result['truncated'],
+            'info': head,
+        }
+
+    def _on_order_date(self, since: Int, request: Callable[[str], Any]) -> Any:
+        """조회일자를 정해 `request` 를 부른다. `since` 가 있으면 그 한국 날짜로, 없으면 KB 영업일 기준 오늘로 부른다(휴장일이면 `_call_on_business_date` 가 되감는다)."""
+        return request(kst_ymd(since)) if since is not None else self._call_on_business_date(request)
+
+    def _domestic_symbol_of(self, raw: str) -> Optional[str]:
+        """국내 종목 코드(표준종목코드·ISIN 도 받는다)를 통합 심볼로. 국내 종목 모양이 아니면 `None` 이다."""
+        code = kbsec_normalize_code(raw)
+        return f'{code}/KRW' if code != '' and kbsec_market_of(code) == 'KR' else None
+
+    def fetch_order_execution_status(self, since: Int = None, options: Optional[Dict[str, Any]] = None,
+                                           params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """주문체결현황(`SSQM0832`). 체결, 미체결, 전체를 `options['filter']`(기본 전체)로, 조회 범위를 `options['scope']`(기본 전체)로 고른다. 조회일자는 `since`(ms)의 한국
+        날짜이고 없으면 한국 영업일 기준 오늘이다. 연속구분(`cn_clsf`)은 첫 쪽 `0`, 다음 쪽부터 `1` 이고 다음키(`nxt_key`)로 끝까지 따라간다(상한에 걸리면 `truncated`).
+        결과는 `{'rows', 'truncated'}` 다.
+
+        행은 원문(`info`)과 뜻이 분명한 필드(주문번호, 종목, 방향, 수량, 가격)다. 통합 미체결 조회(`fetch_open_orders`)는 이 TR 을 쓰지 않는다(`SSQM2341` 이다).
+        권한이 없는 계정은 I446 이다(실계좌 2026-09-24). 첫 I446 뒤에는 이 인스턴스가 요청 없이 같은 오류를 다시 던진다.
+        """
+        method = 'fetchOrderExecutionStatus'
+        options = {} if options is None else options
+        params = {} if params is None else params
+        filter_option, scope_option = options.get('filter'), options.get('scope')
+        ccd = self._kbsec_code(method, 'filter', filter_option if filter_option is not None else 'all', KBSEC_EXECUTION_FILTER_CODE)
+        inq_ccd = self._kbsec_code(method, 'scope', scope_option if scope_option is not None else 'all', KBSEC_EXECUTION_SCOPE_CODE)
+
+        def parse(row: Dict[str, Any]) -> Dict[str, Any]:
+            # 주문시간이 6자리 숫자(`HHMMSS`)가 아니면 그날 0시로 채우지 않고 비운다.
+            return self.extend(self.ms_stamp(kbsec_strict_kst_timestamp(pick_str(row, 'ordr_dt'), pick_str(row, 'ordr_tm'))), {
+                'id': pick_str(row, 'ordr_no'),
+                'symbol': self._domestic_symbol_of(pick_str(row, 'stnd_is_cd')),
+                'name': pick_str(row, 'hngl_shrt_nm'),
+                'side': _kbsec_two_digit_side(pick_str(row, 'trd_dl_ccd')),
+                'amount': pick_num(row, 'ordr_q'),
+                'filled': pick_num(row, 'tl_ccls_q'),
+                'remaining': pick_num(row, 'nccls_q'),
+                'price': pick_num(row, 'ordr_uprc'),
+                'average': pick_num(row, 'mkti_ccls_uprc'),
+                'info': row,
+            })
+
+        def request(ordr_dt: str) -> Dict[str, Any]:
+            return self._collect_tr_pages(KBSEC_TR['ORDERS_KR'], self.extend({
+                'ccd': ccd, 'inq_ccd': inq_ccd, 'cn_clsf': KBSEC_CONT_FIRST, 'ordr_dt': ordr_dt,
+            }, params), parse, None, pick_array, 'nxt_key', True)
+
+        return cast(Dict[str, Any], self._on_order_date(since, request))
+
+    def fetch_realtime_order_executions(self, since: Int = None, options: Optional[Dict[str, Any]] = None,
+                                              params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """실시간 주식 체결·미체결(`SSQM0833`). `options` 의 `filter`(기본 전체), `side`(기본 전체), `sort`(기본 내림차순)와 종목(`symbol`, 국내만, 없으면 전체)을 고른다.
+        조회일자는 `since`(ms)의 한국 날짜이고 없으면 한국 영업일 기준 오늘이다. 특화주문구분(`spclz_ordr_ccd`, 퇴직연금 계좌용)과 주문번호는 비워 보낸다.
+
+        **연속키가 없어 한 번만 부른다. 결과가 잘려도 알 수 없다.** 머리(`summary`)의 총주문수량, 총체결수량과 행의 합을 맞춰 보는 것은 호출하는 쪽이 한다.
+        권한이 없는 계정은 I446 이다(실계좌 2026-09-24). 첫 I446 뒤에는 이 인스턴스가 요청 없이 같은 오류를 다시 던진다.
+        """
+        method = 'fetchRealtimeOrderExecutions'
+        options = {} if options is None else options
+        params = {} if params is None else params
+        filter_option, side_option, sort_option = options.get('filter'), options.get('side'), options.get('sort')
+        ccls = self._kbsec_code(method, 'filter', filter_option if filter_option is not None else 'all', KBSEC_REALTIME_FILTER_CODE)
+        trd = self._kbsec_code(method, 'side', side_option if side_option is not None else 'all', KBSEC_REALTIME_SIDE_CODE)
+        srt = self._kbsec_code(method, 'sort', sort_option if sort_option is not None else 'desc', KBSEC_REALTIME_SORT_CODE)
+        is_cd = ''
+        if options.get('symbol') is not None:
+            market = self.market(options['symbol'])
+            if self._is_us(market):
+                raise NotSupported(f"{self.id} {method}() 는 국내 종목만 지원한다: {options['symbol']}")
+            is_cd = market['id'] or ''
+
+        def request(ordr_dt: str) -> Dict[str, Any]:
+            return self._call_tr(KBSEC_TR['REALTIME_EXECUTIONS_KR'], self.extend({
+                'is_cd': is_cd, 'ccls_clsf': ccls, 'trd_clsf': trd, 'srt_clsf': srt, 'ordr_dt': ordr_dt, 'ordr_no': '', 'spclz_ordr_ccd': '',
+            }, params), True)
+
+        body = cast(Dict[str, Any], self._on_order_date(since, request))
+        return {
+            'summary': kbsec_raw_fields(body),
+            'rows': [{
+                'id': pick_str(row, 'ordr_no'),
+                'originalId': pick_str(row, 'orgn_ordr_no'),
+                'symbol': self._domestic_symbol_of(pick_str(row, 'is_cd')),
+                'name': pick_str(row, 'is_nm'),
+                'side': _kbsec_two_digit_side(pick_str(row, 'trd_dl_ccd')),
+                'amount': pick_num(row, 'ordr_q'),
+                'price': pick_num(row, 'ordr_prc'),
+                'filled': pick_num(row, 'ccls_q'),
+                'filledPrice': pick_num(row, 'ccls_prc'),
+                'remaining': pick_num(row, 'nccls_rv'),
+                'time': pick_str(row, 'ordr_ttm'),
+                'info': row,
+            } for row in pick_array(body)],
+            'info': body,
+        }
+
+    def fetch_currency_deposits(self, options: Dict[str, Any], params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """계좌예수금변동현황(`SPQM2220`). 통화별 외화예수금과 익일·익익일·익익익일 예수금을 준다. 환율적용(`exchangeRate`)이 필수이고 기본값이 없다
+        (명세의 예제값이 비어 있다). 빠지면 요청 없이 `ArgumentsRequired` 다. 통화별 그리드는 `fcrncy_ndy_tfnd_p2` 가 있는 그리드에서 읽고, 머리의 배열이 아닌
+        필드는 `summary` 원문이다. 연속키가 없어 한 번만 부른다. 실계좌(2026-09-24)에서 이 계좌는 API 권한이 없었다(I446). 값이 있는 응답을 확인하지 못했다.
+        """
+        method = 'fetchCurrencyDeposits'
+        if options is None:
+            raise ArgumentsRequired(f'{self.id} {method}() requires exchangeRate')
+        body = self._call_tr(KBSEC_TR['DEPOSIT_CHANGES_US'], self.extend({
+            'exch_r_aplc_f': self._kbsec_code(method, 'exchangeRate', options.get('exchangeRate'), KBSEC_EXCHANGE_RATE_BASIS_CODE),
+        }, params), True)
+        return {
+            'summary': kbsec_raw_fields(body),
+            'rows': [{
+                'currency': pick_str(row, 'crncy_cd'),
+                'deposit': pick_num(row, 'fcrncy_tfnd'),
+                'depositD1': pick_num(row, 'fcrncy_ndy_tfnd_p2'),
+                'depositD2': pick_num(row, 'fcrncy_nxt_ndy_tfnd_p2'),
+                'depositD3': pick_num(row, 'fcrncy_nxt_nxt_ndy_tfnd_p2'),
+                'settlement': pick_num(row, 'fcrncy_stmt_amt'),
+                'info': row,
+            } for row in pick_grid(body, lambda head: 'fcrncy_ndy_tfnd_p2' in head)['rows']],
+            'info': body,
+        }
+
+    def fetch_overseas_balance_valuation(self, options: Dict[str, Any], params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """계좌잔고 평가(통화별예수금, `SPQO2226`). 기준통화(`currencyBasis`)와 환율적용(`exchangeRate`)이 필수이고 기본값이 없다. 빠지면 요청 없이
+        `ArgumentsRequired` 다. **금액의 통화는 `currencyBasis` 가 정하며** 결과에 함께 싣는다. 연속여부(`cn_f`)는 비워 보낸다.
+        통화별 그리드는 `crncy_clsf_nm` 이 있는 그리드에서 읽고, 머리의 배열이 아닌 필드(총자산 환산평가금액 등)는 `summary` 원문이다. 연속키가 없어 한 번만 부른다.
+        `fetch_balance` 가 쓰는 `SPQM2226` 과 별개 TR 이고 `fetch_balance` 는 이 TR 을 부르지 않는다. 실계좌(2026-09-24)에서 이 계좌는 API 권한이 없었다(I446).
+        """
+        method = 'fetchOverseasBalanceValuation'
+        if options is None:
+            raise ArgumentsRequired(f'{self.id} {method}() requires currencyBasis and exchangeRate')
+        body = self._call_tr(KBSEC_TR['BALANCE_VALUATION_US'], self.extend({
+            'std_crncy_f': self._kbsec_code(method, 'currencyBasis', options.get('currencyBasis'), KBSEC_CURRENCY_BASIS_CODE),
+            'exch_r_aplc_f': self._kbsec_code(method, 'exchangeRate', options.get('exchangeRate'), KBSEC_EXCHANGE_RATE_BASIS_CODE),
+            'cn_f': '',
+        }, params), True)
+        return {
+            'currencyBasis': options.get('currencyBasis'),
+            'summary': kbsec_raw_fields(body),
+            'rows': [{
+                'currencyName': pick_str(row, 'crncy_clsf_nm'),
+                'deposit': pick_num(row, 'tfnd'),
+                'margin': pick_num(row, 'mgn_p2'),
+                'orderable': pick_num(row, 'ordr_psbl_amt_p2'),
+                'withdrawable': pick_num(row, 'o_amt_psbl_amt_p2'),
+                'depositValuation': pick_num(row, 'tfnd_val_amt'),
+                'exchangeRate': pick_num(row, 'std_exch_r'),
+                'info': row,
+            } for row in pick_grid(body, lambda head: 'crncy_clsf_nm' in head)['rows']],
+            'info': body,
+        }
+
     # 생성자가 붙이는 camelCase 별칭을 타입 검사기에 알린다. 빠지거나 남는 줄은 test_base.py 가 잡는다.
     if TYPE_CHECKING:
         handleErrors = handle_errors
@@ -4187,6 +4840,15 @@ class kbsec(Exchange, ImplicitAPI):
         fetchRealizedPnlBySymbol = fetch_realized_pnl_by_symbol
         fetchDomesticSettlements = fetch_domestic_settlements
         fetchOverseasSettlements = fetch_overseas_settlements
+        fetchOverseasStockMaster = fetch_overseas_stock_master
+        fetchTotalAssetValuation = fetch_total_asset_valuation
+        fetchHoldingQuantities = fetch_holding_quantities
+        fetchOverseasPnlToday = fetch_overseas_pnl_today
+        fetchOverseasPnlPeriod = fetch_overseas_pnl_period
+        fetchOrderExecutionStatus = fetch_order_execution_status
+        fetchRealtimeOrderExecutions = fetch_realtime_order_executions
+        fetchCurrencyDeposits = fetch_currency_deposits
+        fetchOverseasBalanceValuation = fetch_overseas_balance_valuation
         fetchMarketableBuyPrice = fetch_marketable_buy_price
         createOrder = create_order
         createTriggerOrder = create_trigger_order
@@ -4194,3 +4856,5 @@ class kbsec(Exchange, ImplicitAPI):
         editOrder = edit_order
         cancelOrder = cancel_order
         cancelAllOrders = cancel_all_orders
+        cancelFractionalOrder = cancel_fractional_order
+        cancelOverseasFractionalOrder = cancel_overseas_fractional_order

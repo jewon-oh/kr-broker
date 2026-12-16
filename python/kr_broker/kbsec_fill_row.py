@@ -7,6 +7,16 @@ TypeScript 판 `ts/src/kbsec/kbsec-fill-row.ts` 와 같다. 필드 표와 실응
 - 헤더 없이 온 연속 행(페이지 경계 등)은 귀속할 곳이 없어 식별자를 비운 채 내보내고 소비처가 버린다. 덜 세는 쪽이라 유령청산으로 이어지지 않는다.
 - 방향은 구분명(`trd_dl_ccd_nm`·`dl_clsf_nm`)에 `매도` 가 있으면 매도, `매수` 가 있으면 매수다. `ordr_typ_cd` 는 방향 축으로 쓰지 않는다.
 
+## 체결 시각
+
+국내 `ccls_ntc_tm`(체결통지시간, 6자)은 명세 이름이 "체결통지시간" 이고 **실계좌에서 형식을 확인하지 못했다.** 숫자 6자리일 때만 시각으로 읽는다
+(읽는 쪽은 `kbsec_strict_kst_timestamp`). 실서버 원문은 첫 행과 연속 행 모두 공백 6자로 온 적이 있어, 비었다고 자정으로 채우지 않는다.
+분할체결의 연속 행은 시각이 비어 올 수 있어 `kbsec_resolve_fills` 가 같은 주문의 앞 행 시각을 물려준다.
+날짜는 행의 `ordr_dt`(8자리 숫자일 때)가 있으면 그것이고, 아니면 조회한 일자다(`orderDate` 는 원문만 싣는다).
+
+**해외 SPQM2103 의 `ccls_ttm`(8자)은 시각으로 읽지 않는다.** 8자리가 무슨 형식인지, 어느 시간대인지 명세에 없다. 지어내지 않는 쪽을 택해
+해외 체결의 `fillTime` 은 항상 비어 있다. `seq`(순서 용도)에만 원문을 남긴다.
+
 결과 사전의 키는 TypeScript 판과 같은 camelCase 다. 체결 건(`kbsec_resolve_fills` 의 결과)은 `Trade.info` 로 나간다.
 """
 
@@ -73,6 +83,10 @@ def parse_kbsec_domestic_fill_row(row: Mapping[str, Any]) -> Dict[str, Any]:
         'price': price,
         'cost': _cost_of(row, filled_qty, price),
         'seq': str_of(row, 'ccls_ntc_tm', 'ordr_tm'),
+        # 체결통지시간 원문(6자). 주문시각 폴백이 없다 — 주문 시각은 체결 시각이 아니다. 없으면 ''.
+        'fillTime': str_of(row, 'ccls_ntc_tm'),
+        # 행의 주문일자 원문(`ordr_dt`, 8자). 없으면 ''.
+        'orderDate': str_of(row, 'ordr_dt'),
         'amended': _is_amended(row),
         'continuation': order_no['continuation'],
     }
@@ -94,6 +108,9 @@ def parse_kbsec_overseas_fill_row(row: Mapping[str, Any]) -> Dict[str, Any]:
         'price': price,
         'cost': _cost_of(row, filled_qty, price),
         'seq': str_of(row, 'ccls_ttm', 'ordr_ttm'),
+        # `ccls_ttm`(8자)의 형식과 시간대(한국/미국 현지)가 명세에 없다. 시각으로 읽지 않는다.
+        'fillTime': '',
+        'orderDate': '',
         'amended': _is_amended(row),
         'continuation': order_no['continuation'],
     }
@@ -143,12 +160,25 @@ def kbsec_resolve_fills(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
     수량은 건별이라 차분도 중복 제거도 하지 않는다. 헤더 없이 시작하는 연속 행은 식별자를 비운 채 내보내고 소비처가 버린다.
     수량이 0 이하인 행은 내지 않는다. 단가 0 인 체결은 그대로 내고, 버릴지는 소비처가 정한다.
+
+    연속 행의 체결 시각(`time`)과 주문일자(`orderDate`)가 비어 있으면 **바로 앞 행**의 값을 물려받는다. 앞 행이 연속 행이었다면 그 행이 물려받은 값이다.
+    앞 행도 비어 있으면 비운다. 헤더 행은 물려받지 않는다(다른 주문의 시각을 가져오지 않는다).
     """
     out: List[Dict[str, Any]] = []
     header: Optional[Dict[str, Any]] = None
+    time = ''
+    order_date = ''
     for r in rows:
         if not r['continuation']:
             header = r
+            time = r['fillTime']
+            order_date = r['orderDate']
+        else:
+            # 연속 행의 시각이 비면 같은 주문의 앞 행 값을 쓴다. 자기 값이 있으면(형식이 이상해도) 그 값이 이후 연속 행에 이어진다.
+            if r['fillTime'] != '':
+                time = r['fillTime']
+            if r['orderDate'] != '':
+                order_date = r['orderDate']
         owner = header if r['continuation'] else r
         if not r['filledQty'] > 0:
             continue
@@ -159,5 +189,8 @@ def kbsec_resolve_fills(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
             'qty': r['filledQty'],
             'price': r['price'],
             'cost': r['filledQty'] * r['price'] if r['price'] > 0 else 0,
+            # 헤더 없이 시작한 연속 행은 귀속할 주문이 없으므로 앞 행에서 물려받을 값도 없다(`time`, `orderDate` 가 '' 로 시작한다).
+            **({'time': time} if time != '' else {}),
+            **({'orderDate': order_date} if order_date != '' else {}),
         })
     return out

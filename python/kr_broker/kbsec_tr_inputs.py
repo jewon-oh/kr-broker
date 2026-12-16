@@ -23,8 +23,19 @@ KBSEC_TR_INPUTS: Dict[str, Tuple[str, ...]] = {
     'IVS11560': ('info_ccd', 'mkt_clsf', 'chrt_clsf', 'minute_tck_indx', 'is_cd', 'inq_clsf', 'strt_dy', 'inq_cnt'),
     # 주식시간대별추이
     'IVU10080': ('excg_clsf', 'is_cd', 'ovtm_mkt_clsf', 'inq_cnt'),
-    # 종목관리(마스터)
-    'SIAM4983': (),
+    # 종목관리(해외 종목 마스터). 공식 명세 파일은 입력을 비워 두었지만 원본의 입력 필드 수(`inputFieldCount`)는 121 이다. 출력 레코드 필드에서 공통 출력(`o_*`) 셋을 뺀 수와 같고,
+    # 레코드가 둘이라 같은 이름이 두 번씩 나온다. 이름은 한 번만 적는다(JSON 본문은 키가 하나다). 순서는 첫 등장 순서다.
+    'SIAM4983': (
+        'stnd_is_cd', 'iso_cd', 'shrt_is_cd', 'symbl_is_cd', 'slf_is_cd', 'hngl_is_nm', 'eng_is_nm', 'fcrncy_scrt_knd_cd', 'dl_mkt_ccd',
+        'frex_cd', 'mrkt_ccd', 'sedol_cd', 'isng_ntn_cd', 'crncy_cd', 'stmt_crncy_cd', 'lnd_cd', 'scrt_grp_id', 's_unt_q', 'b_unt_q',
+        'frgn_stk_ulmt_prc_p6', 'frgn_stk_llmt_prc_p6', 'frgn_stk_bdy_cls_prc_p6', 'fcrncy_scrt_pr_vl_prc', 'lstng_dt', 'lstng_stk_q',
+        'trd_rstn_ccd', 'trd_rstn_strt_dt', 'trd_rstn_end_dt', 'io_rstn_ccd', 'io_rstn_strt_dt', 'io_rstn_end_dt', 's_askprc_unt_p6',
+        'b_askprc_unt_p6', 'askprc_unt_typ', 'scrt_kp_ccd', 'prfstk_f', 'dl_crncy_cd', 'symbl_blmgrg_cd', 'symbl_rtrs_cd', 'csh_mgn_r',
+        'dcml_trd_f', 'frsd_instk_cnvr_psbl_f', 'grid_cnt', 'frgn_stk_sprc_p6', 'trd_rstn_hndl_rsn', 'ptp_is_f', 'ptp_txtn_f', 'qn_isng_f',
+        'rgt_trd_rstn_cd', 'rgt_trd_rstn_rsn', 'rgt_io_stk_rstn_cd', 'rgt_io_stk_rstn_rsn', 'qn_pu_dt', 'qn_pu_end_dt',
+        'rgt_trd_rstn_strt_dt', 'rgt_trd_rstn_end_dt', 'frgn_stk_krx_cd', 'fcr_scrt_knd_dtls_cd', 'frsk_onl_trd_rstn_ccd', 'sngl_is_etp_f',
+        'lvrg_vl_p7',
+    ),
     # 장운영상태 조회
     'SZQM0771': (),
     # 공휴일관리
@@ -125,6 +136,8 @@ KBSEC_TR_INPUTS: Dict[str, Tuple[str, ...]] = {
     'SPQN3390': (),
     # 매매정산현황상세(원마켓플러스) — 입력이 없다
     'SKQO3390': (),
+    # 총 자산평가 내역 조회
+    'SSQM0009': ('inq_clsf', 'emp_no', 'inq_std_clsf', 'sum_cd', 'q_typ', 'scrts_ccd', 'inq_dt', 'inq_micro_ttm', 'lstng_dscnt_is_xcl_f'),
 
     # ── 트레이딩 (국내)
     # 매수주문가능금액 조회
@@ -144,6 +157,8 @@ KBSEC_TR_INPUTS: Dict[str, Tuple[str, ...]] = {
     # 주문체결현황
     'SSQM0832': ('ccd', 'inq_ccd', 'cn_clsf', 'is_typ_ccd', 'ordr_no', 'ordr_dt', 's_ccls_amt', 'b_ccls_amt', 'ccls_uprc', 'stnd_is_no',
         'nxt_key', 'trd_clsf'),
+    # 실시간 주식체결 미체결
+    'SSQM0833': ('is_cd', 'ccls_clsf', 'trd_clsf', 'srt_clsf', 'ordr_dt', 'ordr_no', 'spclz_ordr_ccd'),
     # 계좌별매매가정산현황. `clsf` 는 `1` 단가별·`2` 종목별, `trd_clsf` 는 `9` 전체·`1` 매도·`2` 매수다.
     'SSQM2121': ('trd_dt', 'clsf', 'trd_clsf', 'ac_nm', 's_ec_sum', 'b_ec_sum', 'stmt_dt', 'nxt_key'),
     # 계좌별주문체결조회
@@ -163,7 +178,7 @@ KBSEC_TR_INPUTS: Dict[str, Tuple[str, ...]] = {
     'SSAM5762': ('is_cd', 'ordr_q_p6', 'ordr_amt', 'spclz_ordr_ccd', 'dcml_ordr_std_ccd', 'rsv_typ_ordr_f', 'rsv_typ_ordr_acpt_dt',
         'rsv_typ_ordr_sq', 'rsv_typ_ordr_sqc', 'rsv_amt', 'acpt_sq', 'cpn_cd', 'tv_s_est_f', 'dmstc_stk_dcml_trd_jb_ccd', 'ordr_sqc',
         'dmstc_stk_dcml_evnt_ccd'),
-    # 소수점 주문 취소
+    # 소수점 주문 취소 — 명세 입력 22개 중 `dmstc_stk_dcml_trd_jb_ccd` 와 `ordr_sqc` 가 두 번 나온다. JSON 본문은 키가 하나라 한 번만 적는다(공식 콘솔 본문도 같다).
     'SSAM5764': ('is_cd', 'ordr_q_p6', 'ordr_amt', 'spclz_ordr_ccd', 'dcml_ordr_std_ccd', 'rsv_typ_ordr_f', 'rsv_typ_ordr_acpt_dt',
         'rsv_typ_ordr_sq', 'rsv_typ_ordr_sqc', 'rsv_amt', 'acpt_sq', 'cpn_cd', 'tv_s_est_f', 'dmstc_stk_dcml_trd_jb_ccd', 'ordr_sqc',
         'dmstc_stk_dcml_evnt_ccd', 'ordr_dt', 'bnf_is_cd', 'trd_dl_ccd', 'dmstc_stk_dcml_ordr_sq'),
@@ -194,6 +209,8 @@ KBSEC_TR_INPUTS: Dict[str, Tuple[str, ...]] = {
     # 소수점매도/매수주문
     'SKAM2201': ('frgn_krx_ccd', 'trd_dl_ccd', 'is_cd', 'amt_q_clsf', 'tv_s_est_f', 'frgn_ordr_typ_cd', 'crncy_ccd', 'ordr_amt',
         'dcml_ordr_q_p6', 'frgn_ordr_prc_p4', 'spclz_ordr_ccd', 'cpn_cd', 'cutn_mtr_cnfr_f'),
+    # 해외 소수점 정정/취소주문 — 취소만 연결한다
+    'SKAM2202': ('frgn_krx_ccd', 'crct_cncl_clsf', 'orgn_ordr_no', 'spclz_ordr_ccd', 'at_cncl_clsf'),
     # 해외 소수점 주문가능금액 — 필드 뜻은 짝 주문 TR `SKAM2201` 명세를 따른다
     'SPQN5472': ('is_cd', 'frgn_krx_ccd', 'ordr_amt', 'dcml_ordr_q_p6', 'amt_q_clsf', 'crncy_ccd', 'frgn_ordr_typ_cd',
         'frgn_ordr_prc_p4'),
@@ -233,6 +250,17 @@ KBSEC_TR_INPUTS: Dict[str, Tuple[str, ...]] = {
     # 매매가정산현황(해외). `trd_clsf` 는 두 자리다(`99` 전체, `01` 매도, `02` 매수). 국내 `SSQM2121` 의 한 자리 값을 보내면 0건이 돌아온다.
     'SPQM2205': ('strt_ordr_dt', 'end_ordr_dt', 'frgn_krx_ccd', 'trd_clsf', 'stnd_is_cd', 'iso_cd', 's_stmt_amt_sum_p4',
         'b_stmt_amt_sum_p4', 'tl_s_ccls_q_p6', 'tl_b_ccls_q_p6', 'fcrncy_fee_p4', 'krw_unty_mgn_rqst_f', 'dl_clsf', 'nxt_key'),
+    # 해외 당일매매손익
+    'SPQM2206': ('ordr_dt', 'frgn_krx_ccd', 'stnd_is_cd', 'iso_cd', 'std_crncy_f', 'exch_r_aplc_f', 'fcrncy_pl_amt_p2', 'fcrncy_pl_amt_sum_p2',
+        'nxt_svcst_sum_p4', 'b_svcst1_p2', 's_svcst1_p2', 'fcrncy_trd_pl_sum_p2', 'tl_krw_val_pl_amt', 'frgn_stk_mgn_ccd', 'dl_clsf', 'nxt_key'),
+    # 해외 기간별매매손익
+    'SPQM2207': ('strt_ordr_dt', 'end_ordr_dt', 'frgn_krx_ccd', 'stnd_is_cd', 'iso_cd', 'std_crncy_f', 'exch_r_aplc_f', 'frgn_stk_mgn_ccd', 'dl_clsf',
+        'nxt_key'),
+    # 계좌예수금변동현황조회
+    'SPQM2220': ('exch_r_aplc_f',),
+    # 계좌잔고 평가조회(통화별예수금)
+    'SPQO2226': ('std_crncy_f', 'exch_r_aplc_f', 'tl_asts_exch_val_amt', 'tl_tfnd_exch_val_amt', 'tl_scrts_exch_val_amt', 'tl_krw_val_amt',
+        'tl_krw_val_pl_amt', 'cn_f'),
 }
 
 
