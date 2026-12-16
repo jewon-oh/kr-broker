@@ -524,7 +524,7 @@
         },
         "kbsec": {
           "status": "부분",
-          "constraint": "국내는 수량 기준으로 매수·매도를 냅니다(취소는 없고, 주문 내역은 `fetchFractionalOrders`로 읽습니다). 해외(미국)는 금액 기준 매수만 됩니다",
+          "constraint": "국내는 매수는 금액 기준(`params.cost` 원화 필수), 매도는 수량 기준으로 냅니다(취소는 없고, 주문 내역은 `fetchFractionalOrders`로 읽습니다). 해외(미국)는 금액 기준 매수만 됩니다",
           "methods": [
             "createOrder",
             "createMarketBuyOrderWithCost"

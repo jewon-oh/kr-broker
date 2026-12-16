@@ -69,6 +69,7 @@ import {
     numberToString,
     omit,
     safeDict,
+    safeNumber,
     safeString,
 } from './base';
 import type {
@@ -120,6 +121,7 @@ import {
     KBSEC_CREDIT_CASH,
     KBSEC_EXCH_RATE_MARKET,
     KBSEC_FEE_EXCLUDED,
+    KBSEC_FRACTIONAL_STD,
     KBSEC_INQ_ALL,
     KBSEC_INQ_STOCK,
     KBSEC_ORDER_SIDE_KR,
@@ -4723,7 +4725,8 @@ export class kbsec extends Exchange {
      * - KB 해외는 **시장가 매수를 받지 않는다.** 매도호가에 버퍼를 더한 지정가(체결 가능 지정가)로 바꿔 보낸다.
      *   지정가가 호가보다 높으면 체결은 호가에서 일어나므로 버퍼는 상한일 뿐 비용이 아니다. 호가를 못 구하면 보내지 않는다.
      * - 접수 뒤에는 체결 조회로 체결가·수량을 확정한다. 확정하지 못하면 `order.info.fillConfirmed` 가 `false` 이고 `filled` 는 비어 있다.
-     * - `params.fractional` 이 참이면 국내 소수점 주문이다(수량을 소수 6자리로 보내고 체결 확정을 하지 않는다).
+     * - `params.fractional` 이 참이면 국내 소수점 주문이다(체결 확정을 하지 않는다). **매수는 금액 기준이라 `params.cost`(원화)가 필수다.**
+     *   없거나 1 미만이면 요청 없이 `InvalidOrder` 다. 매도는 수량 기준이고 `params.sellAll === true` 면 전량매도로 보낸다.
      * - `params.sor` 는 국내 라우팅(`K` KRX · `N` NXT · `S` SOR)이다. 생략하면 `options.nxtRouting` 을 따른다.
      * - **조건 인자는 받지 않는다.** `params` 에 `triggerPrice`·`stopPrice`·`stopLossPrice`·`takeProfitPrice`·`stopLoss`·`takeProfit` 가 있으면 요청 없이 `NotSupported` 다.
      *   버리고 일반 주문으로 내면 조건 주문을 의도한 호출이 곧바로 체결된다. 스탑지정가는 `createTriggerOrder` 로 낸다.
@@ -4759,7 +4762,7 @@ export class kbsec extends Exchange {
             throw new MarketClosed(closed);
         }
 
-        if (fractional) return this.createFractionalOrder(market, side as 'buy' | 'sell', amount);
+        if (fractional) return this.createFractionalOrder(market, side as 'buy' | 'sell', amount, params);
 
         let effectivePrice: Num = price;
         let isMarket = type === 'market';
@@ -5005,17 +5008,52 @@ export class kbsec extends Exchange {
     }
 
     /**
-     * 국내 소수점 주문. 수량이 정수가 아니어도 된다. 체결 확정은 하지 않는다. 해외는 지원하지 않는다.
-     * 필드 이름은 `ordr_q_p6` 다(`_p6` 접미사가 소수 6자리를 뜻한다). 정수 주문의 `ordr_q` 로 보내면 수량 없는 주문이 나간다.
+     * 국내 소수점 주문. 체결 확정은 하지 않는다. 해외는 지원하지 않는다.
+     * KB 규격은 소수점기준구분코드(`dcml_ordr_std_ccd`, `1` 금액 · `2` 수량)를 필수로 받는다. 비우면 `수량으로 구매는 불가능합니다`(J626)로 거절된다.
+     *
+     * - **매수는 금액 기준만 보낸다.** `params.cost`(원화)를 내림해 `ordr_amt` 로 보낸다. 없거나 유한한 양수가 아니거나 내림값이 1 미만이면 요청 없이 `InvalidOrder` 다.
+     *   반환 주문은 수량을 모르므로 `amount` 가 비고 `cost` 에 보낸 금액이 든다.
+     * - 매도는 수량 기준이다. 수량은 `ordr_q_p6`(`_p6` 접미사가 소수 6자리를 뜻한다)로 보낸다. `params.sellAll === true` 면 전량매도(`tv_s_est_f: '1'`)다.
+     *   `ordr_amt` 는 규격상 필수 표기지만 수량 기준 예시가 없어 빈 값을 유지한다. 실계좌 미검증.
+     * - 규격에 없어 확인하지 못한 것: `ordr_amt` 단위, 최소 주문 금액, 주문 가능 시간.
      */
-    private async createFractionalOrder(market: MarketInterface, side: 'buy' | 'sell', amount: number): Promise<Order> {
+    private async createFractionalOrder(market: MarketInterface, side: 'buy' | 'sell', amount: number, params: Dict): Promise<Order> {
         if (this.isUs(market)) throw new NotSupported(`${this.id} 해외 소수점은 미배선이다`);
-        const response = await this.callTr(side === 'buy' ? KBSEC_TR.FRAC_BUY_KR : KBSEC_TR.FRAC_SELL_KR, {
+        if (side === 'buy') {
+            const cost = safeNumber(params, 'cost');
+            const submittedCost = cost !== undefined && Number.isFinite(cost) ? Math.floor(cost) : 0;
+            if (submittedCost < 1) {
+                throw new InvalidOrder(`${this.id} 국내 소수점 매수는 금액 기준이다. params.cost(원화, 1 이상)가 필요하다 (cost ${String(cost)})`);
+            }
+            const response = await this.callTr(KBSEC_TR.FRAC_BUY_KR, {
+                is_cd: market.id,
+                ordr_q_p6: '',
+                ordr_amt: kbsecNum(submittedCost),
+                dcml_ordr_std_ccd: KBSEC_FRACTIONAL_STD.AMOUNT,
+            });
+            const orderId = pickStr(response, 'ordr_no', 'odno');
+            logger.info({ symbol: market.symbol, side, cost, submittedCost, orderId }, '[kbsec] ✅ 소수점 주문(금액 기준)');
+            return this.safeOrder({
+                id: orderId === NO_ORDER_ID ? undefined : orderId,
+                timestamp: this.milliseconds(),
+                symbol: market.symbol,
+                type: 'market',
+                side,
+                cost: submittedCost,
+                status: 'open',
+                trades: [],
+                info: { ...response, fillConfirmed: false, fractional: true },
+            }, market);
+        }
+        const response = await this.callTr(KBSEC_TR.FRAC_SELL_KR, {
             is_cd: market.id,
             ordr_q_p6: kbsecNum(amount, 6),
+            ordr_amt: '', // 규격상 필수 표기지만 수량 기준 예시가 없어 빈 값 유지. 실계좌 미검증.
+            dcml_ordr_std_ccd: KBSEC_FRACTIONAL_STD.QUANTITY,
+            tv_s_est_f: params.sellAll === true ? '1' : '0', // 0 일부매도, 1 전량매도
         });
         const orderId = pickStr(response, 'ordr_no', 'odno');
-        logger.info({ symbol: market.symbol, side, amount, orderId }, '[kbsec] ✅ 소수점 주문');
+        logger.info({ symbol: market.symbol, side, amount, sellAll: params.sellAll === true, orderId }, '[kbsec] ✅ 소수점 주문');
         return this.safeOrder({
             id: orderId === NO_ORDER_ID ? undefined : orderId,
             timestamp: this.milliseconds(),
