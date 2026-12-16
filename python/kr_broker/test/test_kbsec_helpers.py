@@ -210,6 +210,22 @@ def test_overseas_fills_latch_after_a_business_rejection_but_not_after_a_transie
     assert broker.session.seen == ['token', 'spqm2103', 'spqm2103']
 
 
+def test_overseas_fills_latch_only_on_account_state_codes_not_on_other_business_errors() -> None:
+    """TypeScript `isPermanentFillsFailure` 와 같은 기준이다. 코드 없는 업무 오류와 조회일자 거절(2854)은 다음 호출이 KB 를 다시 부른다. H049 는 래치한다."""
+    for code in ('9999', '2854'):
+        broker = _broker([TOKEN, _biz_error(code), _biz_error(code)])
+        for _ in range(2):
+            with pytest.raises(kr_broker.ExchangeError) as caught:
+                broker.fetch_my_trades('AAPL/USD', None, None, {'date': '20260926'})
+            assert '다시 부르지 않는다' not in str(caught.value)
+        assert broker.session.seen[:1] == ['token'] and broker.session.seen.count('spqm2103') >= 2
+    broker = _broker([TOKEN, _biz_error('H049')])
+    for _ in range(2):
+        with pytest.raises(kr_broker.ExchangeError):
+            broker.fetch_my_trades('AAPL/USD', None, None, {'date': '20260922'})
+    assert broker.session.seen == ['token', 'spqm2103']
+
+
 # ============ 영업일 되감기 ============
 
 def test_a_backoff_limit_below_the_steps_cached_today_raises_bad_request_without_a_request(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -414,7 +430,7 @@ def test_a_row_is_blank_only_when_every_value_is_none_or_whitespace() -> None:
 # ============ 미국 소수점 매도 수량 ============
 
 @pytest.mark.parametrize('amount,expected', [
-    (0.5, '0.500000'), (2.14, '2.140000'), (1.9999999, '1.999999'), (0.1435009, '0.143500'), (3, '3.000000'), (1e-7, '0.000000'),
+    (0.5, '0.500000'), (2.14, '2.140000'), (1.9999999, '1.999999'), (0.1435009, '0.143500'), (3, '3.000000'),
     (0.1 + 0.2, '0.300000'), (1.1, '1.100000'),
 ])
 def test_us_fractional_sell_truncates_the_quantity_to_six_decimals_as_text(amount: float, expected: str) -> None:
@@ -424,4 +440,100 @@ def test_us_fractional_sell_truncates_the_quantity_to_six_decimals_as_text(amoun
     order = broker._create_overseas_fractional_sell(broker.market('AAPL/USD'), amount, {})
     body = session.bodies[-1]['dataBody']
     assert (body['dcml_ordr_q_p6'], body['amt_q_clsf'], body['spclz_ordr_ccd'], body['frgn_ordr_typ_cd']) == (expected, '1', '34', 'E')
-    assert order['amount'] == amount and order['side'] == 'sell' and order['info']['fillConfirmed'] is False
+    # 반환 수량은 보낸(버린) 수량이다. 호출자가 준 수량이 아니다.
+    assert order['amount'] == float(expected) and order['side'] == 'sell' and order['info']['fillConfirmed'] is False
+
+
+def test_us_fractional_sell_that_truncates_to_zero_raises_without_a_request_unless_sell_all() -> None:
+    broker = _broker([])
+    with pytest.raises(kr_broker.InvalidOrder):
+        broker._create_overseas_fractional_sell(broker.market('AAPL/USD'), 1e-7, {})
+    assert broker.session.seen == []
+    broker = _broker([TOKEN, {'status': 200, 'body': {'dataHeader': {'processFlag': 'A', 'processCode': '0011'}, 'dataBody': {'ordr_no': '7'}}}])
+    broker._create_overseas_fractional_sell(broker.market('AAPL/USD'), 1e-7, {'sellAll': True})
+    assert broker.session.seen == ['token', 'skam2201']
+
+
+# ============ 미국 미체결(SPQM2204) ============
+
+NO_ROWS_REPLY: Dict[str, Any] = {'status': 200, 'body': {'dataHeader': {'processFlag': 'B', 'processCode': '1861'}, 'dataBody': {}}}
+
+
+def _us_rows_reply(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
+    return {'status': 200, 'body': {'dataHeader': {'processFlag': 'A', 'processCode': '0011'}, 'dataBody': {'Record1': rows}}}
+
+
+def _weekday(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(fn, 'milliseconds', lambda: NOW_MS)
+
+
+def test_open_orders_without_symbol_skip_a_permanent_us_failure_once_and_never_ask_again(monkeypatch: pytest.MonkeyPatch,
+                                                                                         caplog: pytest.LogCaptureFixture) -> None:
+    _weekday(monkeypatch)
+    broker = _broker([TOKEN, NO_ROWS_REPLY, I446_REPLY, NO_ROWS_REPLY])
+    with caplog.at_level('WARNING'):
+        assert broker.fetch_open_orders() == []
+        assert broker.fetch_open_orders() == []
+    assert broker.session.seen == ['token', 'ssqm2341', 'spqm2204', 'ssqm2341']   # 두 번째는 래치돼 미국 요청이 없다
+    skips = [record for record in caplog.records if '국내 결과만 돌려준다' in record.getMessage()]
+    assert len(skips) == 1
+
+
+def test_open_orders_still_raise_for_an_explicit_us_scope_and_for_non_permanent_errors(monkeypatch: pytest.MonkeyPatch) -> None:
+    _weekday(monkeypatch)
+    broker = _broker([TOKEN, I446_REPLY])
+    for _ in range(2):
+        with pytest.raises(kr_broker.PermissionDenied):
+            broker.fetch_open_orders(None, None, None, {'market': 'US'})
+        with pytest.raises(kr_broker.PermissionDenied):
+            broker.fetch_open_orders('AAPL/USD')
+    assert broker.session.seen == ['token', 'spqm2204']
+    broker = _broker([TOKEN, NO_ROWS_REPLY, _biz_error('9999')])
+    with pytest.raises(kr_broker.ExchangeError):
+        broker.fetch_open_orders()
+
+
+def test_cancel_all_orders_cancels_domestic_first_and_logs_a_summary_when_the_us_query_fails(monkeypatch: pytest.MonkeyPatch,
+                                                                                           caplog: pytest.LogCaptureFixture) -> None:
+    _weekday(monkeypatch)
+    broker = _broker([TOKEN, NO_ROWS_REPLY, _biz_error('9999')])
+    with caplog.at_level('WARNING'), pytest.raises(kr_broker.ExchangeError):
+        broker.cancel_all_orders()
+    assert broker.session.seen == ['token', 'ssqm2341', 'spqm2204']
+    assert any('국내 취소 결과 요약' in record.getMessage() and 'attempted=0' in record.getMessage() for record in caplog.records)
+    # 영구 실패는 국내 결과만 돌려준다. 미국을 명시하면 던지고 요약 로그도 없다.
+    broker = _broker([TOKEN, NO_ROWS_REPLY, I446_REPLY])
+    assert broker.cancel_all_orders() == []
+    caplog.clear()
+    with caplog.at_level('WARNING'), pytest.raises(kr_broker.PermissionDenied):
+        _broker([TOKEN, I446_REPLY]).cancel_all_orders(None, {'market': 'US'})
+    assert not any('국내 취소 결과 요약' in record.getMessage() for record in caplog.records)
+
+
+def test_us_open_orders_query_general_and_fractional_and_keep_amount_based_fractional_rows_open(monkeypatch: pytest.MonkeyPatch) -> None:
+    _weekday(monkeypatch)
+    general = {'ordr_no': '1', 'shrt_is_cd': 'AAPL', 'etc_trd_ccd': '02', 'frgn_ordr_q_p6': '2', 'nccls_q_p6': '2', 'ccls_q_p6': '0'}
+    amount_based = {'ordr_no': '2', 'shrt_is_cd': 'AAPL', 'etc_trd_ccd': '02', 'frgn_ordr_q_p6': '0', 'nccls_q_p6': '0', 'fcrncy_ordr_amt': '25.5'}
+    done = {'ordr_no': '3', 'shrt_is_cd': 'AAPL', 'etc_trd_ccd': '02', 'frgn_ordr_q_p6': '1', 'nccls_q_p6': '0', 'fcrncy_ordr_amt': '10'}   # 수량 주문이라 잔량 0 이면 미체결이 아니다
+    zero_amount = {'ordr_no': '4', 'shrt_is_cd': 'AAPL', 'etc_trd_ccd': '02', 'frgn_ordr_q_p6': '0', 'nccls_q_p6': '0', 'fcrncy_ordr_amt': '0'}
+    broker = _broker([TOKEN, _us_rows_reply([general]), _us_rows_reply([amount_based, done, zero_amount])])
+    session = _RecordingSession(broker.session.replies)
+    broker.session = session
+    orders = broker.fetch_open_orders(None, None, None, {'market': 'US'})
+    assert session.seen == ['token', 'spqm2204', 'spqm2204']
+    assert [body['dataBody']['dl_clsf'] for body in session.bodies[1:]] == ['1', '2']
+    assert [body['dataBody']['ccls_clsf'] for body in session.bodies[1:]] == ['2', '2']
+    assert [(order['id'], order['info']['fractional']) for order in orders] == [('1', False), ('2', True)]
+    assert orders[1]['cost'] == 25.5 and orders[1]['amount'] is None and orders[1]['remaining'] is None and orders[1]['status'] == 'open'
+    assert orders[0]['amount'] == 2 and orders[0]['remaining'] == 2
+
+
+def test_us_open_orders_for_a_symbol_raise_bad_response_on_a_blank_ticker_row(monkeypatch: pytest.MonkeyPatch) -> None:
+    _weekday(monkeypatch)
+    blank = {'ordr_no': '9', 'shrt_is_cd': '', 'etc_trd_ccd': '02', 'frgn_ordr_q_p6': '1', 'nccls_q_p6': '1'}
+    broker = _broker([TOKEN, _us_rows_reply([blank]), NO_ROWS_REPLY])
+    with pytest.raises(kr_broker.BadResponse):
+        broker.fetch_open_orders('AAPL/USD')
+    broker = _broker([TOKEN, _us_rows_reply([blank]), NO_ROWS_REPLY])
+    orders = broker.fetch_open_orders(None, None, None, {'market': 'US'})
+    assert [order['id'] for order in orders] == ['9'] and orders[0]['symbol'] is None

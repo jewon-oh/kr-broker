@@ -465,10 +465,14 @@ class kbsec(Exchange, ImplicitAPI):
         # 일시 오류 뒤 원마켓 증거금을 다시 부르기 전까지 기다리는 시각(epoch ms). 0 이면 대기 없음.
         self._one_market_retry_at = 0
         self._one_market_notice_logged = False
+        # 심볼 없는 `fetch_open_orders` 가 미국 조회의 영구 실패를 건너뛰었다고 이미 알렸는지. 인스턴스당 한 번만 알린다.
+        self._us_open_orders_skip_logged = False
         # 확장 조회 TR 의 영구 실패 래치. 키는 대문자 TR 코드, 값은 그 TR 이 처음 받은 오류다. 계정 상태를 뜻하는 코드(`KBSEC_PERMANENT_FAILURE_CODES`:
         # I446, H049)로 거절당하면 같은 인스턴스는 그 TR 을 요청 없이 같은 오류로 거절한다. 다시 물어도 답이 같고, KB 는 잘못된 조회의 과도한 반복을
         # 계정 제한 사유로 든다. 영구 실패가 아닌 오류(연결 끊김, 시간 초과, 5xx, 토큰 무효, 요청 값 오류)는 걸지 않는다. 기존 메서드와 주문 TR 에는
         # 걸지 않고, 확장 조회가 `_call_tr(..., True)` 로 부를 때만 쓴다. 기존 TR 별 래치(`_overseas_holdings_unavailable` 등)는 실패를 삼키는 보조 조회용이라 따로 있다.
+        #
+        # 키는 TR 단위다. 한 입력 조합으로 영구 실패하면 같은 TR 의 다른 입력도 막힌다. 새 인스턴스를 만들면 풀린다.
         self._tr_latch: Dict[str, ExchangeError] = {}
         super().__init__(config)
 
@@ -1975,9 +1979,15 @@ class kbsec(Exchange, ImplicitAPI):
 
         소수점주문수량(`dcml_ordr_q_p6`)은 소수점 아래 6자리 문자열이다(`'0.143500'`, `'2.140000'`). 6자리 아래는 **버린다**(반올림이 아니다). 10^6 을 곱한 정수가 아니다.
         문자열 기준으로 버려 부동소수 오차가 자리를 바꾸지 않는다. **실계좌 접수는 확인하지 못했다.**
-        국내 소수점 매도(`ordr_q_p6`)는 반올림이라 다르다. 버린 수량이 0 이어도 막지 않는다(국내와 같다). `params` 는 본문에 합치지 않는다.
+        국내 소수점 매도(`ordr_q_p6`)는 반올림이라 다르다. 버린 수량이 0 이고 `sellAll` 이 아니면 요청 없이 `InvalidOrder` 다(0 수량 주문을 보내지 않는다).
+        반환 주문의 `amount` 는 실제로 보낸(버린) 수량이다. `params` 는 본문에 합치지 않는다.
         """
         sell_all = params.get('sellAll') is True
+        quantity = decimal_to_precision(fn.number_to_string(amount), TRUNCATE, 6, DECIMAL_PLACES, PAD_WITH_ZERO)
+        sent_amount = float(quantity)
+        if not sell_all and not sent_amount > 0:
+            raise InvalidOrder(f'{self.id} 미국 소수점 매도 수량 {fn.js_string(amount)} 은 소수점 6자리로 버리면 0 이다. 요청을 보내지 않았다',
+                               detail=KBSEC_ERROR_DETAIL['QUANTITY_INVALID'])
         response = self._call_tr(KBSEC_TR['FRAC_ORDER_US'], {
             'frgn_krx_ccd': 'US',
             'trd_dl_ccd': KBSEC_ORDER_SIDE_US['SELL'],
@@ -1987,21 +1997,21 @@ class kbsec(Exchange, ImplicitAPI):
             'frgn_ordr_typ_cd': 'E',  # 2 지정가, E 유사시장가
             'crncy_ccd': '1',  # 0 원화, 1 외화(USD)
             'ordr_amt': '',  # 규격상 필수 표기지만 수량 기준 예시가 없어 빈 값 유지. 실계좌 미검증.
-            'dcml_ordr_q_p6': decimal_to_precision(fn.number_to_string(amount), TRUNCATE, 6, DECIMAL_PLACES, PAD_WITH_ZERO),
+            'dcml_ordr_q_p6': quantity,
             'frgn_ordr_prc_p4': '',
             'spclz_ordr_ccd': '34',  # 소수점매매주문(소수점매매-수량기준)
             'cpn_cd': '',
             'cutn_mtr_cnfr_f': '',
         })
         order_id = pick_str(response, 'ordr_no', 'odno')
-        logger.info('[kbsec] 미국 소수점 주문(수량 기준 매도): symbol=%s amount=%s sellAll=%s orderId=%s', market['symbol'], amount, sell_all, order_id)
+        logger.info('[kbsec] 미국 소수점 주문(수량 기준 매도): symbol=%s amount=%s sellAll=%s orderId=%s', market['symbol'], sent_amount, sell_all, order_id)
         return self.safe_order({
             'id': None if order_id == NO_ORDER_ID else order_id,
             'timestamp': self.milliseconds(),
             'symbol': market['symbol'],
             'type': 'market',
             'side': 'sell',
-            'amount': amount,
+            'amount': sent_amount,
             'status': 'open',
             'trades': [],
             'info': self.extend(response, {'fillConfirmed': False, 'fractional': True}),
@@ -2147,21 +2157,52 @@ class kbsec(Exchange, ImplicitAPI):
         return self.safe_order({'id': id, 'symbol': market['symbol'], 'status': 'canceled', 'trades': [], 'info': response}, market)
 
     def cancel_all_orders(self, symbol: Str = None, params: Optional[Dict[str, Any]] = None) -> List[Order]:
-        """미체결 주문을 모두 취소한다(종목을 주면 그 종목만). 국내와 미국 미체결이 모두 대상이다(`fetch_open_orders`). 미국 주문은 `cancel_order` 의 미국
-        경로(`SKAM2102`)로 취소한다. `params['market']`(`'KR'`, `'US'`)으로 한쪽만 취소할 수 있다. 미체결 조회가 실패하면(국내든 미국이든) 아무것도
-        취소하지 않고 던진다. 취소를 시도한 주문마다 미체결 조회로 받은 주문을 항목으로 돌려준다.
-        취소된 항목은 `status: 'canceled'` 이고 취소 응답 원문이 `info['cancelResponse']` 에 있다. 실패한 항목은 원래 상태(`open`)이고
+        """미체결 주문을 모두 취소한다(종목을 주면 그 종목만). 국내와 미국 미체결이 모두 대상이다(`fetch_open_orders`). 미국 일반 주문은 `cancel_order` 의 미국 경로(`SKAM2102`)로,
+        미국 소수점 주문(`info['fractional'] is True`)은 `cancel_overseas_fractional_order`(`SKAM2202`)로 취소한다.
+        `params['market']`(`'KR'`, `'US'`)으로 한쪽만 취소할 수 있다.
+
+        **순서.** 심볼과 `params['market']` 이 없으면 국내 미체결을 먼저 조회해 모두 취소한 **뒤에** 미국 미체결을 조회한다. 해외 조회 실패가 국내 취소를 막지 않게 하려는 순서다.
+        국내 미체결 조회가 실패하면 아무것도 취소하지 않고 던진다. 미국 조회가 영구 실패 코드(I446, H049)로 거절되면 국내 결과만 돌려준다(`fetch_open_orders` 와 같다).
+        그 밖의 오류로 미국 조회가 던지면 국내 취소는 이미 끝난 상태에서 그 오류를 던진다. 던지기 전에 국내 취소 결과 요약(건수, 실패 건수)을 warn 로그로 남긴다.
+        미국을 명시한 호출(미국 심볼, `params['market'] = 'US'`)은 영구 실패도 던진다.
+
+        취소를 시도한 주문마다 미체결 조회로 받은 주문을 항목으로 돌려준다.
+        취소된 항목은 `status: 'canceled'` 이고 취소 응답 원문이 `info['cancelResponse']` 에 있다. 실패한 항목은 `status: 'open'` 이고
         `info['cancelError']`(메시지)와 `info['cancelErrorDetail']`(오류의 `detail`)이 있다. 일부가 실패해도 던지지 않는다."""
         params = {} if params is None else params
-        open_orders = self.fetch_open_orders(symbol, None, None, params)
+        market = None if symbol is None else self.market(symbol)
+        scope = self._open_orders_scope(market, params)
+        tr = self.omit(params, 'market')
+        results: List[Order] = []
+        if scope['kr']:
+            results.extend(self._cancel_open_orders(self._fetch_domestic_open_orders(market, tr)))
+        if scope['us']:
+            try:
+                overseas = self._fetch_us_open_orders_or_skip(market, params, tr)
+            except Exception as err:
+                if scope['kr']:
+                    failed = len([order for order in results if order.get('status') == 'open'])
+                    logger.warning('[kbsec] 국내 미체결 취소를 마친 뒤 미국 미체결 조회가 실패했다 — 국내 취소 결과 요약: attempted=%s canceled=%s failed=%s err=%s',
+                                   len(results), len(results) - failed, failed, err)
+                raise
+            results.extend(self._cancel_open_orders(overseas))
+        return results
+
+    def _cancel_open_orders(self, open_orders: List[Order]) -> List[Order]:
+        """미체결 주문을 하나씩 취소하고 주문마다 결과를 돌려준다. 실패는 던지지 않고 `info['cancelError']` 로 싣는다."""
         results: List[Order] = []
         for order in open_orders:
             try:
                 if order.get('id') is None:
                     raise ArgumentsRequired(f'{self.id} cancelAllOrders() 미체결 행에 주문번호가 없어 취소하지 못했다')
-                # 목록 행의 라우팅을 넘겨 주문마다 미체결 목록을 다시 조회하지 않는다.
-                sor = pick_str(order.get('info') or {}, 'sor_ordr_ccd')
-                canceled = self.cancel_order(cast(str, order['id']), order.get('symbol'), {'sor_ordr_ccd': sor} if sor != '' else {})
+                order_info = order.get('info') or {}
+                if order_info.get('fractional') is True:
+                    # 미국 소수점 주문은 일반 취소(SKAM2102)로 취소되지 않는다.
+                    canceled = self.cancel_overseas_fractional_order(cast(str, order['id']), cast(str, order.get('symbol')))
+                else:
+                    # 목록 행의 라우팅을 넘겨 주문마다 미체결 목록을 다시 조회하지 않는다.
+                    sor = pick_str(order_info, 'sor_ordr_ccd')
+                    canceled = self.cancel_order(cast(str, order['id']), order.get('symbol'), {'sor_ordr_ccd': sor} if sor != '' else {})
                 results.append(cast(Order, self.extend(order, {'status': 'canceled',
                                                                'info': self.extend(order.get('info'), {'cancelResponse': canceled.get('info')})})))
             except Exception as err:
@@ -2172,22 +2213,30 @@ class kbsec(Exchange, ImplicitAPI):
 
     def cancel_fractional_order(self, order: Dict[str, Any], side: str, params: Optional[Dict[str, Any]] = None) -> Order:
         """국내 소수점 주문을 취소한다(`SSAM5764`). **실계좌에서 확인하지 못했다.** 통합 `cancel_order` 가 아니다. 통합 `cancel_order` 와 `cancel_all_orders` 는
-        소수점 주문을 취소하지 않는다(`cancel_all_orders` 는 미체결 조회 `SSQM2341` 의 온주 주문만 본다).
+        국내 소수점 주문을 취소하지 않는다(`cancel_all_orders` 는 미체결 조회 `SSQM2341` 의 온주 주문만 본다). 미국 소수점 주문은 `cancel_all_orders` 가 취소한다.
 
         `order` 는 `fetch_fractional_orders`(`SSQM5475`)가 돌려준 행이다. 그 행의 원문(`info`)에서 원주문 키를 읽는다 — 주문일자(`ordr_dt`),
         국내주식소수점매매업무구분코드(`dmstc_stk_dcml_trd_jb_ccd`), 주문회차(`ordr_sqc`), 수익증권종목코드(`bnf_is_cd`), 국내주식소수점주문일련번호
         (`dmstc_stk_dcml_ordr_sq`), 전량매도설정여부(`tv_s_est_f`). 종목코드(`is_cd`)는 행의 `is_cd`, 없으면 단축종목코드(`shrt_is_cd`)다.
-        매매거래구분코드(`trd_dl_ccd`)는 행에 없어서 `side`(`buy` 는 `02`, `sell` 은 `01`)로 정한다. 행 대신 그 원문 사전을 줘도 된다.
+        매매거래구분코드(`trd_dl_ccd`)는 행에 없어서 `side`(`buy` 는 `02`, `sell` 은 `01`)로 정한다. 행 대신 그 원문 사전을 줘도 된다. 행의 방향은 `side` 와
+        대조하지 않는다(출력의 기타매매구분코드 `etc_trd_ccd` 는 값의 뜻이 명세에 없다). `side` 는 호출자가 행에서 확인해 정확히 줘야 한다.
         필수 키(주문일자, 주문회차, 수익증권종목코드, 주문일련번호, 종목코드, 전량매도설정여부)가 하나라도 비면 요청 없이 `ArgumentsRequired` 다.
+        전량매도설정여부(`tv_s_est_f`)가 행에서 비어 오면 `side` 가 `buy` 일 때 `'0'`(일부매도)으로 보낸다(매수에는 전량매도가 없다). `sell` 이면 `params['tv_s_est_f']` 로
+        줄 수 있고, 그것도 없으면 `ArgumentsRequired` 다.
+
+        소수점주문기준구분코드(`dcml_ordr_std_ccd`)는 라이브러리가 값을 정하지 않고 비워 보낸다. `params['dcml_ordr_std_ccd']` 로 줄 수 있다. 주문 TR(SSAM5762/5763)에서는
+        이 값을 비우면 J626 으로 거절된 실측이 있다. 취소에도 필요한지는 명세에 없다 — 거절되면 주문 때 쓴 값을 `params['dcml_ordr_std_ccd']` 로 준다.
 
         명세에 같은 이름이 두 번 나오는 입력(`dmstc_stk_dcml_trd_jb_ccd`, `ordr_sqc`)은 JSON 본문에 한 번만 보낸다(공식 콘솔 본문과 같다). 나머지 선택 입력은 비워 보낸다.
         `params` 는 라이브러리가 채운 키를 다른 값으로 덮을 수 없다(`BadRequest`).
 
         주문 경로다. 재시도하지 않고, 시간 초과나 연결 끊김은 `OrderOutcomeUnknown` 이다. 다시 보내지 말고 `fetch_fractional_orders` 로 확인한다.
-        거래 시간 확인은 소수점 주문과 같은 공용 판정(KRX 정규장)이다. 명세에 취소를 받는 시간대가 없어 이 밖의 제한(동시호가 등)은 걸지 않는다.
+        거래 시간 판정(`MarketClosed`)과 휴장일 캘린더 조회는 하지 않는다. 명세에 취소를 받는 시간대가 없고, `cancel_order` 와 `cancel_reserved_order` 에도 그런 제한이 없다.
+        장 밖에도 취소 요청은 한 번 나가고 KB 가 거절하면 그 오류를 던진다.
         반환은 `status: 'canceled'` 인 통합 `Order` 이고 취소 응답 원문이 `info` 에 있다. `id` 는 원주문번호(`ordr_no`)다. 행에 없으면 비어 있다.
         """
         method = 'cancelFractionalOrder'
+        params = {} if params is None else params
         if not isinstance(order, dict):
             raise ArgumentsRequired(f'{self.id} {method}() requires an order argument (fetchFractionalOrders 가 돌려준 행)')
         trade_code = self._kbsec_code(method, 'side', side, {'buy': '02', 'sell': '01'})
@@ -2200,7 +2249,7 @@ class kbsec(Exchange, ImplicitAPI):
             'ordr_sqc': pick_str(source, 'ordr_sqc'),
             'bnf_is_cd': pick_str(source, 'bnf_is_cd'),
             'dmstc_stk_dcml_ordr_sq': pick_str(source, 'dmstc_stk_dcml_ordr_sq'),
-            'tv_s_est_f': pick_str(source, 'tv_s_est_f'),
+            'tv_s_est_f': pick_str(source, 'tv_s_est_f') or ('0' if side == 'buy' else pick_str(params, 'tv_s_est_f')),
         }
         missing = [key for key in ('ordr_dt', 'ordr_sqc', 'bnf_is_cd', 'dmstc_stk_dcml_ordr_sq', 'tv_s_est_f') if original[key] == '']
         if is_cd == '':
@@ -2210,12 +2259,6 @@ class kbsec(Exchange, ImplicitAPI):
         market = self.market(is_cd)
         if self._is_us(market):
             raise NotSupported(f'{self.id} {method}() 는 국내 소수점 주문만 취소한다: {is_cd}')
-
-        self.refresh_market_calendar()
-        closed = self._session_block_reason(is_cd, None)
-        if closed is not None:
-            logger.info('[kbsec] 거래시간 외 소수점 취소 차단: symbol=%s reason=%s', market['symbol'], closed)
-            raise MarketClosed(closed)
 
         response = self._call_tr(KBSEC_TR['FRAC_CANCEL_KR'], self._merge_kbsec_order_params('cancel_fractional_order', self.extend({
             'is_cd': is_cd}, original, {'trd_dl_ccd': trade_code}), params))
@@ -2230,8 +2273,8 @@ class kbsec(Exchange, ImplicitAPI):
         """미국 소수점 주문을 취소한다(`SKAM2202`). **실계좌에서 확인하지 못했다.** 이 TR 은 정정도 받지만 정정은 노출하지 않는다(취소만 가능하다고 명세에 적혀 있다).
         해외거래소구분(`frgn_krx_ccd`)은 설명의 `US`, 정정취소구분(`crct_cncl_clsf`)은 설명의 `2`(취소), 자동취소구분(`at_cncl_clsf`)은 설명의 `0`(고정값)이다.
         공식 예제는 뒤 둘을 `1` 로 보내지만 설명을 따랐다. 원주문번호(`orgn_ordr_no`)에 `id` 를 넣고 특화주문구분은 비워 보낸다.
-        `symbol` 은 미국 종목인지 확인하는 데만 쓴다(국내 종목이면 요청 없이 `NotSupported`). 소수점 주문 접수(`create_market_buy_order_with_cost`)와 같은 거래 시간
-        판정을 쓴다. `params` 는 라이브러리가 채운 키를 다른 값으로 덮을 수 없다.
+        `symbol` 은 미국 종목인지 확인하는 데만 쓴다(국내 종목이면 요청 없이 `NotSupported`). 거래 시간 판정(`MarketClosed`)은 하지 않는다. 명세에 취소를 받는 시간대가 없고
+        `cancel_order` 에도 그런 제한이 없다. 장 밖에도 취소 요청은 한 번 나간다. `params` 는 라이브러리가 채운 키를 다른 값으로 덮을 수 없다.
 
         주문 경로다. 재시도하지 않고, 시간 초과나 연결 끊김은 `OrderOutcomeUnknown` 이다. 반환은 `status: 'canceled'` 인 통합 `Order` 이고 `id` 는 원주문번호다.
         """
@@ -2241,11 +2284,6 @@ class kbsec(Exchange, ImplicitAPI):
         market = self.market(symbol)
         if not self._is_us(market):
             raise NotSupported(f'{self.id} {method}() 는 미국 종목만 지원한다: {symbol}')
-
-        closed = self._session_block_reason(market['id'] or '', None)
-        if closed is not None:
-            logger.info('[kbsec] 거래시간 외 소수점 취소 차단: symbol=%s orderId=%s reason=%s', symbol, id, closed)
-            raise MarketClosed(closed)
 
         order_id = fn.js_string(id).strip()
         response = self._call_tr(KBSEC_TR['FRAC_CANCEL_US'], self._merge_kbsec_order_params('cancel_overseas_fractional_order', {
@@ -2261,8 +2299,9 @@ class kbsec(Exchange, ImplicitAPI):
     # ============ 주문·체결 조회 ============
 
     def _is_permanent_fills_failure(self, err: BaseException) -> bool:
-        """계정 상태를 뜻하는 코드(`KBSEC_PERMANENT_FAILURE_CODES`: I446, H049)로 거절당한 실패인가. `_is_permanent_failure` 와 달리 `ExchangeError` 전체를
-        영구로 보지 않는다. 확장 조회의 TR 래치가 쓴다."""
+        """이 인스턴스에서 해외 체결 조회를 영구히 멈출 실패인가. 계정 상태를 뜻하는 코드(`KBSEC_PERMANENT_FAILURE_CODES`: I446, H049)만 해당한다.
+        그 밖의 실패는 이번 확인만 실패로 둔다. 코드 없는 업무 오류, 조회일자 거절(2854), 페이지 상한 초과(`BadResponse`)도 영구가 아니다.
+        보유 조회와 원마켓 증거금이 쓰는 `_is_permanent_failure` 와 달리 `ExchangeError` 전체를 영구로 보지 않는다. 확장 조회의 TR 래치도 쓴다."""
         return isinstance(err, ExchangeError) and err.broker_code is not None and err.broker_code.strip() in KBSEC_PERMANENT_FAILURE_CODES
 
     def _is_permanent_failure(self, err: BaseException) -> bool:
@@ -2375,16 +2414,20 @@ class kbsec(Exchange, ImplicitAPI):
     def fetch_open_orders(self, symbol: Str = None, since: Int = None, limit: Int = None,
                                 params: Optional[Dict[str, Any]] = None) -> List[Order]:
         """미체결 주문. 국내는 계좌별주문체결조회(`SSQM2341`)에서 체결구분 `미체결` 로 뽑는다. 이 TR 은 미체결이 0건이면 플래그 `B` 와 1861 로 주는데,
-        그것은 빈 결과로 받는다. 미국은 해외 체결현황(`SPQM2204`)을 체결구분 `2`(미체결)로 부르고 미체결수량(`nccls_q_p6`)이 0 보다 큰 행만 `open` 주문으로 돌려준다.
+        그것은 빈 결과로 받는다. 미국은 해외 체결현황(`SPQM2204`)을 체결구분 `2`(미체결)로, 거래구분을 일반(`1`)과 소수점(`2`)으로 두 번 불러 `open` 주문으로 돌려준다
+        (이유와 판정은 `_fetch_overseas_open_orders`). 소수점 주문은 `info['fractional'] is True` 다.
         모든 페이지를 읽고, 국내는 분할체결 행을 주문 단위로 묶는다.
 
         - `symbol` 이 미국 종목이면 미국만, 국내 종목이면 국내만 조회한다. 없으면 국내와 미국을 합쳐 돌려준다(국내 먼저).
         - `params['market']` 이 `'KR'` 이면 국내만, `'US'` 이면 미국만 조회한다(대소문자 무관). 이 키는 TR 로 보내지 않는다. 그 밖의 값이나 `symbol` 의 시장과 어긋나는 값은
           요청 없이 `BadRequest` 다. 나머지 `params` 는 부르는 TR 본문에 합친다. TR 마다 다른 키는 `params['market']` 으로 한쪽만 불러 보낸다.
-        - **해외 조회가 실패하면 전체가 실패한다**(국내 결과만 돌려주지 않는다). 국내만 필요하면 `params['market'] = 'KR'` 을 준다. 해외 연속조회가 페이지 상한
+        - **해외 조회가 실패하면 전체가 실패한다**(국내 결과만 돌려주지 않는다). 국내만 필요하면 `params['market'] = 'KR'` 을 준다. 예외가 하나 있다. 심볼도 `params['market']` 도 없이
+          불렀는데 미국 조회가 영구 실패 코드(I446 권한 없음, H049 미신청)로 거절되면(래치된 재발 포함) 던지지 않고 국내 결과만 돌려주고, 인스턴스당 한 번 warn 로그를 남긴다
+          (해외 권한이 없는 계좌에는 미국 미체결이 있을 수 없다). 미국을 명시한 호출(미국 심볼, `params['market'] = 'US'`)과 영구 실패가 아닌 오류는 던진다. 해외 연속조회가 페이지 상한
           (`holdingsMaxPages`)에서 잘려도 일부만 돌려주지 않고 `BadResponse` 다. 해외 "자료 없음"(1861, 2149)은 빈 결과다(전역 규칙).
         - 미국 조회 기간은 `fetch_order` 의 미국 경로와 같이 최근 사흘이다(미국 현지 일자, `fetch_overseas_order_status`). 그보다 오래된 미체결은 이 조회에 나오지 않는다.
-          해외 체결현황은 소수점 주문도 함께 준다. 미국 소수점 주문은 `cancel_order` 가 취소하지 않으므로(`cancel_overseas_fractional_order`) `cancel_all_orders` 에서 취소 실패로 나올 수 있다.
+          미국 소수점 주문은 `cancel_order` 가 취소하지 못하므로 `cancel_all_orders` 가 `info['fractional'] is True` 인 주문을 `cancel_overseas_fractional_order` 로 보낸다.
+        - 미국 심볼로 불렀을 때 단축종목코드가 빈 미체결 행이 있으면 요청한 종목인지 알 수 없어 `BadResponse` 다.
         - 미국 주문의 `timestamp` 는 채우지 않는다. 주문시간(`ordr_tm`)의 시간대가 명세에 없다. 원문은 `info` 에 있다.
 
         `since` 는 적용하지 않는다. 명세에는 행마다 주문일자(`ordr_dt`)와 주문시간(`ordr_tm`)이 있지만 실응답에 오는지 확인하지 못했고, 오지 않거나 형식이 다르면
@@ -2395,10 +2438,29 @@ class kbsec(Exchange, ImplicitAPI):
         market = None if symbol is None else self.market(symbol)
         scope = self._open_orders_scope(market, params)
         tr = self.omit(params, 'market')
-        domestic = self._orders_from_rows(self._fetch_domestic_order_rows(KBSEC_CCLS_PENDING, market, None, tr), market, None) if scope['kr'] else []
-        overseas = self._fetch_overseas_open_orders(market, tr) if scope['us'] else []
+        domestic = self._fetch_domestic_open_orders(market, tr) if scope['kr'] else []
+        overseas = self._fetch_us_open_orders_or_skip(market, params, tr) if scope['us'] else []
         orders = domestic + overseas
         return orders if limit is None else orders[:limit]
+
+    def _fetch_domestic_open_orders(self, market: Optional[MarketInterface], tr: Dict[str, Any]) -> List[Order]:
+        """국내 미체결(`SSQM2341`, 체결구분 미체결)을 주문 단위로 묶어 돌려준다."""
+        return self._orders_from_rows(self._fetch_domestic_order_rows(KBSEC_CCLS_PENDING, market, None, tr), market, None)
+
+    def _fetch_us_open_orders_or_skip(self, market: Optional[MarketInterface], params: Dict[str, Any], tr: Dict[str, Any]) -> List[Order]:
+        """미국 미체결을 부른다. 심볼도 `params['market']` 도 없는(어느 시장인지 정하지 않은) 호출에서 영구 실패 코드(`_is_permanent_fills_failure`: I446, H049)로 거절되면
+        던지지 않고 빈 목록이다. 해외 권한이 없는 계좌에는 미국 미체결이 있을 수 없어서다. 이때 인스턴스당 한 번만 warn 로그를 남긴다.
+        미국을 명시한 호출(미국 심볼, `params['market'] = 'US'`)과 영구 실패가 아닌 오류는 그대로 던진다."""
+        try:
+            return self._fetch_overseas_open_orders(market, tr)
+        except Exception as err:
+            unspecified = market is None and self.safe_string(params, 'market') is None
+            if not unspecified or not self._is_permanent_fills_failure(err):
+                raise
+            if not self._us_open_orders_skip_logged:
+                self._us_open_orders_skip_logged = True
+                logger.warning('[kbsec] 미국 미체결 조회가 계정 상태(권한 없음·미신청)로 거절돼 국내 결과만 돌려준다 — 이 인스턴스는 미국 미체결을 다시 묻지 않는다: err=%s', err)
+            return []
 
     def _open_orders_scope(self, market: Optional[MarketInterface], params: Dict[str, Any]) -> Dict[str, bool]:
         """`fetch_open_orders` 가 어느 시장을 부를지. `params['market']` 과 `symbol` 의 시장이 어긋나면 요청 없이 `BadRequest` 다."""
@@ -2413,39 +2475,55 @@ class kbsec(Exchange, ImplicitAPI):
         return {'kr': only is None or only == 'KR', 'us': only is None or only == 'US'}
 
     def _fetch_overseas_open_orders(self, market: Optional[MarketInterface], params: Dict[str, Any]) -> List[Order]:
-        """미국 미체결 주문. 해외 체결현황(`SPQM2204`)을 체결구분 `2`(미체결)로 부르고, 미체결수량(`nccls_q_p6`)이 0 보다 큰 행만 `open` 주문으로 옮긴다.
+        """미국 미체결 주문. 해외 체결현황(`SPQM2204`)을 체결구분 `2`(미체결)로 부르고 `open` 주문으로 옮긴다.
+
+        **거래구분(`dl_clsf`) `1`(일반거래)과 `2`(소수점거래)로 두 번 부른다.** 명세는 입력 거래구분만 일반과 소수점을 가른다(0 전체, 1 일반, 2 소수점). 출력의 소수점 여부
+        필드(`dcml_dl_f`)는 값의 뜻이 명세에 없어 쓰지 않는다. 입력으로 가르면 어느 행이 소수점 주문인지 정해지고, 소수점 행은 `info['fractional'] = True` 를 달아
+        `cancel_all_orders` 가 소수점 취소 TR(`SKAM2202`)로 보낼 수 있다(일반 취소 `SKAM2102` 는 소수점 주문을 취소하지 못한다). 일반 행은 `info['fractional'] = False` 다.
+
+        - 일반 행은 미체결수량(`nccls_q_p6`)이 0 보다 큰 것만 `open` 이다.
+        - 소수점 행도 잔량이 0 보다 크면 `open` 이다. 잔량이 0 이어도 주문수량이 0 이고 외화주문금액(`fcrncy_ordr_amt`)이 0 보다 크면(금액 기준 주문) `open` 으로 남기고
+          `cost` 에 그 금액을 싣는다. 체결구분 2(미체결)로 조회한 결과이기 때문이다.
+
         기간은 `fetch_order` 의 미국 경로와 같은 최근 사흘이다. 연속조회는 `fetch_overseas_order_status` 가 끝까지 따라가고, 상한에서 잘리면 일부만 돌려주지 않고 던진다.
-        종목(`market`)을 주면 단축종목코드(`shrt_is_cd`)가 그 티커인 행만 남긴다(SPQM2204 입력에 티커가 없다).
+        종목(`market`)을 주면 단축종목코드(`shrt_is_cd`)가 그 티커인 행만 남긴다(SPQM2204 입력에 티커가 없다). 이때 미체결 행의 단축종목코드가 비어 있으면
+        그 행이 요청한 종목인지 알 수 없다. 빈 목록으로 "미체결 없음"이라 답하면 중복 주문이 나므로 `BadResponse` 를 던진다. 종목 없이 부르면 그런 행을 `symbol` 없이 돌려준다.
         취소에 필요한 값은 `id`(주문번호 `ordr_no`)와 `symbol`(단축종목코드 `shrt_is_cd` 의 티커)이다. 티커가 비어 오는 행은 `symbol` 이 비어 취소할 수 없다."""
         lookback_ms = 3 * 24 * 60 * 60 * 1000
-        result = self.fetch_overseas_order_status(self.milliseconds() - lookback_ms, self.extend(params, {'ccls_clsf': '2'}))
-        if result['truncated']:
-            raise BadResponse(f"{self.id} 해외 체결현황({KBSEC_TR['ORDER_STATUS_US']})이 페이지 상한(holdingsMaxPages)에서 잘렸다. 일부만 돌려주지 않는다")
+        since = self.milliseconds() - lookback_ms
         orders: List[Order] = []
-        for row in result['rows']:
-            if not row['remainingQuantity'] > 0:
-                continue
-            ticker = '' if row['shortCode'] == '' else self.market(row['shortCode'])['id'] or ''
-            if market is not None and ticker != market['id']:
-                continue
-            row_market = market if ticker == '' else self.market(ticker)
-            order_type = pick_str(row['info'], 'frgn_ordr_typ_cd')
-            filled_cost = row['filledQuantity'] > 0 and row['filledPrice'] > 0
-            orders.append(self.safe_order({
-                'info': row['info'],
-                'id': None if row['id'] == '' else row['id'],
-                'symbol': None if row_market is None else row_market['symbol'],
-                'type': 'limit' if order_type == KBSEC_ORDER_TYPE_US['LIMIT'] else 'market' if order_type == KBSEC_ORDER_TYPE_US['MARKET'] else None,
-                'side': row['side'],
-                'status': 'open',
-                'price': row['price'] if row['price'] > 0 else None,
-                'amount': row['quantity'],
-                'filled': row['filledQuantity'],
-                'remaining': row['remainingQuantity'],
-                'cost': row['filledQuantity'] * row['filledPrice'] if filled_cost else 0,
-                'average': row['filledPrice'] if filled_cost else None,
-                'trades': [],
-            }, row_market))
+        for fractional in (False, True):
+            result = self.fetch_overseas_order_status(since, self.extend(params, {'ccls_clsf': '2', 'dl_clsf': '2' if fractional else '1'}))
+            if result['truncated']:
+                raise BadResponse(f"{self.id} 해외 체결현황({KBSEC_TR['ORDER_STATUS_US']})이 페이지 상한(holdingsMaxPages)에서 잘렸다. 일부만 돌려주지 않는다")
+            for row in result['rows']:
+                order_amount = pick_num(row['info'], 'fcrncy_ordr_amt') if fractional else 0
+                amount_based = fractional and not row['remainingQuantity'] > 0 and row['quantity'] == 0 and order_amount > 0
+                if not row['remainingQuantity'] > 0 and not amount_based:
+                    continue
+                ticker = '' if row['shortCode'] == '' else self.market(row['shortCode'])['id'] or ''
+                if market is not None and ticker == '':
+                    raise BadResponse(f"{self.id} 미국 미체결 행({row['id']})의 단축종목코드가 비어 {market['symbol']} 의 주문인지 알 수 없다. 빈 목록으로 답하지 않는다")
+                if market is not None and ticker != market['id']:
+                    continue
+                row_market = market if ticker == '' else self.market(ticker)
+                order_type = pick_str(row['info'], 'frgn_ordr_typ_cd')
+                has_fill = row['filledQuantity'] > 0 and row['filledPrice'] > 0
+                orders.append(self.safe_order({
+                    'info': self.extend(row['info'], {'fractional': fractional}),
+                    'id': None if row['id'] == '' else row['id'],
+                    'symbol': None if row_market is None else row_market['symbol'],
+                    'type': 'limit' if order_type == KBSEC_ORDER_TYPE_US['LIMIT'] else 'market' if order_type == KBSEC_ORDER_TYPE_US['MARKET'] else None,
+                    'side': row['side'],
+                    'status': 'open',
+                    'price': row['price'] if row['price'] > 0 else None,
+                    'amount': None if amount_based else row['quantity'],
+                    'filled': row['filledQuantity'],
+                    'remaining': None if amount_based else row['remainingQuantity'],
+                    'cost': order_amount if amount_based else row['filledQuantity'] * row['filledPrice'] if has_fill else 0,
+                    'average': row['filledPrice'] if has_fill else None,
+                    'trades': [],
+                }, row_market))
         return orders
 
     def fetch_orders(self, symbol: Str = None, since: Int = None, limit: Int = None,
@@ -2593,6 +2671,8 @@ class kbsec(Exchange, ImplicitAPI):
         체결구분, 매매구분, 거래구분은 설명된 전체(`0`, `99`, `0`)를 보낸다. 해외거래소구분, ISO코드, 원화통합증거금신청여부,
         다이렉트인덱싱여부는 설명이 없어 비워 보낸다. 미체결만 보려면 `params['ccls_clsf']` 를 `2` 로 준다. 연속조회는 끝까지 따라가고,
         상한(`holdingsMaxPages`)에 걸리면 `truncated` 로 알린다. 방향(`side`)은 기타매매구분코드(`etc_trd_ccd`)의 `01` 매도, `02` 매수로 채운다.
+
+        영구 실패(`_is_permanent_fills_failure`: I446, H049)면 이 인스턴스는 이 TR 을 다시 부르지 않고 같은 오류로 거절한다(`_tr_latch`). 입력(`dl_clsf` 등)과 관계없이 TR 단위다.
         """
         params = {} if params is None else params
         if since is None:
@@ -2626,7 +2706,7 @@ class kbsec(Exchange, ImplicitAPI):
         result = self._collect_tr_pages(KBSEC_TR['ORDER_STATUS_US'], self.extend({
             'strt_ordr_dt': date_from, 'end_ordr_dt': date_to, 'ccls_clsf': '0', 'frgn_krx_ccd': '', 'trd_clsf': '99', 'stnd_is_cd': '', 'iso_cd': '',
             'krw_unty_mgn_rqst_f': '', 'dl_clsf': '0', 'drid_f': '',
-        }, self.omit(params, 'until')), parse)
+        }, self.omit(params, 'until')), parse, None, pick_array, 'nxt_key', True)
         if result['truncated']:
             logger.warning('[kbsec] 해외 체결현황 연속조회가 잘렸다 — 기간을 좁혀 다시 불러야 한다: rows=%s from=%s to=%s', len(result['rows']), date_from, date_to)
         return result
@@ -2701,8 +2781,9 @@ class kbsec(Exchange, ImplicitAPI):
         체결구분은 비우면 거부되므로 명시한다(`1` 은 명세상 전체이고 체결 시각이 빈 행이 섞여 온다). 조회일자는 미국 현지 날짜이고, 날짜를 주지 않으면 미국 날짜 기준 가장 최근 영업일이다.
         모든 페이지를 읽고, 페이지 상한에서 잘리면 던진다.
 
-        영구 실패(`_is_permanent_failure`)면 이 인스턴스에서는 다시 부르지 않는다(반복 실패는 계정 제한 사유). 해외 체결 확정이 실패해도
-        주문 자체는 접수된 상태다.
+        영구 실패(`_is_permanent_fills_failure`: I446, H049)면 이 인스턴스에서는 다시 부르지 않는다(반복 실패는 계정 제한 사유). 그 밖의 실패는 이번
+        호출만 던지고 다음 호출은 다시 부른다. `I742`(아직 체결내역 없음)는 오류가 아니라 빈 결과다(`kbsec_envelope`). 해외 체결 확정이
+        실패해도 주문 자체는 접수된 상태다.
         """
         if self._overseas_fills_unavailable:
             raise ExchangeError(f'{self.id} 해외 체결 조회가 이 인스턴스에서 영구 실패해 다시 부르지 않는다')
@@ -2733,10 +2814,10 @@ class kbsec(Exchange, ImplicitAPI):
                 logger.warning('[kbsec] 해외 체결 행은 있으나 전부 걸러짐 — 응답 필드명 불일치: rows=%s rowKeys=%s', len(rows), list(rows[0])[:40])
             return trades
         except Exception as err:
-            permanent = self._is_permanent_failure(err)
+            permanent = self._is_permanent_fills_failure(err)
             if permanent:
                 self._overseas_fills_unavailable = True
-            logger.warning('[kbsec] 해외 체결 조회 실패 — 영구 실패면 이 인스턴스에서 재시도하지 않는다(반복 실패는 계정 제한 사유): '
+            logger.warning('[kbsec] 해외 체결 조회 실패 — 권한 없음(I446)·미신청(H049)이면 이 인스턴스에서 재시도하지 않고, 그 밖의 실패는 이번 확인만 실패로 둔다: '
                            'symbol=%s trCode=%s latched=%s err=%s', market['symbol'], KBSEC_TR['ORDERS_US'], permanent, err)
             raise
 
@@ -3579,6 +3660,8 @@ class kbsec(Exchange, ImplicitAPI):
         매매구분(`trd_clsf`)은 설명된 전체(`99`), 주문상태(`ordr_st`)와 거래구분(`dl_clsf`)은 설명된 전체(`0`)를 보낸다. 조회일자는 필수라 `since` 가
         없으면 오늘 하루다(끝은 `params['until']`, 없으면 오늘). 출력에 매매구분 코드가 없어 방향은 매매구분명(`sideName`) 원문으로만 준다.
         기간별 매수·매도 합계(`prd_pr_*_sum`)는 옮기지 않는다.
+
+        주문시간(`ordr_tm`)은 명세가 8자인데 6자리 숫자일 때만 읽으므로 8자로 오면 `timestamp` 가 빈다(전에는 그날 자정으로 채웠다).
         """
         params = {} if params is None else params
         until = self.safe_integer(params, 'until')
