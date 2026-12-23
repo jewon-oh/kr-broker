@@ -6185,10 +6185,10 @@
                             "authorization": "Bearer tok-stored",
                             "appkey": "kis-app-key-abcdefgh",
                             "appsecret": "kis-app-secret",
-                            "tr_id": "TTTC0802U",
+                            "tr_id": "TTTC0012U",
                             "custtype": "P"
                         },
-                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"PDNO\":\"005930\",\"ORD_DVSN\":\"00\",\"ORD_QTY\":\"10\",\"ORD_UNPR\":\"70000\"}"
+                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"PDNO\":\"005930\",\"ORD_DVSN\":\"00\",\"ORD_QTY\":\"10\",\"ORD_UNPR\":\"70000\",\"EXCG_ID_DVSN_CD\":\"KRX\",\"SLL_TYPE\":\"\"}"
                     },
                     "response": {
                         "status": 200,
@@ -6294,10 +6294,10 @@
                             "authorization": "Bearer tok-stored",
                             "appkey": "kis-app-key-abcdefgh",
                             "appsecret": "kis-app-secret",
-                            "tr_id": "TTTC0801U",
+                            "tr_id": "TTTC0011U",
                             "custtype": "P"
                         },
-                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"PDNO\":\"005930\",\"ORD_DVSN\":\"01\",\"ORD_QTY\":\"3\",\"ORD_UNPR\":\"0\"}"
+                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"PDNO\":\"005930\",\"ORD_DVSN\":\"01\",\"ORD_QTY\":\"3\",\"ORD_UNPR\":\"0\",\"EXCG_ID_DVSN_CD\":\"KRX\",\"SLL_TYPE\":\"01\"}"
                     },
                     "response": {
                         "status": 200,
@@ -6534,10 +6534,10 @@
                             "authorization": "Bearer tok-stored",
                             "appkey": "kis-app-key-abcdefgh",
                             "appsecret": "kis-app-secret",
-                            "tr_id": "TTTC0802U",
+                            "tr_id": "TTTC0012U",
                             "custtype": "P"
                         },
-                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"PDNO\":\"005930\",\"ORD_DVSN\":\"00\",\"ORD_QTY\":\"1\",\"ORD_UNPR\":\"70000\"}"
+                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"PDNO\":\"005930\",\"ORD_DVSN\":\"00\",\"ORD_QTY\":\"1\",\"ORD_UNPR\":\"70000\",\"EXCG_ID_DVSN_CD\":\"KRX\",\"SLL_TYPE\":\"\"}"
                     },
                     "response": {
                         "status": 200,
@@ -6712,10 +6712,10 @@
                             "authorization": "Bearer tok-stored",
                             "appkey": "kis-app-key-abcdefgh",
                             "appsecret": "kis-app-secret",
-                            "tr_id": "TTTC0802U",
+                            "tr_id": "TTTC0012U",
                             "custtype": "P"
                         },
-                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"PDNO\":\"005930\",\"ORD_DVSN\":\"00\",\"ORD_QTY\":\"1\",\"ORD_UNPR\":\"70000\"}"
+                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"PDNO\":\"005930\",\"ORD_DVSN\":\"00\",\"ORD_QTY\":\"1\",\"ORD_UNPR\":\"70000\",\"EXCG_ID_DVSN_CD\":\"KRX\",\"SLL_TYPE\":\"\"}"
                     },
                     "response": {
                         "status": 200,
@@ -6889,10 +6889,10 @@
                             "authorization": "Bearer tok-stored",
                             "appkey": "kis-app-key-abcdefgh",
                             "appsecret": "kis-app-secret",
-                            "tr_id": "TTTC0801U",
+                            "tr_id": "TTTC0011U",
                             "custtype": "P"
                         },
-                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"PDNO\":\"005930\",\"ORD_DVSN\":\"00\",\"ORD_QTY\":\"1\",\"ORD_UNPR\":\"70000\"}"
+                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"PDNO\":\"005930\",\"ORD_DVSN\":\"00\",\"ORD_QTY\":\"1\",\"ORD_UNPR\":\"70000\",\"EXCG_ID_DVSN_CD\":\"KRX\",\"SLL_TYPE\":\"01\"}"
                     },
                     "response": {
                         "status": 200,
@@ -8052,10 +8052,10 @@
                             "authorization": "Bearer tok-stored",
                             "appkey": "kis-app-key-abcdefgh",
                             "appsecret": "kis-app-secret",
-                            "tr_id": "VTTC0802U",
+                            "tr_id": "VTTC0012U",
                             "custtype": "P"
                         },
-                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"PDNO\":\"005930\",\"ORD_DVSN\":\"00\",\"ORD_QTY\":\"1\",\"ORD_UNPR\":\"70000\"}"
+                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"PDNO\":\"005930\",\"ORD_DVSN\":\"00\",\"ORD_QTY\":\"1\",\"ORD_UNPR\":\"70000\",\"EXCG_ID_DVSN_CD\":\"KRX\",\"SLL_TYPE\":\"\"}"
                     },
                     "response": {
                         "status": 200,
@@ -8104,10 +8104,10 @@
                             "authorization": "Bearer tok-stored",
                             "appkey": "kis-app-key-abcdefgh",
                             "appsecret": "kis-app-secret",
-                            "tr_id": "VTTC0802U",
+                            "tr_id": "VTTC0012U",
                             "custtype": "P"
                         },
-                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"PDNO\":\"005930\",\"ORD_DVSN\":\"00\",\"ORD_QTY\":\"100\",\"ORD_UNPR\":\"70000\"}"
+                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"PDNO\":\"005930\",\"ORD_DVSN\":\"00\",\"ORD_QTY\":\"100\",\"ORD_UNPR\":\"70000\",\"EXCG_ID_DVSN_CD\":\"KRX\",\"SLL_TYPE\":\"\"}"
                     },
                     "response": { "status": 200, "body": { "rt_cd": "1", "msg_cd": "APBK0952", "msg1": "주문가능금액을 초과 했습니다" } }
                 }
@@ -8188,10 +8188,10 @@
                             "authorization": "Bearer tok-stored",
                             "appkey": "kis-app-key-abcdefgh",
                             "appsecret": "kis-app-secret",
-                            "tr_id": "TTTC0802U",
+                            "tr_id": "TTTC0012U",
                             "custtype": "P"
                         },
-                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"PDNO\":\"005930\",\"ORD_DVSN\":\"00\",\"ORD_QTY\":\"1\",\"ORD_UNPR\":\"70000\"}"
+                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"PDNO\":\"005930\",\"ORD_DVSN\":\"00\",\"ORD_QTY\":\"1\",\"ORD_UNPR\":\"70000\",\"EXCG_ID_DVSN_CD\":\"KRX\",\"SLL_TYPE\":\"\"}"
                     },
                     "network": "timeout"
                 }
@@ -8747,10 +8747,10 @@
                             "authorization": "Bearer tok-stored",
                             "appkey": "kis-app-key-abcdefgh",
                             "appsecret": "kis-app-secret",
-                            "tr_id": "VTTC0802U",
+                            "tr_id": "VTTC0012U",
                             "custtype": "P"
                         },
-                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"PDNO\":\"005930\",\"ORD_DVSN\":\"00\",\"ORD_QTY\":\"1\",\"ORD_UNPR\":\"70000\"}"
+                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"PDNO\":\"005930\",\"ORD_DVSN\":\"00\",\"ORD_QTY\":\"1\",\"ORD_UNPR\":\"70000\",\"EXCG_ID_DVSN_CD\":\"KRX\",\"SLL_TYPE\":\"\"}"
                     },
                     "response": {
                         "status": 200,
@@ -9031,6 +9031,32 @@
                 },
                 {
                     "request": {
+                        "method": "GET",
+                        "url": "https://openapi.koreainvestment.com:9443/uapi/domestic-stock/v1/trading/inquire-psbl-rvsecncl?CANO=12345678&ACNT_PRDT_CD=01&CTX_AREA_FK100=&CTX_AREA_NK100=&INQR_DVSN_1=0&INQR_DVSN_2=0",
+                        "headers": {
+                            "Content-Type": "application/json; charset=UTF-8",
+                            "authorization": "Bearer tok-stored",
+                            "appkey": "kis-app-key-abcdefgh",
+                            "appsecret": "kis-app-secret",
+                            "tr_id": "TTTC0084R",
+                            "custtype": "P"
+                        },
+                        "body": null
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "rt_cd": "0",
+                            "msg_cd": "MCA00000",
+                            "msg1": "정상처리 되었습니다.",
+                            "output": [
+                                { "ord_gno_brno": "91252", "odno": "ORD-0001", "orgn_odno": "", "pdno": "005930", "ord_qty": "10", "ord_unpr": "70000", "ord_tmd": "093000", "tot_ccld_qty": "0", "tot_ccld_amt": "0", "psbl_qty": "10", "sll_buy_dvsn_cd": "02", "ord_dvsn_cd": "00", "excg_id_dvsn_cd": "SOR" }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "request": {
                         "method": "POST",
                         "url": "https://openapi.koreainvestment.com:9443/uapi/domestic-stock/v1/trading/order-rvsecncl",
                         "headers": {
@@ -9038,10 +9064,10 @@
                             "authorization": "Bearer tok-stored",
                             "appkey": "kis-app-key-abcdefgh",
                             "appsecret": "kis-app-secret",
-                            "tr_id": "TTTC0803U",
+                            "tr_id": "TTTC0013U",
                             "custtype": "P"
                         },
-                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"KRX_FWDG_ORD_ORGNO\":\"\",\"ORGN_ODNO\":\"ORD-0001\",\"ORD_DVSN\":\"00\",\"RVSE_CNCL_DVSN_CD\":\"01\",\"ORD_QTY\":\"0\",\"ORD_UNPR\":\"70500\",\"QTY_ALL_ORD_YN\":\"Y\"}"
+                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"KRX_FWDG_ORD_ORGNO\":\"91252\",\"ORGN_ODNO\":\"ORD-0001\",\"ORD_DVSN\":\"00\",\"RVSE_CNCL_DVSN_CD\":\"01\",\"ORD_QTY\":\"0\",\"ORD_UNPR\":\"70500\",\"QTY_ALL_ORD_YN\":\"Y\",\"EXCG_ID_DVSN_CD\":\"SOR\"}"
                     },
                     "response": {
                         "status": 200,
@@ -9136,6 +9162,32 @@
                 },
                 {
                     "request": {
+                        "method": "GET",
+                        "url": "https://openapi.koreainvestment.com:9443/uapi/domestic-stock/v1/trading/inquire-psbl-rvsecncl?CANO=12345678&ACNT_PRDT_CD=01&CTX_AREA_FK100=&CTX_AREA_NK100=&INQR_DVSN_1=0&INQR_DVSN_2=0",
+                        "headers": {
+                            "Content-Type": "application/json; charset=UTF-8",
+                            "authorization": "Bearer tok-stored",
+                            "appkey": "kis-app-key-abcdefgh",
+                            "appsecret": "kis-app-secret",
+                            "tr_id": "TTTC0084R",
+                            "custtype": "P"
+                        },
+                        "body": null
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "rt_cd": "0",
+                            "msg_cd": "MCA00000",
+                            "msg1": "정상처리 되었습니다.",
+                            "output": [
+                                { "ord_gno_brno": "91252", "odno": "ORD-0001", "orgn_odno": "", "pdno": "005930", "ord_qty": "10", "ord_unpr": "70000", "ord_tmd": "093000", "tot_ccld_qty": "0", "tot_ccld_amt": "0", "psbl_qty": "10", "sll_buy_dvsn_cd": "02", "ord_dvsn_cd": "00", "excg_id_dvsn_cd": "SOR" }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "request": {
                         "method": "POST",
                         "url": "https://openapi.koreainvestment.com:9443/uapi/domestic-stock/v1/trading/order-rvsecncl",
                         "headers": {
@@ -9143,10 +9195,10 @@
                             "authorization": "Bearer tok-stored",
                             "appkey": "kis-app-key-abcdefgh",
                             "appsecret": "kis-app-secret",
-                            "tr_id": "TTTC0803U",
+                            "tr_id": "TTTC0013U",
                             "custtype": "P"
                         },
-                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"KRX_FWDG_ORD_ORGNO\":\"91252\",\"ORGN_ODNO\":\"ORD-0001\",\"ORD_DVSN\":\"00\",\"RVSE_CNCL_DVSN_CD\":\"01\",\"ORD_QTY\":\"3\",\"ORD_UNPR\":\"70500\",\"QTY_ALL_ORD_YN\":\"N\"}"
+                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"KRX_FWDG_ORD_ORGNO\":\"91252\",\"ORGN_ODNO\":\"ORD-0001\",\"ORD_DVSN\":\"00\",\"RVSE_CNCL_DVSN_CD\":\"01\",\"ORD_QTY\":\"3\",\"ORD_UNPR\":\"70500\",\"QTY_ALL_ORD_YN\":\"N\",\"EXCG_ID_DVSN_CD\":\"SOR\"}"
                     },
                     "response": {
                         "status": 200,
@@ -9288,10 +9340,10 @@
                             "authorization": "Bearer tok-stored",
                             "appkey": "kis-app-key-abcdefgh",
                             "appsecret": "kis-app-secret",
-                            "tr_id": "TTTC0803U",
+                            "tr_id": "TTTC0013U",
                             "custtype": "P"
                         },
-                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"KRX_FWDG_ORD_ORGNO\":\"\",\"ORGN_ODNO\":\"ORD-0001\",\"ORD_DVSN\":\"00\",\"RVSE_CNCL_DVSN_CD\":\"01\",\"ORD_QTY\":\"0\",\"ORD_UNPR\":\"70500\",\"QTY_ALL_ORD_YN\":\"Y\"}"
+                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"KRX_FWDG_ORD_ORGNO\":\"\",\"ORGN_ODNO\":\"ORD-0001\",\"ORD_DVSN\":\"00\",\"RVSE_CNCL_DVSN_CD\":\"01\",\"ORD_QTY\":\"0\",\"ORD_UNPR\":\"70500\",\"QTY_ALL_ORD_YN\":\"Y\",\"EXCG_ID_DVSN_CD\":\"KRX\"}"
                     },
                     "response": {
                         "status": 200,
@@ -9493,6 +9545,32 @@
                 },
                 {
                     "request": {
+                        "method": "GET",
+                        "url": "https://openapi.koreainvestment.com:9443/uapi/domestic-stock/v1/trading/inquire-psbl-rvsecncl?CANO=12345678&ACNT_PRDT_CD=01&CTX_AREA_FK100=&CTX_AREA_NK100=&INQR_DVSN_1=0&INQR_DVSN_2=0",
+                        "headers": {
+                            "Content-Type": "application/json; charset=UTF-8",
+                            "authorization": "Bearer tok-stored",
+                            "appkey": "kis-app-key-abcdefgh",
+                            "appsecret": "kis-app-secret",
+                            "tr_id": "TTTC0084R",
+                            "custtype": "P"
+                        },
+                        "body": null
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "rt_cd": "0",
+                            "msg_cd": "MCA00000",
+                            "msg1": "정상처리 되었습니다.",
+                            "output": [
+                                { "ord_gno_brno": "91252", "odno": "ORD-0001", "orgn_odno": "", "pdno": "005930", "ord_qty": "10", "ord_unpr": "70000", "ord_tmd": "093000", "tot_ccld_qty": "0", "tot_ccld_amt": "0", "psbl_qty": "10", "sll_buy_dvsn_cd": "02", "ord_dvsn_cd": "00", "excg_id_dvsn_cd": "SOR" }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "request": {
                         "method": "POST",
                         "url": "https://openapi.koreainvestment.com:9443/uapi/domestic-stock/v1/trading/order-rvsecncl",
                         "headers": {
@@ -9500,10 +9578,10 @@
                             "authorization": "Bearer tok-stored",
                             "appkey": "kis-app-key-abcdefgh",
                             "appsecret": "kis-app-secret",
-                            "tr_id": "TTTC0803U",
+                            "tr_id": "TTTC0013U",
                             "custtype": "P"
                         },
-                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"KRX_FWDG_ORD_ORGNO\":\"\",\"ORGN_ODNO\":\"ORD-0001\",\"ORD_DVSN\":\"00\",\"RVSE_CNCL_DVSN_CD\":\"01\",\"ORD_QTY\":\"0\",\"ORD_UNPR\":\"70500\",\"QTY_ALL_ORD_YN\":\"Y\"}"
+                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"KRX_FWDG_ORD_ORGNO\":\"91252\",\"ORGN_ODNO\":\"ORD-0001\",\"ORD_DVSN\":\"00\",\"RVSE_CNCL_DVSN_CD\":\"01\",\"ORD_QTY\":\"0\",\"ORD_UNPR\":\"70500\",\"QTY_ALL_ORD_YN\":\"Y\",\"EXCG_ID_DVSN_CD\":\"SOR\"}"
                     },
                     "response": {
                         "status": 200,
@@ -9997,6 +10075,32 @@
             "http": [
                 {
                     "request": {
+                        "method": "GET",
+                        "url": "https://openapi.koreainvestment.com:9443/uapi/domestic-stock/v1/trading/inquire-psbl-rvsecncl?CANO=12345678&ACNT_PRDT_CD=01&CTX_AREA_FK100=&CTX_AREA_NK100=&INQR_DVSN_1=0&INQR_DVSN_2=0",
+                        "headers": {
+                            "Content-Type": "application/json; charset=UTF-8",
+                            "authorization": "Bearer tok-stored",
+                            "appkey": "kis-app-key-abcdefgh",
+                            "appsecret": "kis-app-secret",
+                            "tr_id": "TTTC0084R",
+                            "custtype": "P"
+                        },
+                        "body": null
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "rt_cd": "0",
+                            "msg_cd": "MCA00000",
+                            "msg1": "정상처리 되었습니다.",
+                            "output": [
+                                { "ord_gno_brno": "91252", "odno": "ORD-0001", "orgn_odno": "", "pdno": "005930", "ord_qty": "10", "ord_unpr": "70000", "ord_tmd": "093000", "tot_ccld_qty": "0", "tot_ccld_amt": "0", "psbl_qty": "10", "sll_buy_dvsn_cd": "02", "ord_dvsn_cd": "00", "excg_id_dvsn_cd": "SOR" }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "request": {
                         "method": "POST",
                         "url": "https://openapi.koreainvestment.com:9443/uapi/domestic-stock/v1/trading/order-rvsecncl",
                         "headers": {
@@ -10004,10 +10108,10 @@
                             "authorization": "Bearer tok-stored",
                             "appkey": "kis-app-key-abcdefgh",
                             "appsecret": "kis-app-secret",
-                            "tr_id": "TTTC0803U",
+                            "tr_id": "TTTC0013U",
                             "custtype": "P"
                         },
-                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"KRX_FWDG_ORD_ORGNO\":\"91252\",\"ORGN_ODNO\":\"ORD-0001\",\"ORD_DVSN\":\"00\",\"RVSE_CNCL_DVSN_CD\":\"02\",\"ORD_QTY\":\"0\",\"ORD_UNPR\":\"0\",\"QTY_ALL_ORD_YN\":\"Y\"}"
+                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"KRX_FWDG_ORD_ORGNO\":\"91252\",\"ORGN_ODNO\":\"ORD-0001\",\"ORD_DVSN\":\"00\",\"RVSE_CNCL_DVSN_CD\":\"02\",\"ORD_QTY\":\"0\",\"ORD_UNPR\":\"0\",\"QTY_ALL_ORD_YN\":\"Y\",\"EXCG_ID_DVSN_CD\":\"SOR\"}"
                     },
                     "response": {
                         "status": 200,
@@ -10050,10 +10154,10 @@
                             "authorization": "Bearer tok-stored",
                             "appkey": "kis-app-key-abcdefgh",
                             "appsecret": "kis-app-secret",
-                            "tr_id": "VTTC0803U",
+                            "tr_id": "VTTC0013U",
                             "custtype": "P"
                         },
-                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"KRX_FWDG_ORD_ORGNO\":\"\",\"ORGN_ODNO\":\"ORD-0001\",\"ORD_DVSN\":\"00\",\"RVSE_CNCL_DVSN_CD\":\"02\",\"ORD_QTY\":\"0\",\"ORD_UNPR\":\"0\",\"QTY_ALL_ORD_YN\":\"Y\"}"
+                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"KRX_FWDG_ORD_ORGNO\":\"\",\"ORGN_ODNO\":\"ORD-0001\",\"ORD_DVSN\":\"00\",\"RVSE_CNCL_DVSN_CD\":\"02\",\"ORD_QTY\":\"0\",\"ORD_UNPR\":\"0\",\"QTY_ALL_ORD_YN\":\"Y\",\"EXCG_ID_DVSN_CD\":\"KRX\"}"
                     },
                     "response": {
                         "status": 200,
@@ -10196,6 +10300,30 @@
             "http": [
                 {
                     "request": {
+                        "method": "GET",
+                        "url": "https://openapi.koreainvestment.com:9443/uapi/domestic-stock/v1/trading/inquire-psbl-rvsecncl?CANO=12345678&ACNT_PRDT_CD=01&CTX_AREA_FK100=&CTX_AREA_NK100=&INQR_DVSN_1=0&INQR_DVSN_2=0",
+                        "headers": {
+                            "Content-Type": "application/json; charset=UTF-8",
+                            "authorization": "Bearer tok-stored",
+                            "appkey": "kis-app-key-abcdefgh",
+                            "appsecret": "kis-app-secret",
+                            "tr_id": "TTTC0084R",
+                            "custtype": "P"
+                        },
+                        "body": null
+                    },
+                    "response": {
+                        "status": 200,
+                        "body": {
+                            "rt_cd": "0",
+                            "msg_cd": "MCA00000",
+                            "msg1": "정상처리 되었습니다.",
+                            "output": []
+                        }
+                    }
+                },
+                {
+                    "request": {
                         "method": "POST",
                         "url": "https://openapi.koreainvestment.com:9443/uapi/domestic-stock/v1/trading/order-rvsecncl",
                         "headers": {
@@ -10203,10 +10331,10 @@
                             "authorization": "Bearer tok-stored",
                             "appkey": "kis-app-key-abcdefgh",
                             "appsecret": "kis-app-secret",
-                            "tr_id": "TTTC0803U",
+                            "tr_id": "TTTC0013U",
                             "custtype": "P"
                         },
-                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"KRX_FWDG_ORD_ORGNO\":\"\",\"ORGN_ODNO\":\"ORD-0001\",\"ORD_DVSN\":\"00\",\"RVSE_CNCL_DVSN_CD\":\"02\",\"ORD_QTY\":\"0\",\"ORD_UNPR\":\"0\",\"QTY_ALL_ORD_YN\":\"Y\"}"
+                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"KRX_FWDG_ORD_ORGNO\":\"\",\"ORGN_ODNO\":\"ORD-0001\",\"ORD_DVSN\":\"00\",\"RVSE_CNCL_DVSN_CD\":\"02\",\"ORD_QTY\":\"0\",\"ORD_UNPR\":\"0\",\"QTY_ALL_ORD_YN\":\"Y\",\"EXCG_ID_DVSN_CD\":\"KRX\"}"
                     },
                     "response": { "status": 200, "body": { "rt_cd": "1", "msg_cd": "APBK1683", "msg1": "정정/취소할 수량이 없습니다." } }
                 }
@@ -10290,10 +10418,10 @@
                             "authorization": "Bearer tok-stored",
                             "appkey": "kis-app-key-abcdefgh",
                             "appsecret": "kis-app-secret",
-                            "tr_id": "TTTC0803U",
+                            "tr_id": "TTTC0013U",
                             "custtype": "P"
                         },
-                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"KRX_FWDG_ORD_ORGNO\":\"91252\",\"ORGN_ODNO\":\"ORD-0021\",\"ORD_DVSN\":\"00\",\"RVSE_CNCL_DVSN_CD\":\"02\",\"ORD_QTY\":\"0\",\"ORD_UNPR\":\"0\",\"QTY_ALL_ORD_YN\":\"Y\"}"
+                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"KRX_FWDG_ORD_ORGNO\":\"91252\",\"ORGN_ODNO\":\"ORD-0021\",\"ORD_DVSN\":\"00\",\"RVSE_CNCL_DVSN_CD\":\"02\",\"ORD_QTY\":\"0\",\"ORD_UNPR\":\"0\",\"QTY_ALL_ORD_YN\":\"Y\",\"EXCG_ID_DVSN_CD\":\"KRX\"}"
                     },
                     "response": {
                         "status": 200,
@@ -10314,10 +10442,10 @@
                             "authorization": "Bearer tok-stored",
                             "appkey": "kis-app-key-abcdefgh",
                             "appsecret": "kis-app-secret",
-                            "tr_id": "TTTC0803U",
+                            "tr_id": "TTTC0013U",
                             "custtype": "P"
                         },
-                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"KRX_FWDG_ORD_ORGNO\":\"01790\",\"ORGN_ODNO\":\"ORD-0022\",\"ORD_DVSN\":\"00\",\"RVSE_CNCL_DVSN_CD\":\"02\",\"ORD_QTY\":\"0\",\"ORD_UNPR\":\"0\",\"QTY_ALL_ORD_YN\":\"Y\"}"
+                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"KRX_FWDG_ORD_ORGNO\":\"01790\",\"ORGN_ODNO\":\"ORD-0022\",\"ORD_DVSN\":\"00\",\"RVSE_CNCL_DVSN_CD\":\"02\",\"ORD_QTY\":\"0\",\"ORD_UNPR\":\"0\",\"QTY_ALL_ORD_YN\":\"Y\",\"EXCG_ID_DVSN_CD\":\"KRX\"}"
                     },
                     "response": {
                         "status": 200,
@@ -10520,10 +10648,10 @@
                             "authorization": "Bearer tok-stored",
                             "appkey": "kis-app-key-abcdefgh",
                             "appsecret": "kis-app-secret",
-                            "tr_id": "TTTC0803U",
+                            "tr_id": "TTTC0013U",
                             "custtype": "P"
                         },
-                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"KRX_FWDG_ORD_ORGNO\":\"91252\",\"ORGN_ODNO\":\"ORD-0021\",\"ORD_DVSN\":\"00\",\"RVSE_CNCL_DVSN_CD\":\"02\",\"ORD_QTY\":\"0\",\"ORD_UNPR\":\"0\",\"QTY_ALL_ORD_YN\":\"Y\"}"
+                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"KRX_FWDG_ORD_ORGNO\":\"91252\",\"ORGN_ODNO\":\"ORD-0021\",\"ORD_DVSN\":\"00\",\"RVSE_CNCL_DVSN_CD\":\"02\",\"ORD_QTY\":\"0\",\"ORD_UNPR\":\"0\",\"QTY_ALL_ORD_YN\":\"Y\",\"EXCG_ID_DVSN_CD\":\"KRX\"}"
                     },
                     "response": {
                         "status": 200,
@@ -10548,10 +10676,10 @@
                             "authorization": "Bearer tok-stored",
                             "appkey": "kis-app-key-abcdefgh",
                             "appsecret": "kis-app-secret",
-                            "tr_id": "TTTC0803U",
+                            "tr_id": "TTTC0013U",
                             "custtype": "P"
                         },
-                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"KRX_FWDG_ORD_ORGNO\":\"01790\",\"ORGN_ODNO\":\"ORD-0022\",\"ORD_DVSN\":\"00\",\"RVSE_CNCL_DVSN_CD\":\"02\",\"ORD_QTY\":\"0\",\"ORD_UNPR\":\"0\",\"QTY_ALL_ORD_YN\":\"Y\"}"
+                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"KRX_FWDG_ORD_ORGNO\":\"01790\",\"ORGN_ODNO\":\"ORD-0022\",\"ORD_DVSN\":\"00\",\"RVSE_CNCL_DVSN_CD\":\"02\",\"ORD_QTY\":\"0\",\"ORD_UNPR\":\"0\",\"QTY_ALL_ORD_YN\":\"Y\",\"EXCG_ID_DVSN_CD\":\"KRX\"}"
                     },
                     "response": {
                         "status": 200,
@@ -11206,10 +11334,10 @@
                             "authorization": "Bearer tok-stored",
                             "appkey": "kis-app-key-abcdefgh",
                             "appsecret": "kis-app-secret",
-                            "tr_id": "TTTC0803U",
+                            "tr_id": "TTTC0013U",
                             "custtype": "P"
                         },
-                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"KRX_FWDG_ORD_ORGNO\":\"91252\",\"ORGN_ODNO\":\"ORD-0021\",\"ORD_DVSN\":\"00\",\"RVSE_CNCL_DVSN_CD\":\"02\",\"ORD_QTY\":\"0\",\"ORD_UNPR\":\"0\",\"QTY_ALL_ORD_YN\":\"Y\"}"
+                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"KRX_FWDG_ORD_ORGNO\":\"91252\",\"ORGN_ODNO\":\"ORD-0021\",\"ORD_DVSN\":\"00\",\"RVSE_CNCL_DVSN_CD\":\"02\",\"ORD_QTY\":\"0\",\"ORD_UNPR\":\"0\",\"QTY_ALL_ORD_YN\":\"Y\",\"EXCG_ID_DVSN_CD\":\"KRX\"}"
                     },
                     "response": { "status": 200, "body": { "rt_cd": "1", "msg_cd": "APBK1683", "msg1": "정정/취소할 수량이 없습니다." } }
                 },
@@ -11222,10 +11350,10 @@
                             "authorization": "Bearer tok-stored",
                             "appkey": "kis-app-key-abcdefgh",
                             "appsecret": "kis-app-secret",
-                            "tr_id": "TTTC0803U",
+                            "tr_id": "TTTC0013U",
                             "custtype": "P"
                         },
-                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"KRX_FWDG_ORD_ORGNO\":\"91252\",\"ORGN_ODNO\":\"ORD-0022\",\"ORD_DVSN\":\"00\",\"RVSE_CNCL_DVSN_CD\":\"02\",\"ORD_QTY\":\"0\",\"ORD_UNPR\":\"0\",\"QTY_ALL_ORD_YN\":\"Y\"}"
+                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"KRX_FWDG_ORD_ORGNO\":\"91252\",\"ORGN_ODNO\":\"ORD-0022\",\"ORD_DVSN\":\"00\",\"RVSE_CNCL_DVSN_CD\":\"02\",\"ORD_QTY\":\"0\",\"ORD_UNPR\":\"0\",\"QTY_ALL_ORD_YN\":\"Y\",\"EXCG_ID_DVSN_CD\":\"KRX\"}"
                     },
                     "response": {
                         "status": 200,
@@ -11396,10 +11524,10 @@
                             "authorization": "Bearer tok-stored",
                             "appkey": "kis-app-key-abcdefgh",
                             "appsecret": "kis-app-secret",
-                            "tr_id": "TTTC0803U",
+                            "tr_id": "TTTC0013U",
                             "custtype": "P"
                         },
-                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"KRX_FWDG_ORD_ORGNO\":\"\",\"ORGN_ODNO\":\"ORD-0021\",\"ORD_DVSN\":\"00\",\"RVSE_CNCL_DVSN_CD\":\"02\",\"ORD_QTY\":\"0\",\"ORD_UNPR\":\"0\",\"QTY_ALL_ORD_YN\":\"Y\"}"
+                        "body": "{\"CANO\":\"12345678\",\"ACNT_PRDT_CD\":\"01\",\"KRX_FWDG_ORD_ORGNO\":\"\",\"ORGN_ODNO\":\"ORD-0021\",\"ORD_DVSN\":\"00\",\"RVSE_CNCL_DVSN_CD\":\"02\",\"ORD_QTY\":\"0\",\"ORD_UNPR\":\"0\",\"QTY_ALL_ORD_YN\":\"Y\",\"EXCG_ID_DVSN_CD\":\"KRX\"}"
                     },
                     "response": {
                         "status": 200,

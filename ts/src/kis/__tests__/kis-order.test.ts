@@ -337,7 +337,7 @@ describe('취소', () => {
         const canceled = await newKis().cancelOrder('0000001', '005930/KRW');
 
         expect(bodyOf(mockFetch, 1)).toMatchObject({ ORGN_ODNO: '0000001', RVSE_CNCL_DVSN_CD: '02', ORD_QTY: '0', QTY_ALL_ORD_YN: 'Y' });
-        expect(headersOf(mockFetch, 1).tr_id).toBe('VTTC0803U');
+        expect(headersOf(mockFetch, 1).tr_id).toBe('VTTC0013U');
         expect(canceled).toMatchObject({ id: '0000001', status: 'canceled', symbol: '005930/KRW' });
     });
 
@@ -420,6 +420,82 @@ describe('취소', () => {
     });
 });
 
+describe('원주문의 거래소 구분 — 비우면 KIS 가 KRX 로 처리하므로 SOR·NXT 주문은 원주문의 값을 보낸다', () => {
+    const open = (over: Record<string, string> = {}) => ({
+        odno: '0000001', pdno: '005930', sll_buy_dvsn_cd: '02', ord_qty: '10', ord_unpr: '70000', tot_ccld_qty: '0', psbl_qty: '10', ord_gno_brno: '91252', excg_id_dvsn_cd: 'NXT', ...over,
+    });
+    const respond = (lookup: () => unknown) => mockFetch.mockImplementation(async (url: string) => {
+        const u = String(url);
+        if (u.includes('/oauth2/')) return tokenOk();
+        if (u.includes('chk-holiday')) return dataOk({ output: [] });
+        if (u.includes('inquire-psbl-rvsecncl')) return lookup();
+        return dataOk({ output: { ODNO: '2' } });
+    });
+    const callsTo = (path: string) => mockFetch.mock.calls.filter((c) => String(c[0]).includes(path));
+    const sentBodies = () => callsTo('order-rvsecncl').map((c) => JSON.parse((c[1] as { body: string }).body) as Record<string, string>);
+    const real = () => newKis({ sandbox: false });
+
+    it('취소는 미체결 조회로 찾은 거래소와 조직번호를 싣는다(종목이 없어도 된다)', async () => {
+        respond(() => dataOk({ output: [open()] }));
+
+        await real().cancelOrder('0000001');
+
+        expect(sentBodies()).toEqual([expect.objectContaining({ EXCG_ID_DVSN_CD: 'NXT', KRX_FWDG_ORD_ORGNO: '91252' })]);
+        expect(callsTo('inquire-nccs')).toHaveLength(0);
+    });
+
+    it('params.EXCG_ID_DVSN_CD 를 주면 조회하지 않고 그 값을 싣는다', async () => {
+        respond(() => dataOk({ output: [open()] }));
+
+        await real().cancelOrder('0000001', '005930/KRW', { EXCG_ID_DVSN_CD: 'SOR' });
+
+        expect(sentBodies()[0]!.EXCG_ID_DVSN_CD).toBe('SOR');
+        expect(callsTo('inquire-psbl-rvsecncl')).toHaveLength(0);
+    });
+
+    it.each([
+        ['조회가 실패해도', () => businessError('EGW00001', '일시 오류')],
+        ['목록에 없어도', () => dataOk({ output: [] })],
+        ['행에 거래소 구분이 없어도', () => dataOk({ output: [open({ excg_id_dvsn_cd: '' })] })],
+    ])('★%s 취소를 막지 않고 경고를 남긴 뒤 KRX 로 보낸다', async (_name, lookup) => {
+        const warn = vi.spyOn(logger, 'warn');
+        respond(lookup);
+
+        const canceled = await real().cancelOrder('0000001', '005930/KRW');
+
+        expect(canceled.status).toBe('canceled');
+        expect(sentBodies()[0]!.EXCG_ID_DVSN_CD).toBe('KRX');
+        expect(warn).toHaveBeenCalledWith(expect.objectContaining({ orderId: '0000001' }), expect.stringContaining('원주문의 거래소를 확인하지 못해'));
+    });
+
+    it('모의투자는 KRX 만 있어 조회 없이 KRX 로 보낸다', async () => {
+        respond(() => dataOk({ output: [open()] }));
+
+        await newKis().cancelOrder('0000001', '005930/KRW');
+
+        expect(sentBodies()[0]!.EXCG_ID_DVSN_CD).toBe('KRX');
+        expect(callsTo('inquire-psbl-rvsecncl')).toHaveLength(0);
+    });
+
+    it('정정은 amount 를 대조하려고 받은 원주문을 다시 조회하지 않고 쓴다', async () => {
+        respond(() => dataOk({ output: [open()] }));
+
+        await real().editOrder('0000001', '005930/KRW', 'limit', 'buy', 10, 71000);
+
+        expect(sentBodies()[0]).toMatchObject({ EXCG_ID_DVSN_CD: 'NXT', KRX_FWDG_ORD_ORGNO: '91252' });
+        expect(callsTo('inquire-psbl-rvsecncl')).toHaveLength(1);
+    });
+
+    it('cancelAllOrders 는 행마다 자기 거래소를 싣고 미체결을 다시 조회하지 않는다', async () => {
+        respond(() => dataOk({ output: [open({ excg_id_dvsn_cd: 'KRX' }), open({ odno: '0000002', excg_id_dvsn_cd: 'SOR' })] }));
+
+        await real().cancelAllOrders('005930/KRW');
+
+        expect(Object.fromEntries(sentBodies().map((b) => [b.ORGN_ODNO, b.EXCG_ID_DVSN_CD]))).toEqual({ '0000001': 'KRX', '0000002': 'SOR' });
+        expect(callsTo('inquire-psbl-rvsecncl')).toHaveLength(1);
+    });
+});
+
 describe('정정', () => {
     it('price 없이 부르면 ArgumentsRequired 이고 요청을 보내지 않는다', async () => {
         await expect(newKis().editOrder('0000001', '005930/KRW', 'limit', 'buy')).rejects.toThrow(ArgumentsRequired);
@@ -432,7 +508,7 @@ describe('정정', () => {
         const edited = await newKis().editOrder('0000001', '005930/KRW', 'limit', 'buy', undefined, 71000);
 
         expect(bodyOf(mockFetch, 1)).toMatchObject({ ORGN_ODNO: '0000001', RVSE_CNCL_DVSN_CD: '01', ORD_QTY: '0', ORD_UNPR: '71000', QTY_ALL_ORD_YN: 'Y' });
-        expect(headersOf(mockFetch, 1).tr_id).toBe('VTTC0803U');
+        expect(headersOf(mockFetch, 1).tr_id).toBe('VTTC0013U');
         expect(edited).toMatchObject({ id: '3', status: 'open', symbol: '005930/KRW', price: 71000 });
     });
 

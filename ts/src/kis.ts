@@ -166,11 +166,10 @@ const CALENDAR_TTL_MS = 12 * 60 * 60 * 1000;
 const SIDE_CODE_SELL = '01';
 const SIDE_CODE_BUY = '02';
 
-/** 국내 주문 TR ID. 실전과 모의가 접두사만 다르다. 확장세션(NXT)은 거래소 구분(`EXCG_ID_DVSN_CD`)을 받는 신형을 쓴다. */
-const DOMESTIC_ORDER_TR = {
-    regular: { buy: ['TTTC0802U', 'VTTC0802U'], sell: ['TTTC0801U', 'VTTC0801U'] },
-    extended: { buy: ['TTTC0012U', 'VTTC0012U'], sell: ['TTTC0011U', 'VTTC0011U'] },
-} as const;
+/** 국내 주문 TR ID. 실전과 모의가 접두사만 다르다. 거래소 구분(`EXCG_ID_DVSN_CD`)을 함께 보낸다. 구형(`TTTC0801U`~`TTTC0803U`)은 사전 고지 없이 막힐 수 있어 쓰지 않는다. */
+const DOMESTIC_ORDER_TR = { buy: ['TTTC0012U', 'VTTC0012U'], sell: ['TTTC0011U', 'VTTC0011U'] } as const;
+/** 국내 정정·취소 TR ID. */
+const DOMESTIC_ORDER_CHANGE_TR = 'TTTC0013U';
 
 /** 해외 주문 TR ID(실전 접두사 `T`, 모의는 `V` 로 바꾼다). 거래소마다 다르다. */
 const OVERSEAS_ORDER_TR: Readonly<Record<OverseasOrderMarket, { buy: string; sell: string }>> = {
@@ -4863,21 +4862,18 @@ export class kis extends Exchange {
             limitPrice = await this.extendedSessionLimitPrice(instrument.symbol, side);
         }
         const buy = side === 'buy';
-        const trIds = extended ? DOMESTIC_ORDER_TR.extended : DOMESTIC_ORDER_TR.regular;
-        const [realTr, demoTr] = buy ? trIds.buy : trIds.sell;
+        const [realTr, demoTr] = buy ? DOMESTIC_ORDER_TR.buy : DOMESTIC_ORDER_TR.sell;
         const request: Dict = {
             ...this.accountParams(),
             PDNO: instrument.code,
             ORD_DVSN: limitPrice !== undefined ? KIS_ORDER_TYPE.LIMIT : KIS_ORDER_TYPE.MARKET,
             ORD_QTY: String(quantity),
             ORD_UNPR: limitPrice !== undefined ? String(limitPrice) : '0',
+            EXCG_ID_DVSN_CD: extended ? 'SOR' : 'KRX', // SOR 은 KIS 최선집행 라우팅이다. NXT 에서 체결될 수 있다.
+            SLL_TYPE: buy ? '' : '01', // 매도유형: 01 일반매도(매수는 공란)
             tr_id: this.tr(realTr, demoTr),
         };
-        if (extended) {
-            request.EXCG_ID_DVSN_CD = 'SOR'; // KIS 최선집행 라우팅. NXT 에서 체결될 수 있다.
-            request.SLL_TYPE = buy ? '' : '01'; // 매도유형: 01 일반매도(매수는 공란)
-            request.CNDT_PRIC = ''; // 조건가격(스톱지정가)은 쓰지 않는다
-        }
+        if (extended) request.CNDT_PRIC = ''; // 조건가격(스톱지정가)은 쓰지 않는다
         const response = await this.privatePostUapiDomesticStockV1TradingOrderCash(this.mergeKisOrderParams('createDomesticOrder', request, params));
         return this.acceptedOrder(response, this.marketOf(instrument), limitPrice !== undefined ? 'limit' : 'market', side, quantity, limitPrice);
     }
@@ -4912,7 +4908,7 @@ export class kis extends Exchange {
         const reason = krxOrderBlockReason({ now: new Date(this.milliseconds()), sessions: ['krx-after'] });
         if (reason !== null) throw new MarketClosed(reason);
         const buy = side === 'buy';
-        const [realTr, demoTr] = buy ? DOMESTIC_ORDER_TR.extended.buy : DOMESTIC_ORDER_TR.extended.sell;
+        const [realTr, demoTr] = buy ? DOMESTIC_ORDER_TR.buy : DOMESTIC_ORDER_TR.sell;
         const limitPrice = priced ? price : undefined;
         const request: Dict = {
             ...this.accountParams(),
@@ -4947,7 +4943,7 @@ export class kis extends Exchange {
         this.checkOrderArguments(undefined, type, side, quantity, price, params);
         await this.assertDomesticSessionOpen(side);
         const buy = side === 'buy';
-        const [realTr, demoTr] = buy ? DOMESTIC_ORDER_TR.extended.buy : DOMESTIC_ORDER_TR.extended.sell;
+        const [realTr, demoTr] = buy ? DOMESTIC_ORDER_TR.buy : DOMESTIC_ORDER_TR.sell;
         const request: Dict = {
             ...this.accountParams(),
             PDNO: instrument.code,
@@ -10097,25 +10093,53 @@ export class kis extends Exchange {
     }
 
     /**
-     * 주문 취소. 국내는 남은 수량 전체를 취소한다. 미국 주문은 취소 수량이 필요하므로 미체결 조회에서 찾고, 모의투자처럼 조회할 수 없으면
+     * 주문 취소. 국내는 남은 수량 전체를 취소한다. 원주문의 거래소(KRX·NXT·SOR)를 함께 보내야 해서 실전은 미체결 조회를 먼저 한 번 한다.
+     * `params.EXCG_ID_DVSN_CD` 를 주면 조회하지 않는다. 원주문을 찾지 못하면 경고를 남기고 `KRX` 로 보낸다. 미국 주문은 취소 수량이 필요하므로 미체결 조회에서 찾고, 모의투자처럼 조회할 수 없으면
      * `params.amount` 로 넘긴다. 이미 체결되거나 취소된 주문은 KIS 가 오류로 거절한다.
      */
     override async cancelOrder(id: string, symbol: Str = undefined, params: Dict = {}): Promise<Order> {
         const instrument = symbol === undefined ? undefined : this.instrumentOf(symbol);
         if (instrument?.overseas) return this.cancelOverseasOrder(id, instrument, params);
+        const original = await this.originalOrderFields(id, instrument?.symbol, params);
         const response = await this.privatePostUapiDomesticStockV1TradingOrderRvsecncl(this.mergeKisOrderParams('cancelOrder', {
             ...this.accountParams(),
-            KRX_FWDG_ORD_ORGNO: this.safeString(params, 'orderOrgNo', ''),
+            KRX_FWDG_ORD_ORGNO: original.KRX_FWDG_ORD_ORGNO,
             ORGN_ODNO: id,
             ORD_DVSN: KIS_ORDER_TYPE.LIMIT,
             RVSE_CNCL_DVSN_CD: '02', // 취소
             ORD_QTY: '0', // 전량
             ORD_UNPR: '0',
             QTY_ALL_ORD_YN: 'Y',
-            tr_id: this.tr('TTTC0803U'),
+            EXCG_ID_DVSN_CD: original.EXCG_ID_DVSN_CD,
+            tr_id: this.tr(DOMESTIC_ORDER_CHANGE_TR),
         }, this.omit(params, 'orderOrgNo')));
         logger.info({ orderId: id, symbol }, '[kis] 주문 취소 성공');
         return this.safeOrder({ id, symbol: instrument?.symbol, status: 'canceled', info: response }, instrument === undefined ? undefined : this.marketOf(instrument));
+    }
+
+    /**
+     * 국내 정정·취소 요청에 싣는 원주문 정보(조직번호와 거래소 구분). 거래소 구분을 비우면 KIS 가 `KRX` 로 처리하므로 SOR·NXT 주문은 원주문의 값을 보내야 한다.
+     * `params` 로 받은 값이 먼저이고, 없으면 원주문(`known` 또는 미체결 조회)에서 읽는다. 조회가 실패해도 취소를 막지 않고 `KRX` 로 보낸다. 모의투자는 `KRX` 만 있다.
+     */
+    private async originalOrderFields(id: string, symbol: Str, params: Dict, known: Order | undefined = undefined): Promise<Dict> {
+        let original = known;
+        let exchange = this.safeString(params, 'EXCG_ID_DVSN_CD');
+        if (exchange === undefined && !this.isSandboxModeEnabled) {
+            let err: unknown;
+            if (original === undefined) {
+                try {
+                    original = (await this.fetchOpenOrders(symbol, undefined, undefined, { market: 'domestic' })).find((order) => order.id === id);
+                } catch (e) {
+                    err = e;
+                }
+            }
+            exchange = this.safeString(original?.info, 'excg_id_dvsn_cd') || undefined;
+            if (exchange === undefined) logger.warn({ err, orderId: id, symbol }, '[kis] 원주문의 거래소를 확인하지 못해 KRX 로 정정·취소를 보낸다');
+        }
+        return {
+            KRX_FWDG_ORD_ORGNO: this.safeString(params, 'orderOrgNo') ?? this.safeString(original?.info, 'ord_gno_brno', ''),
+            EXCG_ID_DVSN_CD: exchange ?? 'KRX',
+        };
     }
 
     private async cancelOverseasOrder(id: string, instrument: KisInstrument, params: Dict): Promise<Order> {
@@ -10153,7 +10177,7 @@ export class kis extends Exchange {
      * 전부를 정정한다(국내 `QTY_ALL_ORD_YN: 'Y'`). 잔량 일부만 새 가격으로 옮기는 국내 일부정정(`'N'`)은 `params.partial: true` 일 때만 보내고,
      * 이때 `amount` 는 옮길 수량이다(나머지가 옛 가격에 남는다는 것은 공식 예제의 인자 설명에 기댄 추정이다). 반환 주문의 `amount` 는 정정 뒤 총수량이고,
      * 일부정정이면 옮긴 수량이다. 확인하지 않은 값은 싣지 않는다.
-     * 국내는 KRX 정규장과 NXT 확장세션이 모두 닫혀 있으면, 미국은 정규장 밖이면 `MarketClosed` 다.
+     * 국내는 KRX 정규장과 NXT 확장세션이 모두 닫혀 있으면, 미국은 정규장 밖이면 `MarketClosed` 다. 국내는 `cancelOrder` 처럼 원주문의 거래소를 찾아 함께 보낸다.
      * 조건 인자(`triggerPrice`, `stopPrice` 등)는 `createOrder` 처럼 요청 없이 `NotSupported` 다. 본문에 합치면 조건 없이 가격만 바뀐다.
      */
     override async editOrder(
@@ -10174,17 +10198,23 @@ export class kis extends Exchange {
         if (instrument.overseas) return this.editOverseasOrder(id, instrument, price, amount, partial, params);
         this.assertKrxTickAligned(instrument, price, 'editOrder');
         await this.assertDomesticEditOpen();
-        if (!partial && amount !== undefined) assertWholeRemainingEdit(this.id, id, amount, await this.findOpenOrder(instrument, id));
+        let open: Order | undefined;
+        if (!partial && amount !== undefined) {
+            open = await this.findOpenOrder(instrument, id);
+            assertWholeRemainingEdit(this.id, id, amount, open);
+        }
+        const original = await this.originalOrderFields(id, instrument.symbol, params, open);
         const response = await this.privatePostUapiDomesticStockV1TradingOrderRvsecncl(this.mergeKisOrderParams('editOrder', {
             ...this.accountParams(),
-            KRX_FWDG_ORD_ORGNO: this.safeString(params, 'orderOrgNo', ''),
+            KRX_FWDG_ORD_ORGNO: original.KRX_FWDG_ORD_ORGNO,
             ORGN_ODNO: id,
             ORD_DVSN: KIS_ORDER_TYPE.LIMIT,
             RVSE_CNCL_DVSN_CD: '01', // 정정
             ORD_QTY: partial ? String(amount) : '0',
             ORD_UNPR: String(price),
             QTY_ALL_ORD_YN: partial ? 'N' : 'Y',
-            tr_id: this.tr('TTTC0803U'),
+            EXCG_ID_DVSN_CD: original.EXCG_ID_DVSN_CD,
+            tr_id: this.tr(DOMESTIC_ORDER_CHANGE_TR),
         }, this.omit(params, 'orderOrgNo')));
         const newId = this.safeString(this.safeDict(response, 'output', {}) as Dict, 'ODNO', id);
         logger.info({ orderId: id, newOrderId: newId, symbol, price, amount, partial }, '[kis] 주문 정정 성공');
@@ -10253,7 +10283,7 @@ export class kis extends Exchange {
      * 취소된 항목은 `status: 'canceled'` 이고 취소 응답 원문이 `info.cancelResponse` 에 있다. 취소하지 못한 항목은 원래 상태(`open`)이고
      * `info.cancelError`(메시지)와 `info.cancelErrorDetail`(오류의 `detail`)이 있다. 일부가 실패해도 던지지 않으므로 항목의 `status` 를 확인한다.
      * 미체결 조회가 실패하거나 잘리면 하나도 취소하지 않고 던진다. 국내 취소에는 공식 예제처럼 미체결 행의 주문채번지점번호(`ord_gno_brno`)를
-     * 원주문 조직번호로 싣는다.
+     * 원주문 조직번호로 싣고, 거래소 구분(`excg_id_dvsn_cd`)도 그 행의 값을 싣는다.
      */
     override async cancelAllOrders(symbol: Str = undefined, params: Dict = {}): Promise<Order[]> {
         const open = await this.fetchOpenOrders(symbol, undefined, undefined, params);
@@ -10274,11 +10304,10 @@ export class kis extends Exchange {
         });
     }
 
-    /** `cancelAllOrders` 가 미체결 주문 하나를 취소할 때의 `params`. 해외 취소 요청에는 조직번호가 없어 아무것도 싣지 않는다. */
+    /** `cancelAllOrders` 가 미체결 주문 하나를 취소할 때의 `params`. 해외 취소 요청에는 조직번호와 거래소 구분이 없어 아무것도 싣지 않는다. */
     private cancelParamsOf(order: Order): Dict {
-        const orgNo = this.safeString(order.info, 'ord_gno_brno');
-        const overseas = order.symbol !== undefined && this.instrumentOf(order.symbol).overseas;
-        return orgNo === undefined || overseas ? {} : { orderOrgNo: orgNo };
+        if (order.symbol !== undefined && this.instrumentOf(order.symbol).overseas) return {};
+        return { orderOrgNo: this.safeString(order.info, 'ord_gno_brno', ''), EXCG_ID_DVSN_CD: this.safeString(order.info, 'excg_id_dvsn_cd') || 'KRX' };
     }
 
     // ============ 주문·체결 조회 ============
