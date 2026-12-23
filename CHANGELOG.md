@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### 바뀜
+
+- 한국투자증권 국내 정규장 주문과 정정·취소가 새 TR ID(`TTTC0011U`, `TTTC0012U`, `TTTC0013U`)를 씁니다. 공식 문서가 구형 TR ID(`TTTC0801U`~`TTTC0803U`)는 사전 고지 없이 막힐 수 있다고 안내합니다. 정규장 주문에는 거래소 구분 `KRX`를 함께 보냅니다. 실계좌로는 확인하지 못했습니다.
+- 한국투자증권 `cancelOrder`와 `editOrder`는 국내 실전 주문이면 미체결 조회를 한 번 먼저 해 원주문의 거래소(`KRX`, `NXT`, `SOR`)와 조직번호를 싣습니다. 새 TR은 거래소를 비우면 `KRX`로 처리하기 때문입니다. 원주문을 찾지 못하면 경고 로그를 남기고 `KRX`로 보냅니다. `params.EXCG_ID_DVSN_CD`를 주면 조회하지 않습니다. `cancelAllOrders`는 이미 받은 미체결 행의 값을 씁니다.
+
+## [0.11.0] - 2026-12-23
+
 ### 추가
 
 아래 한국투자증권 API는 2026-12-23에 받은 전체 API 문서를 보고 연결했고, 실계좌로는 확인하지 못했습니다. 따로 적지 않으면 Python 판에는 공개 메서드가 없고 암묵 메서드로 부릅니다.
@@ -18,11 +25,10 @@
 
 ### 바뀜
 
-- 한국투자증권 국내 정규장 주문과 정정·취소가 새 TR ID(`TTTC0011U`, `TTTC0012U`, `TTTC0013U`)를 씁니다. 공식 문서가 구형 TR ID(`TTTC0801U`~`TTTC0803U`)는 사전 고지 없이 막힐 수 있다고 안내합니다. 정규장 주문에는 거래소 구분 `KRX`를 함께 보냅니다. 실계좌로는 확인하지 못했습니다.
-- 한국투자증권 `cancelOrder`와 `editOrder`는 국내 실전 주문이면 미체결 조회를 한 번 먼저 해 원주문의 거래소(`KRX`, `NXT`, `SOR`)와 조직번호를 싣습니다. 새 TR은 거래소를 비우면 `KRX`로 처리하기 때문입니다. 원주문을 찾지 못하면 경고 로그를 남기고 `KRX`로 보냅니다. `params.EXCG_ID_DVSN_CD`를 주면 조회하지 않습니다. `cancelAllOrders`는 이미 받은 미체결 행의 값을 씁니다.
 - **파괴적 변경**: 한국투자증권 `fetchInterestRates`가 새 TR(`HHPST070200C0`)을 쓰고 첫 인자로 구분을 받습니다. 공식 문서가 구 TR(`FHPST07020000`)의 삭제를 예고했습니다. 고치는 법: `fetchInterestRates()`를 `fetchInterestRates('otc')`(장외 최종호가), `fetchInterestRates('overseas')`(해외금리지표), `fetchInterestRates('treasury')`(장내 국고채)로 나눠 부릅니다. 결과의 `code`는 자료코드(`Y0101` 등)가 아니라 국고채 표준코드이고 없으면 비어 있으니, 금리는 `name`으로 찾습니다. `outputKey`는 없어졌습니다. 새 TR은 문서에 응답 예시가 없고 실계좌로도 확인하지 못했습니다. Python 판에는 이 메서드가 없습니다.
 - 한국투자증권 `fetchFinancials`는 부를 때마다 경고 로그를 남깁니다. 한국투자증권이 2026-10-27 공지로 국내주식 재무분석 API 7종(대차대조표, 손익계산서, 재무비율, 수익성비율, 기타주요비율, 안정성비율, 성장성비율)의 종료를 알렸고, 다음 판에서 지웁니다. 2026-12-23에 받은 전체 API 문서에는 이 API들이 없습니다. 종료일은 확인하지 못했습니다. Python 판에는 이 메서드가 없습니다.
 - 한국투자증권 지원 현황의 기준을 공식 예제 저장소의 2026-11-30 커밋(`f098dc7`)으로 올렸습니다. 새로 생기거나 없어진 예제는 없습니다.
+- 실시간 시세에 쓰는 `ws`의 최소 버전을 8.23.2로 올렸습니다. 원격 서비스 거부(DoS) 취약점 2건(GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr)을 고친 버전입니다.
 
 ## [0.10.0] - 2026-12-16
 
@@ -407,7 +413,8 @@
 - ccxt식 통합 자료 구조(`Market`, `Ticker`, `Order`, `Trade`, `Balances`)와 오류 계층(`ExchangeError` 계열)을 따랐고, 주문 접수 여부를 모를 때 던지는 `OrderOutcomeUnknown`을 추가했습니다.
 - 증권사 캘린더 API로 받는 휴장일, 토큰 발급 잠금, 증권사별 호출 한도를 넣었습니다.
 
-[Unreleased]: https://github.com/jewon-oh/kr-broker/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/jewon-oh/kr-broker/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/jewon-oh/kr-broker/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/jewon-oh/kr-broker/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/jewon-oh/kr-broker/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/jewon-oh/kr-broker/compare/v0.8.0...v0.8.1
