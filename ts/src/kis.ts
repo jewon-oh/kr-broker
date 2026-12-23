@@ -8083,6 +8083,8 @@ export class kis extends Exchange {
      * 재무 조회(`finance/*`). 국내만 지원한다. 종류(`statement`)는 대차대조표, 손익계산서, 재무비율, 수익성비율, 기타주요비율, 안정성비율, 성장성비율이다.
      * 연·분기 구분(`period`)은 전체 값이 없는 필수 입력이라 호출하는 쪽이 고른다(`annual` 년 `0`, `quarter` 분기 `1`). 결산 연월마다 `values`에
      * 종류별 항목을 숫자로 옮긴다(키는 `KIS_FINANCIAL_SPECS` 표). 연속조회(`tr_cont`)는 따라가지 않고 첫 페이지만 돌려준다.
+     *
+     * @deprecated 한국투자증권이 2026-10-27 공지로 재무분석 API 7종의 종료를 알렸다. 부르면 경고 로그를 남기고, 다음 판에서 지운다.
      */
     async fetchFinancials(symbol: string, statement: KisFinancialStatement, period: 'annual' | 'quarter', params: Dict = {}): Promise<KisFinancialRecord[]> {
         const { code } = this.domesticInstrument(symbol, 'fetchFinancials');
@@ -8090,6 +8092,7 @@ export class kis extends Exchange {
         if (spec === undefined) throw new NotSupported(`${this.id} fetchFinancials() 가 지원하지 않는 종류다: ${statement}`);
         const div = period === 'annual' ? '0' : period === 'quarter' ? '1' : undefined;
         if (div === undefined) throw new BadRequest(`${this.id} fetchFinancials() 의 period 는 annual 이나 quarter 여야 한다: ${period}`);
+        logger.warn('[kis] fetchFinancials() 는 사용 중단 예정이다. 한국투자증권이 2026-10-27 공지로 재무분석 API 7종의 종료를 알렸다. 다음 판에서 지운다');
         const response = await this.callPrivateGet(spec.path, this.extend({
             [spec.divKey]: div,
             fid_cond_mrkt_div_code: 'J',
