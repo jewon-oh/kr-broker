@@ -37,8 +37,8 @@
 | 모의투자 | 지원합니다. `sandbox: true`로 모의투자 서버에 연결합니다. 모의투자에서는 호출 간격이 500ms로 바뀝니다. |
 | 지원 시장 | 국내(KR), 미국(US) |
 | 호출 한도 | 실전은 67ms이고 공식 상한은 초당 20건입니다. 모의투자의 공식 상한은 초당 2건입니다. 같은 앱키를 쓰는 인스턴스는 하나의 호출 스케줄을 나눠 씁니다. |
-| 공식 API | 334개 중 통합 19개, 확장 313개, 암묵과 내부 0개, 미구현 2개 |
-| 커버리지 | 통합과 확장 기준 99.4%, 암묵과 내부 포함 기준 99.4% |
+| 공식 API | 341개 중 통합 19개, 확장 322개, 암묵과 내부 0개, 미구현 0개 |
+| 커버리지 | 통합과 확장 기준 100.0%, 암묵과 내부 포함 기준 100.0% |
 
 ## 커버리지 요약
 
@@ -46,15 +46,15 @@
 
 | 구분 | 공식 API 수 | 통합 | 확장 | 암묵과 내부 | 미구현 | 통합과 확장 기준 | 암묵과 내부 포함 기준 |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 인증 | 2 | 1 | 1 | 0 | 0 | 100.0% (2/2) | 100.0% (2/2) |
+| 인증 | 3 | 1 | 2 | 0 | 0 | 100.0% (3/3) | 100.0% (3/3) |
 | 장내채권 | 18 | 0 | 18 | 0 | 0 | 100.0% (18/18) | 100.0% (18/18) |
-| 국내선물옵션 | 43 | 0 | 43 | 0 | 0 | 100.0% (43/43) | 100.0% (43/43) |
-| 국내주식 | 155 | 10 | 144 | 0 | 1 | 99.4% (154/155) | 99.4% (154/155) |
+| 국내선물옵션 | 44 | 0 | 44 | 0 | 0 | 100.0% (44/44) | 100.0% (44/44) |
+| 국내주식 | 158 | 10 | 148 | 0 | 0 | 100.0% (158/158) | 100.0% (158/158) |
 | ELW | 25 | 0 | 25 | 0 | 0 | 100.0% (25/25) | 100.0% (25/25) |
-| ETF와 ETN | 6 | 0 | 6 | 0 | 0 | 100.0% (6/6) | 100.0% (6/6) |
-| 해외선물옵션 | 35 | 0 | 34 | 0 | 1 | 97.1% (34/35) | 97.1% (34/35) |
-| 해외주식 | 50 | 8 | 42 | 0 | 0 | 100.0% (50/50) | 100.0% (50/50) |
-| **합계** | 334 | 19 | 313 | 0 | 2 | 99.4% (332/334) | 99.4% (332/334) |
+| ETF와 ETN | 7 | 0 | 7 | 0 | 0 | 100.0% (7/7) | 100.0% (7/7) |
+| 해외선물옵션 | 35 | 0 | 35 | 0 | 0 | 100.0% (35/35) | 100.0% (35/35) |
+| 해외주식 | 51 | 8 | 43 | 0 | 0 | 100.0% (51/51) | 100.0% (51/51) |
+| **합계** | 341 | 19 | 322 | 0 | 0 | 100.0% (341/341) | 100.0% (341/341) |
 
 ## 출처
 
@@ -70,6 +70,7 @@
 | API 이름 | 엔드포인트 | 시장 | 상태 | 메서드 | 검증 | 제안 | 명세 | 비고 |
 |---|---|---|---|---|---|---|---|---|
 | OAuth 접근토큰 발급 | `POST /oauth2/tokenP` | 국내, 미국 | 통합 | `authenticate` | `spec-only` | - | [auth_token.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/auth/auth_token/auth_token.py) | authenticate() 자동 호출; 토큰 캐시, 저장소 잠금 포함(kis/kis-auth.ts) |
+| 접근토큰 폐기 | `POST /oauth2/revokeP` | 국내, 미국 | 확장 | `revokeAccessToken` | `spec-only` | `revokeAccessToken` (확장) | [apiservice](https://apiportal.koreainvestment.com/apiservice) | 캐시(프로세스, 토큰 저장소)에 있는 유효한 토큰을 폐기하고 캐시에서 지운다. 토큰이 없으면 요청하지 않는다. 같은 앱키로 토큰을 함께 쓰는 다른 프로세스도 다시 발급받아야 한다. 공식 예제가 없어 2026-12-23 전체 API 문서로 구현했다. 실계좌로는 확인하지 못했다. |
 | WebSocket 웹소켓 접속키 발급 | `POST /oauth2/Approval` | 국내, 미국 | 확장 | `getApprovalKey` | `spec-only` | - | [auth_ws_token.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/auth/auth_ws_token/auth_ws_token.py) | getApprovalKey(); 실시간 접속키. body 키는 secretkey |
 
 ### 장내채권
@@ -164,7 +165,7 @@
 </details>
 
 <details>
-<summary>주문/계좌: 14개 중 14개 지원</summary>
+<summary>주문/계좌: 15개 중 15개 지원</summary>
 
 | API 이름 | 엔드포인트 | 시장 | 상태 | 메서드 | 검증 | 제안 | 명세 | 비고 |
 |---|---|---|---|---|---|---|---|---|
@@ -180,6 +181,7 @@
 | (야간)선물옵션 주문가능 조회 | `GET /uapi/domestic-futureoption/v1/trading/inquire-psbl-ngt-order` | 국내 | 확장 | `fetchNightDerivativeOrderable` | `spec-only` | `fetchBuyingPower` (확장) | [inquire_psbl_ngt_order.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/domestic_futureoption/inquire_psbl_ngt_order/inquire_psbl_ngt_order.py) | TR STTN5105R, 모의: 예제에 env_dv 없음; session:'night'; 공개 메서드는 `fetchNightDerivativeOrderable(code, side, price?)`. 상품유형코드는 설명의 선물옵션(301)이다. 가격이 없으면 시장가(02)와 가격 0으로 묻는다. 응답 필드는 예제 목록 하나로만 확인했다(cluefin에 선물옵션과 채권이 없다). 예제에 모의 TR이 없어 실전 TR을 그대로 보낸다(모의투자 지원 여부는 서버 응답에 맡긴다). 실계좌 호출(2026-09-24)은 APAC0071(선물옵션 계좌가 없음)로 거부돼 응답 필드는 확인하지 못했다. |
 | 선물옵션 주문가능 | `GET /uapi/domestic-futureoption/v1/trading/inquire-psbl-order` | 국내 | 확장 | `fetchDerivativeOrderable` | `spec-only` | `fetchBuyingPower` (확장) | [inquire_psbl_order.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/domestic_futureoption/inquire_psbl_order/inquire_psbl_order.py) | TR TTTO5105R, 모의: VTTO5105R; 공개 메서드는 `fetchDerivativeOrderable(code, side, price?)`. 가격이 있으면 지정가(01), 없으면 시장가(02)와 가격 0으로 묻는다. 응답 필드는 예제 목록 하나로만 확인했다(cluefin에 선물옵션과 채권이 없다). 실계좌 호출(2026-09-24)은 APAC0071(선물옵션 계좌가 없음)로 거부돼 응답 필드는 확인하지 못했다. |
 | (야간)선물옵션 증거금 상세 | `GET /uapi/domestic-futureoption/v1/trading/ngt-margin-detail` | 국내 | 확장 | `fetchNightDerivativeMargin` | `spec-only` | `fetchMarginDetail` (확장) | [ngt_margin_detail.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/domestic_futureoption/ngt_margin_detail/ngt_margin_detail.py) | TR CTFN7107R, 모의: 예제에 env_dv 없음; session:'night'; 공개 메서드는 `fetchNightDerivativeMargin()`. 증거금 구분은 예제의 위탁(01)이다. 응답이 세 블록이라 블록 원문을 돌려준다. 예제에 모의 TR이 없어 실전 TR을 그대로 보낸다(모의투자 지원 여부는 서버 응답에 맡긴다). 실계좌 호출(2026-09-24)은 SKFT2101(레코드가 정확히 1건이어야 함)로 거부돼 응답 필드는 확인하지 못했다. |
+| 선물옵션 증거금률 | `GET /uapi/domestic-futureoption/v1/quotations/margin-rate` | 국내 | 확장 | `fetchDerivativeMarginRates` | `spec-only` | `fetchDerivativeMarginRates` (확장) | [apiservice](https://apiportal.koreainvestment.com/apiservice) | TR TTTO6032R; 기준일은 `params.until`이고 기본은 오늘이다. 하루 한 번 정해지는 값이라 서버가 조회 횟수를 제한한다. 공식 예제가 없어 2026-12-23 전체 API 문서로 구현했다. 실계좌로는 확인하지 못했다. |
 | 선물옵션 주문 | `POST /uapi/domestic-futureoption/v1/trading/order` | 국내 | 확장 | `createDerivativeOrder` | `spec-only` | `createOrder` (params 확대) | [order.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/domestic_futureoption/order/order.py) | TR TTTO1101U/STTN1101U, 모의: VTTO1101U; 선물옵션; 공개 메서드는 `createDerivativeOrder(code, type, side, amount, price?)`. 지정가는 호가유형과 주문구분 01, 시장가는 02와 가격 0이다. 야간은 params.session에 'night'를 주며 모의 TR이 없어 모의투자에서 NotSupported다. API 트리에 order로 표시해 재시도하지 않고, 접수 여부를 모르는 실패는 OrderOutcomeUnknown이 된다. 접수 결과(주문번호, 주문시각)만 정리하며, 실계좌로 확인하지 않은 명세 기반 구현이다. |
 | 선물옵션 정정취소주문 | `POST /uapi/domestic-futureoption/v1/trading/order-rvsecncl` | 국내 | 확장 | `cancelDerivativeOrder` | `spec-only` | `editOrder, cancelOrder` (통합) | [order_rvsecncl.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/domestic_futureoption/order_rvsecncl/order_rvsecncl.py) | TR TTTO1103U/TTTN1103U, 모의: VTTO1103U; 선물옵션; 공개 메서드는 `editDerivativeOrder(orderId, price, amount?)`와 `cancelDerivativeOrder(orderId, amount?)`. 수량이 없으면 잔량 전부(Y, 수량 0)다. 취소 요청의 호가유형(02)과 주문구분(01)은 예제값이다. API 트리에 order로 표시해 재시도하지 않고, 접수 여부를 모르는 실패는 OrderOutcomeUnknown이 된다. 접수 결과(주문번호, 주문시각)만 정리하며, 실계좌로 확인하지 않은 명세 기반 구현이다. |
 
@@ -218,7 +220,7 @@
 </details>
 
 <details>
-<summary>실시간시세: 25개 중 25개 지원</summary>
+<summary>실시간시세: 28개 중 28개 지원</summary>
 
 | API 이름 | 엔드포인트 | 시장 | 상태 | 메서드 | 검증 | 제안 | 명세 | 비고 |
 |---|---|---|---|---|---|---|---|---|
@@ -238,6 +240,9 @@
 | 국내주식 장운영정보 (KRX) | `WS H0STMKO0` | 국내 | 확장 | `createRealtimeStream` | `spec-only` | `watchMarketStatus` (확장) | [market_status_krx.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/domestic_stock/market_status_krx/market_status_krx.py) | TR H0STMKO0, 모의: 예제에 모의 없음; 공개 메서드는 `createRealtimeStream(onRecord)`가 돌려주는 스트림의 `subscribe('H0STMKO0', trKey)`다. 구독 키는 예제대로 417450 같은 형식이다. 수신 값은 예제의 필드 순서(11개)로 이름을 붙여 원문 문자열로 넘긴다. 필드 순서는 예제 하나로만 확인했다. 실계좌 확인(2026-09-24)은 하지 못했다. 두 번째 세션이 열리자마자 끊겼고(1006), 같은 앱키와 접속키로 운영 연결이 열려 있던 때문으로 보인다. |
 | 국내주식 장운영정보(NXT) | `WS H0NXMKO0` | 국내 | 확장 | `createRealtimeStream` | `spec-only` | `watchMarketStatus` (확장) | [market_status_nxt.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/domestic_stock/market_status_nxt/market_status_nxt.py) | TR H0NXMKO0, 모의: 예제에 모의 없음; 공개 메서드는 `createRealtimeStream(onRecord)`가 돌려주는 스트림의 `subscribe('H0NXMKO0', trKey)`다. 구독 키는 예제대로 006220 같은 형식이다. 수신 값은 예제의 필드 순서(11개)로 이름을 붙여 원문 문자열로 넘긴다. 필드 순서는 예제 하나로만 확인했다. 실계좌 확인(2026-09-24)은 하지 못했다. 두 번째 세션이 열리자마자 끊겼고(1006), 같은 앱키와 접속키로 운영 연결이 열려 있던 때문으로 보인다. |
 | 국내주식 장운영정보(통합) | `WS H0UNMKO0` | 국내 | 확장 | `createRealtimeStream` | `spec-only` | `watchMarketStatus` (확장) | [market_status_total.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/domestic_stock/market_status_total/market_status_total.py) | TR H0UNMKO0, 모의: 예제에 모의 없음; 공개 메서드는 `createRealtimeStream(onRecord)`가 돌려주는 스트림의 `subscribe('H0UNMKO0', trKey)`다. 구독 키는 예제대로 158430 같은 형식이다. 수신 값은 예제의 필드 순서(10개)로 이름을 붙여 원문 문자열로 넘긴다. 필드 순서는 예제 하나로만 확인했다. 실계좌 확인(2026-09-24)은 하지 못했다. 두 번째 세션이 열리자마자 끊겼고(1006), 같은 앱키와 접속키로 운영 연결이 열려 있던 때문으로 보인다. |
+| 국내주식 VI변동성완화장치(KRX) | `WS H0STVIC0` | 국내 | 확장 | `createRealtimeStream` | `spec-only` | `createRealtimeStream` (확장) | [apiservice](https://apiportal.koreainvestment.com/apiservice) | TR H0STVIC0; 공개 메서드는 `createRealtimeStream(onRecord)`가 돌려주는 스트림의 `subscribe('H0STVIC0', trKey)`다. 구독 키는 005930 같은 종목코드다. 수신 값은 문서의 필드 순서로 이름을 붙여 원문 문자열로 넘긴다. 공식 예제가 없어 2026-12-23 전체 API 문서로 구현했다. 실계좌로는 확인하지 못했다. |
+| 국내주식 VI변동성완화장치(NXT) | `WS H0NXVIC0` | 국내 | 확장 | `createRealtimeStream` | `spec-only` | `createRealtimeStream` (확장) | [apiservice](https://apiportal.koreainvestment.com/apiservice) | TR H0NXVIC0; 공개 메서드는 `createRealtimeStream(onRecord)`가 돌려주는 스트림의 `subscribe('H0NXVIC0', trKey)`다. 구독 키는 005930 같은 종목코드다. 수신 값은 문서의 필드 순서로 이름을 붙여 원문 문자열로 넘긴다. 공식 예제가 없어 2026-12-23 전체 API 문서로 구현했다. 실계좌로는 확인하지 못했다. |
+| 국내주식 VI변동성완화장치(통합) | `WS H0UNVIC0` | 국내 | 확장 | `createRealtimeStream` | `spec-only` | `createRealtimeStream` (확장) | [apiservice](https://apiportal.koreainvestment.com/apiservice) | TR H0UNVIC0; 공개 메서드는 `createRealtimeStream(onRecord)`가 돌려주는 스트림의 `subscribe('H0UNVIC0', trKey)`다. 구독 키는 005930 같은 종목코드다. 수신 값은 문서의 필드 순서로 이름을 붙여 원문 문자열로 넘긴다. 거래소 구분(`exch_cls_code`)은 통합에만 있다. 공식 예제가 없어 2026-12-23 전체 API 문서로 구현했다. 실계좌로는 확인하지 못했다. |
 | 국내주식 실시간회원사 (KRX) | `WS H0STMBC0` | 국내 | 확장 | `createRealtimeStream` | `spec-only` | `watchMemberTrades` (확장) | [member_krx.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/domestic_stock/member_krx/member_krx.py) | TR H0STMBC0, 모의: 예제에 모의 없음; 공개 메서드는 `createRealtimeStream(onRecord)`가 돌려주는 스트림의 `subscribe('H0STMBC0', trKey)`다. 구독 키는 예제대로 005930 같은 형식이다. 수신 값은 예제의 필드 순서(78개)로 이름을 붙여 원문 문자열로 넘긴다. 필드 순서는 예제 하나로만 확인했다. 실계좌 확인(2026-09-24)은 하지 못했다. 두 번째 세션이 열리자마자 끊겼고(1006), 같은 앱키와 접속키로 운영 연결이 열려 있던 때문으로 보인다. |
 | 국내주식 실시간회원사 (NXT) | `WS H0NXMBC0` | 국내 | 확장 | `createRealtimeStream` | `spec-only` | `watchMemberTrades` (확장) | [member_nxt.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/domestic_stock/member_nxt/member_nxt.py) | TR H0NXMBC0, 모의: 예제에 모의 없음; 공개 메서드는 `createRealtimeStream(onRecord)`가 돌려주는 스트림의 `subscribe('H0NXMBC0', trKey)`다. 구독 키는 예제대로 005930 같은 형식이다. 수신 값은 예제의 필드 순서(78개)로 이름을 붙여 원문 문자열로 넘긴다. 필드 순서는 예제 하나로만 확인했다. 실계좌 확인(2026-09-24)은 하지 못했다. 두 번째 세션이 열리자마자 끊겼고(1006), 같은 앱키와 접속키로 운영 연결이 열려 있던 때문으로 보인다. |
 | 국내주식 실시간회원사 (통합) | `WS H0UNMBC0` | 국내 | 확장 | `createRealtimeStream` | `spec-only` | `watchMemberTrades` (확장) | [member_total.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/domestic_stock/member_total/member_total.py) | TR H0UNMBC0, 모의: 예제에 모의 없음; 공개 메서드는 `createRealtimeStream(onRecord)`가 돌려주는 스트림의 `subscribe('H0UNMBC0', trKey)`다. 구독 키는 예제대로 005930 같은 형식이다. 수신 값은 예제의 필드 순서(78개)로 이름을 붙여 원문 문자열로 넘긴다. 필드 순서는 예제 하나로만 확인했다. 실계좌 확인(2026-09-24)은 하지 못했다. 두 번째 세션이 열리자마자 끊겼고(1006), 같은 앱키와 접속키로 운영 연결이 열려 있던 때문으로 보인다. |
@@ -279,7 +284,7 @@
 </details>
 
 <details>
-<summary>시세분석: 28개 중 27개 지원</summary>
+<summary>시세분석: 28개 중 28개 지원</summary>
 
 | API 이름 | 엔드포인트 | 시장 | 상태 | 메서드 | 검증 | 제안 | 명세 | 비고 |
 |---|---|---|---|---|---|---|---|---|
@@ -295,7 +300,7 @@
 | 외국계 매매종목 가집계 | `GET /uapi/domestic-stock/v1/quotations/frgnmem-trade-estimate` | 국내 | 확장 | `fetchRankings` | `real` | `fetchForeignMemberTrend` (확장) | [frgnmem_trade_estimate.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/domestic_stock/frgnmem_trade_estimate/frgnmem_trade_estimate.py) | TR FHKST644100C0, 모의: 예제에 env_dv 없음; 공개 메서드는 `fetchRankings('FOREIGN_BROKER_ESTIMATE')`. 시장은 전체(0000), 정렬은 예제의 금액순(0)과 매수순(0)이 기본이다. 순위 필드가 없어 rank는 비운다. |
 | 종목별일별매수매도체결량 | `GET /uapi/domestic-stock/v1/quotations/inquire-daily-trade-volume` | 국내 | 확장 | `fetchBuySellVolumeHistory` | `real` | `fetchBuySellVolume` (확장) | [inquire_daily_trade_volume.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/domestic_stock/inquire_daily_trade_volume/inquire_daily_trade_volume.py) | TR FHKST03010800, 모의: 예제에 env_dv 없음; 공개 메서드는 `fetchBuySellVolumeHistory(symbol, since, limit, { until })`(국내만). 기간 구분은 설명의 유일한 값 D다. 합계(output1)와 일별 체결량(output2)을 나눠 정리한다. |
 | 시장별 투자자매매동향(일별) | `GET /uapi/domestic-stock/v1/quotations/inquire-investor-daily-by-market` | 국내 | 확장 | `fetchMarketInvestorTrading` | `real` | `fetchMarketInvestorTrend` (확장) | [inquire_investor_daily_by_market.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/domestic_stock/inquire_investor_daily_by_market/inquire_investor_daily_by_market.py) | TR FHPTJ04040000, 모의: 예제에 env_dv 없음; 공개 메서드는 `fetchMarketInvestorTrading(market, sector, since?, limit?, { until })`. 시장(KSP, KSQ)과 업종코드는 전체 값이 없는 필수 입력이다. 예제가 두 업종 입력에 같은 코드를 넣고 설명도 둘 다 업종코드라 같은 값을 보낸다. 날짜 기본값은 오늘이고 둘째 날짜는 설명대로 같은 날짜다. 순매수 수량과 대금만 있다. |
-| 시장별 투자자매매동향(시세) | `GET /uapi/domestic-stock/v1/quotations/inquire-investor-time-by-market` | 국내 | 미구현 | - | `spec-only` | `fetchMarketInvestorTrend` (확장) | [inquire_investor_time_by_market.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/domestic_stock/inquire_investor_time_by_market/inquire_investor_time_by_market.py) |  |
+| 시장별 투자자매매동향(시세) | `GET /uapi/domestic-stock/v1/quotations/inquire-investor-time-by-market` | 국내 | 확장 | `fetchMarketInvestorSnapshot` | `spec-only` | `fetchMarketInvestorTrend` (확장) | [inquire_investor_time_by_market.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/domestic_stock/inquire_investor_time_by_market/inquire_investor_time_by_market.py) | TR FHPTJ04030000, 모의: 예제에 env_dv 없음; 공개 메서드는 `fetchMarketInvestorSnapshot(market, sector)`. 예제에는 입력값 목록이 없어 2026-12-23 전체 API 문서로 구현했다. 실계좌로는 확인하지 못했다. |
 | 주식현재가 회원사 종목매매동향 | `GET /uapi/domestic-stock/v1/quotations/inquire-member-daily` | 국내 | 확장 | `fetchMemberDailyTrading` | `real` | `fetchMemberTrend` (확장) | [inquire_member_daily.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/domestic_stock/inquire_member_daily/inquire_member_daily.py) | TR FHPST04540000, 모의: 예제에 env_dv 없음; 공개 메서드는 `fetchMemberDailyTrading(symbol, memberCode, since, limit, { until })`(국내만). 회원사코드는 전체 값이 없는 필수 입력이라 호출하는 쪽이 반드시 준다(기본값 없음). since도 필수다. |
 | 관심종목 그룹조회 | `GET /uapi/domestic-stock/v1/quotations/intstock-grouplist` | 국내 | 확장 | `fetchWatchlistGroups` | `spec-only` | `fetchWatchlistGroups` (확장) | [intstock_grouplist.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/domestic_stock/intstock_grouplist/intstock_grouplist.py) | TR HHKCM113004C7, 모의: 예제에 env_dv 없음; 공개 메서드는 `fetchWatchlistGroups`. HTS 사용자 ID는 생성자 옵션 `options.htsId`로 받고, 없으면 요청 전에 ArgumentsRequired를 던진다. 관심종목구분(TYPE)과 기타 구분은 설명 없이 예제값(1, 00)만 있어 그대로 보낸다. |
 | 관심종목(멀티종목) 시세조회 | `GET /uapi/domestic-stock/v1/quotations/intstock-multprice` | 국내 | 통합 | `fetchTickers` | `real` | `fetchTickers` (통합) | [intstock_multprice.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/domestic_stock/intstock_multprice/intstock_multprice.py) | TR FHKST11300006, 모의: 예제에 env_dv 없음; 한 번에 최대 30종목(공식 문서 상한), slot 번호(FID_INPUT_ISCD_1..30)로 나눠 보낸다; 국내만, NXT 통합(UN)은 이 API 문서에 없어 항상 J. 필드명은 공식 저장소의 chk_intstock_multprice.py COLUMN_MAPPING으로 확인했다 |
@@ -320,7 +325,7 @@
 | API 이름 | 엔드포인트 | 시장 | 상태 | 메서드 | 검증 | 제안 | 명세 | 비고 |
 |---|---|---|---|---|---|---|---|---|
 | 국내휴장일조회 | `GET /uapi/domestic-stock/v1/quotations/chk-holiday` | 국내 | 확장 | `fetchMarketCalendar` | `real` | - | [chk_holiday.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/domestic_stock/chk_holiday/chk_holiday.py) | TR CTCA0903R, 모의: 예제에 env_dv 없음; fetchMarketCalendar, refreshMarketCalendar; refreshMarketCalendar도 사용; 실전 전용. 개장, 영업, 거래, 결제 4필드를 모두 돌려줌 |
-| 금리 종합(국내채권_금리) | `GET /uapi/domestic-stock/v1/quotations/comp-interest` | 국내 | 확장 | `fetchInterestRates` | `real` | `fetchBondRates` (확장) | [comp_interest.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/domestic_stock/comp_interest/comp_interest.py) | TR FHPST07020000, 모의: 예제에 env_dv 없음; 공개 메서드는 `fetchInterestRates()`. 시장구분 I, 화면 코드 20702, 분류 구분 1은 설명 없이 예제값만 있어 그대로 보낸다. output1과 output2가 무엇을 가르는지 문서에 없어 한 배열로 합치고 행마다 outputKey를 남긴다. |
+| 금리 종합(국내채권_금리) | `GET /uapi/domestic-stock/v1/quotations/comp-interest` | 국내 | 확장 | `fetchInterestRates` | `spec-only` | `fetchBondRates` (확장) | [comp_interest.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/domestic_stock/comp_interest/comp_interest.py) | TR HHPST070200C0, 모의투자 미지원; 공개 메서드는 `fetchInterestRates(category)`. 구분(DATA_GB)은 장외 최종호가(`otc`), 해외금리지표(`overseas`), 장내 국고채(`treasury`) 가운데 하나를 고른다. 예제 저장소에는 구 TR(FHPST07020000)만 있어 2026-12-23 전체 API 문서로 구현했다. 실계좌로는 확인하지 못했다. 새 TR의 응답 예시와 `date_time`의 형식도 문서에 없다. |
 | 국내주식 예상체결지수 추이 | `GET /uapi/domestic-stock/v1/quotations/exp-index-trend` | 국내 | 확장 | `fetchExpectedIndexTrend` | `real` | `fetchIndexEstimates` (확장) | [exp_index_trend.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/domestic_stock/exp_index_trend/exp_index_trend.py) | TR FHPST01840000, 모의: 예제에 env_dv 없음; 공개 메서드는 `fetchExpectedIndexTrend(index, session)`. 장 시작 전·장 마감 구분은 전체 값이 없는 필수 입력이다. 두 출처 모두 필드 설명이 한 칸씩 밀려 있어 다른 지수 API와 같은 필드 이름 규칙으로 옮긴다. |
 | 국내주식 예상체결 전체지수 | `GET /uapi/domestic-stock/v1/quotations/exp-total-index` | 국내 | 확장 | `fetchExpectedIndices` | `real` | `fetchIndexEstimates` (확장) | [exp_total_index.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/domestic_stock/exp_total_index/exp_total_index.py) | TR FHKUP11750000, 모의: 예제에 env_dv 없음; 공개 메서드는 `fetchExpectedIndices(session)`. 시장과 업종은 설명의 전체 값(0, 0000)을 보내고, 구분은 필수 인자다. 요청 키는 예제대로 소문자다. |
 | 국내업종 구분별전체시세 | `GET /uapi/domestic-stock/v1/quotations/inquire-index-category-price` | 국내 | 확장 | `fetchIndexCategoryPrices` | `real` | `fetchSectorIndices` (확장) | [inquire_index_category_price.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/domestic_stock/inquire_index_category_price/inquire_index_category_price.py) | TR FHPUP02140000, 모의: 예제에 env_dv 없음; 공개 메서드는 `fetchIndexCategoryPrices(market)`. 시장('KOSPI', 'KOSDAQ', 'KOSPI200')은 전체 값이 없는 필수 입력이다. 설명의 짝대로 업종코드(0001, 1001, 2001)와 시장구분(K, Q, K2)을 함께 보내고, 소속은 전업종(0)이다. |
@@ -453,12 +458,13 @@
 </details>
 
 <details>
-<summary>기본시세: 5개 중 5개 지원</summary>
+<summary>기본시세: 6개 중 6개 지원</summary>
 
 | API 이름 | 엔드포인트 | 시장 | 상태 | 메서드 | 검증 | 제안 | 명세 | 비고 |
 |---|---|---|---|---|---|---|---|---|
 | ETF 구성종목시세 | `GET /uapi/etfetn/v1/quotations/inquire-component-stock-price` | 국내 | 확장 | `fetchEtfConstituents` | `real` | `fetchEtfConstituents` (확장) | [inquire_component_stock_price.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/etfetn/inquire_component_stock_price/inquire_component_stock_price.py) | TR FHKST121600C0, 모의: 예제에 env_dv 없음; 공개 메서드는 `fetchEtfConstituents(symbol)`. 시장구분(J)과 화면분류코드(11216)는 예제값이다. 예제와 cluefin 모두 output1 필드의 한국어 이름이 다른 API(신용잔고) 것으로 밀려 있다(nav가 '누적 거래량' 등). 필드 이름은 두 출처가 같아서, 같은 이름을 NAV 비교추이와 ETF 현재가가 설명한 뜻으로 옮긴다. |
 | ETF/ETN 현재가 | `GET /uapi/etfetn/v1/quotations/inquire-price` | 국내 | 확장 | `fetchEtfPrice` | `real` | `fetchTicker` (params 확대) | [inquire_price.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/etfetn/inquire_price/inquire_price.py) | TR FHPST02400000, 모의: 예제에 env_dv 없음; ETF/ETN; 공개 메서드는 `fetchEtfPrice(symbol)`. 시장구분(J, NX, UN)은 조회 대상을 고르는 입력이라 예제의 J가 기본이다. NAV, 괴리율, 추적 오차율, 순자산 등 주요 값을 옮기고 나머지 필드는 info에 둔다. 응답 필드는 예제 목록과 cluefin이 같다(지수 대비율 nmix_ctrt는 예제에만 있다). |
+| ETF 현재가 호가 | `GET /uapi/etfetn/v1/quotations/inquire-asking-price` | 국내 | 확장 | `fetchEtfOrderBook` | `spec-only` | `fetchEtfOrderBook` (확장) | [apiservice](https://apiportal.koreainvestment.com/apiservice) | TR FHPST02400200; 10단계 호가를 돌려주고 LP 잔량과 중간가는 `info`에 원문으로 둔다. 공식 예제가 없어 2026-12-23 전체 API 문서로 구현했다. 실계좌로는 확인하지 못했다. |
 | NAV 비교추이(일) | `GET /uapi/etfetn/v1/quotations/nav-comparison-daily-trend` | 국내 | 확장 | `fetchEtfNavDailyTrend` | `real` | `fetchEtfNavTrend` (확장) | [nav_comparison_daily_trend.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/etfetn/nav_comparison_daily_trend/nav_comparison_daily_trend.py) | TR FHPST02440200, 모의: 예제에 env_dv 없음; interval:1d; 공개 메서드는 `fetchEtfNavDailyTrend(symbol, since, limit?, { until })`. 조회 시작일자는 필수라 since가 없으면 ArgumentsRequired이고, 끝은 없으면 오늘(한국 날짜)이다. |
 | NAV 비교추이(분) | `GET /uapi/etfetn/v1/quotations/nav-comparison-time-trend` | 국내 | 확장 | `fetchEtfNavMinuteTrend` | `real` | `fetchEtfNavTrend` (확장) | [nav_comparison_time_trend.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/etfetn/nav_comparison_time_trend/nav_comparison_time_trend.py) | TR FHPST02440100, 모의: 예제에 env_dv 없음; interval:1m; 공개 메서드는 `fetchEtfNavMinuteTrend(symbol, timeframe?)`. 시간구분은 문서 예시에 있는 1분(60), 3분(180), 120분(7200)만 timeframe으로 받고, 다른 값은 params로 준다. 시장구분은 예제와 cluefin 코드가 보내는 E를 따른다(cluefin 설명에는 'J: 주식'으로 적혀 있다). |
 | NAV 비교추이(종목) | `GET /uapi/etfetn/v1/quotations/nav-comparison-trend` | 국내 | 확장 | `fetchEtfNavComparison` | `real` | `fetchEtfNavTrend` (확장) | [nav_comparison_trend.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/etfetn/nav_comparison_trend/nav_comparison_trend.py) | TR FHPST02440000, 모의: 예제에 env_dv 없음; 공개 메서드는 `fetchEtfNavComparison(symbol)`. 시장구분은 예제값(J)이다. 가격 쪽(output1)과 NAV 쪽(output2)을 나눠 돌려준다. |
@@ -480,7 +486,7 @@
 </details>
 
 <details>
-<summary>기본시세: 20개 중 19개 지원</summary>
+<summary>기본시세: 20개 중 20개 지원</summary>
 
 | API 이름 | 엔드포인트 | 시장 | 상태 | 메서드 | 검증 | 제안 | 명세 | 비고 |
 |---|---|---|---|---|---|---|---|---|
@@ -488,7 +494,7 @@
 | 해외선물 호가 | `GET /uapi/overseas-futureoption/v1/quotations/inquire-asking-price` | 미국 | 확장 | `fetchOverseasFuturesOrderBook` | `real` | `fetchOrderBook` (params 확대) | [inquire_asking_price.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/overseas_futureoption/inquire_asking_price/inquire_asking_price.py) | TR HHDFC86000000, 모의: 예제에 env_dv 없음; 시장: 해외선물옵션; 공개 메서드는 `fetchOverseasFuturesOrderBook(code)`. 응답이 여러 블록인데 예제 필드 목록이 블록을 가르지 않고 대조할 출처도 없어, 필드를 정리하지 않고 블록 원문(output1, output2)을 돌려준다. TR은 포스트맨 모음과 같다. CME 종목(ESZ26)은 실계좌(2026-09-24)에서 EGW00550(CME 거래소를 신청하지 않은 계좌)로 거부됐고, ICE 종목(DXZ26)으로 응답을 확인했다. |
 | 해외선물종목현재가 | `GET /uapi/overseas-futureoption/v1/quotations/inquire-price` | 미국 | 확장 | `fetchOverseasFuturesQuote` | `real` | `fetchTicker` (params 확대) | [inquire_price.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/overseas_futureoption/inquire_price/inquire_price.py) | TR HHDFC55010000, 모의: 예제에 env_dv 없음; 시장: 해외선물옵션; 공개 메서드는 `fetchOverseasFuturesQuote(code)`. 응답 필드는 예제 목록 하나로만 확인했다(cluefin에 선물옵션과 채권이 없다). TR은 포스트맨 모음과 같다. CME 종목(ESZ26)은 실계좌(2026-09-24)에서 EGW00550(CME 거래소를 신청하지 않은 계좌)로 거부됐고, ICE 종목(DXZ26)으로 응답을 확인했다. |
 | 해외선물 분봉조회 | `GET /uapi/overseas-futureoption/v1/quotations/inquire-time-futurechartprice` | 미국 | 확장 | `fetchOverseasFuturesTrend` | `real` | `fetchOHLCV` (params 확대) | [inquire_time_futurechartprice.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/overseas_futureoption/inquire_time_futurechartprice/inquire_time_futurechartprice.py) | TR HHDFC55020400, 모의: 예제에 env_dv 없음; 시장: 해외선물옵션; 해외선물 분; 공개 메서드는 `fetchOverseasFuturesTrend(code, exchange, '5m')`. 거래소는 전체 값이 없는 필수 입력이다. 조회종료일시는 until(없으면 오늘)의 한국 날짜이고 조회구분은 설명의 최초조회(Q)다. 분 수를 묶음개수(QRY_GAP)로 보내고 요청개수(120)는 예제값이다. 예제 호출은 조회시작일시와 조회구분을 설명과 다르게 넣지만 설명을 따랐다. 응답이 여러 블록인데 예제 필드 목록이 블록을 가르지 않고 대조할 출처도 없어, 필드를 정리하지 않고 블록 원문(output1, output2)을 돌려준다. TR은 포스트맨 모음과 같다. CME 종목(ESZ26)은 실계좌(2026-09-24)에서 EGW00550(CME 거래소를 신청하지 않은 계좌)로 거부됐고, ICE 종목(DXZ26)으로 응답을 확인했다. |
-| 해외옵션 분봉조회 | `GET /uapi/overseas-futureoption/v1/quotations/inquire-time-optchartprice` | 미국 | 미구현 | - | `spec-only` | `fetchOHLCV` (params 확대) | [inquire_time_optchartprice.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/overseas_futureoption/inquire_time_optchartprice/inquire_time_optchartprice.py) |  |
+| 해외옵션 분봉조회 | `GET /uapi/overseas-futureoption/v1/quotations/inquire-time-optchartprice` | 미국 | 확장 | `fetchOverseasOptionTrend` | `spec-only` | `fetchOverseasOptionTrend` (확장) | [inquire_time_optchartprice.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/overseas_futureoption/inquire_time_optchartprice/inquire_time_optchartprice.py) | TR HHDFO55020400, 모의: 예제에 env_dv 없음; 시장: 해외선물옵션; 해외옵션 분; 공개 메서드는 `fetchOverseasOptionTrend(code, exchange, '5m')`. 예제는 일간과 같은 TR(HHDFO55020100)을 적었지만 전체 API 문서의 TR을 쓴다. 2026-12-23 전체 API 문서로 구현했다. 실계좌로는 확인하지 못했다. 서버가 조회종료일시를 처리하지 않아 `params.until`은 지원하지 않는다. 가격에는 종목 마스터의 계산 소수점을 적용하지 않는다. |
 | 해외선물 미결제추이 | `GET /uapi/overseas-futureoption/v1/quotations/investor-unpd-trend` | 미국 | 확장 | `fetchOverseasFuturesOpenInterest` | `real` | `fetchOpenInterestHistory` (통합) | [investor_unpd_trend.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/overseas_futureoption/investor_unpd_trend/investor_unpd_trend.py) | TR HHDDB95030000, 모의: 예제에 env_dv 없음; 시장: 해외선물옵션; 공개 메서드는 `fetchOverseasFuturesOpenInterest(product, { until })`. 상품코드는 설명이 나열한 코드만 받고, 기준일은 필수라 기본값을 오늘(한국 날짜)로 둔다. 업무구분은 예제의 수량(0)이다. 응답이 여러 블록인데 예제 필드 목록이 블록을 가르지 않고 대조할 출처도 없어, 필드를 정리하지 않고 블록 원문(output1, output2)을 돌려준다. TR은 포스트맨 모음과 같다. |
 | 해외선물옵션 장운영시간 | `GET /uapi/overseas-futureoption/v1/quotations/market-time` | 미국 | 확장 | `fetchOverseasDerivativeMarketHours` | `real` | `fetchMarketTime` (확장) | [market_time.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/overseas_futureoption/market_time/market_time.py) | TR OTFM2229R, 모의: 예제에 env_dv 없음; 시장: 해외선물옵션; 공개 메서드는 `fetchOverseasDerivativeMarketHours()`. 옵션여부는 예제값(N)이다. 상품군, 클래스, 거래소 코드는 예제가 필수로 검사하지 않는 설명 없는 입력이라 비운다(예제는 거래소에 CME를 넣는다). 응답 필드는 예제 목록 하나로만 확인했다(cluefin에 선물옵션과 채권이 없다). TR은 포스트맨 모음과 같다. |
 | 해외선물 체결추이(월간) | `GET /uapi/overseas-futureoption/v1/quotations/monthly-ccnl` | 미국 | 확장 | `fetchOverseasFuturesTrend` | `real` | `fetchOHLCV` (params 확대) | [monthly_ccnl.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/overseas_futureoption/monthly_ccnl/monthly_ccnl.py) | TR HHDFC55020300, 모의: 예제에 env_dv 없음; 시장: 해외선물옵션; 해외선물 월간; 공개 메서드는 `fetchOverseasFuturesTrend(code, exchange, '1M')`. 거래소는 전체 값이 없는 필수 입력이다. 조회종료일시는 until(없으면 오늘)의 한국 날짜이고 조회구분은 설명의 최초조회(Q)다. 요청개수(30)는 예제값이다. 응답이 여러 블록인데 예제 필드 목록이 블록을 가르지 않고 대조할 출처도 없어, 필드를 정리하지 않고 블록 원문(output1, output2)을 돌려준다. TR은 포스트맨 모음과 같다. |
@@ -592,7 +598,7 @@
 </details>
 
 <details>
-<summary>기본시세: 11개 중 11개 지원</summary>
+<summary>기본시세: 12개 중 12개 지원</summary>
 
 | API 이름 | 엔드포인트 | 시장 | 상태 | 메서드 | 검증 | 제안 | 명세 | 비고 |
 |---|---|---|---|---|---|---|---|---|
@@ -605,6 +611,7 @@
 | 해외지수분봉조회 | `GET /uapi/overseas-price/v1/quotations/inquire-time-indexchartprice` | 미국 | 확장 | `fetchGlobalMinuteBars` | `spec-only` | `fetchIndexOHLCV` (통합) | [inquire_time_indexchartprice.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/overseas_stock/inquire_time_indexchartprice/inquire_time_indexchartprice.py) | TR FHKST03030200, 모의: 예제에 env_dv 없음; 공개 메서드는 `fetchGlobalMinuteBars(kind, code)`. 종류(N 해외지수, X 환율, KX 원화환율)는 필수 입력이다. 장 구분(정규장 0)과 과거 포함(Y)은 예제값이다. 날짜와 시각의 시간대가 문서에 없어 문자열로 둔다. 실계좌 호출(2026-09-24)은 오류 없이 끝났지만 자료가 없어 응답 필드는 확인하지 못했다. |
 | 해외주식분봉조회 | `GET /uapi/overseas-price/v1/quotations/inquire-time-itemchartprice` | 미국 | 확장 | `fetchOverseasMinuteOHLCV` | `real` | `fetchOHLCV` (params 확대) | [inquire_time_itemchartprice.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/overseas_stock/inquire_time_itemchartprice/inquire_time_itemchartprice.py) | TR HHDFS76950200, 모의: 예제에 env_dv 없음; 공개 메서드는 `fetchOverseasMinuteOHLCV(symbol, minutes)`(해외만). 전일 포함은 예제값 1, 요청 개수는 최대 120이다. NEXT는 예제값(1)과 달리 설명의 처음 조회 값(빈 값)을 보낸다. 봉 시각은 한국 기준 일자와 시각(kymd, khms)으로 만든다. 다음 페이지는 따라가지 않는다. |
 | 해외주식 현재체결가 | `GET /uapi/overseas-price/v1/quotations/price` | 미국 | 통합 | `fetchTicker` | `real` | - | [price.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/overseas_stock/price/price.py) | TR HHDFS00000300, 모의: HHDFS00000300; fetchTicker(해외); 거래소 코드는 masterData 필요 |
+| 해외주식 복수종목 시세조회 | `GET /uapi/overseas-price/v1/quotations/multprice` | 미국 | 확장 | `fetchOverseasTickers` | `spec-only` | `fetchOverseasTickers` (확장) | [apiservice](https://apiportal.koreainvestment.com/apiservice) | TR HHDFS76220000; 한 번에 최대 10종목이다. 1호가와 잔량도 채운다. 통합 `fetchTickers`는 국내만 지원한다. 공식 예제가 없어 2026-12-23 전체 API 문서로 구현했다. 실계좌로는 확인하지 못했다. |
 | 해외주식 현재가상세 | `GET /uapi/overseas-price/v1/quotations/price-detail` | 미국 | 확장 | `fetchOverseasStockDetail` | `real` | `fetchTicker` (params 확대) | [price_detail.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/overseas_stock/price_detail/price_detail.py) | TR HHDFS76200200, 모의: 예제에 env_dv 없음; 공개 메서드는 `fetchOverseasStockDetail(symbol)`(해외만). PER, PBR, 52주 최고·최저, 매매단위, 호가단위, 원환산가와 환율 등을 정리한다. |
 | 해외주식 체결추이 | `GET /uapi/overseas-price/v1/quotations/inquire-ccnl` | 미국 | 확장 | `fetchOverseasTradeTicks` | `real` | `fetchTrades` (통합) | [quot_inquire_ccnl.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/overseas_stock/quot_inquire_ccnl/quot_inquire_ccnl.py) | TR HHDFS76200300, 모의: 예제에 env_dv 없음; 공개 메서드는 `fetchOverseasTradeTicks(symbol, day)`(해외만). 당일·전일 구분(TDAY)은 전체 값이 없는 필터라 day('today', 'previous')로 반드시 받는다. 예제 코드는 행을 output1에서, cluefin은 output2에서 읽어 배열인 쪽을 행으로 읽는다. 시각은 한국기준시간(khms) 문자열이다. |
 
@@ -618,7 +625,7 @@ ccxt의 통합 메서드로 표현하기 어려운 증권사 고유 기능입니
 |---|---|---:|---|
 | 순위 분석(등락률, 거래량, 시가총액, 신고가와 신저가, 공매도, 신용) | 지원 | 32개 | `fetchRankings(type)`이 국내 순위 28종과 해외 순위 13종을 지원합니다. 국내는 등락률, 거래량, 시가총액, 신고가와 신저가 근접, 공매도, 신용잔고, 배당률, 재무와 시장가치, 시간외 순위, 매매종목 가집계, 상하한가 포착 등이고, 해외는 거래소(`params.exchange`)를 골라 시가총액, 신고가와 신저가, 급등락, 상승률과 하락률, 거래량, 거래대금, 체결강도 등을 조회합니다. |
 | 프로그램매매(종합, 종목별, 투자자별, 실시간) | 지원 | 9개 | 종목별 프로그램 매매 추이는 `fetchProgramTradingTicks`(체결)와 `fetchProgramTradingHistory`(일별), 투자자별 당일 프로그램 매매는 `fetchProgramTradingByInvestor`가 돌려줍니다. 시장 종합 현황(일간, 시간)은 응답 필드가 출처마다 달라 `fetchProgramTradingDaily`, `fetchProgramTradingToday`가 행 원문으로 돌려줍니다. 실시간 구독 네 개는 `createRealtimeStream`의 `subscribe`로 받습니다. |
-| 투자자, 회원사, 외국계 매매동향 | 부분 | 15개 | 종목별 투자자 매매동향은 `fetchInvestorTrading`(개인, 외국인, 기관계의 순매수 대금)과 `fetchInvestorTradingHistory`(유형 15종), 추정 가집계는 `fetchInvestorEstimates`가 돌려줍니다. 회원사는 `fetchMemberTrading`(상위 5곳), `fetchMemberDailyTrading`(한 곳의 일별), `fetchMemberTradeTicks`(실시간 매매동향)가, 외국계 순매수 추이는 `fetchForeignTradeTicks`가 돌려줍니다. 시장 단위는 `fetchMarketInvestorTrading`(시장별 일별)과 매매종목 가집계 순위(`fetchRankings`의 `FOREIGN_INSTITUTION_ESTIMATE`, `FOREIGN_BROKER_ESTIMATE`), `fetchProgramTradingByInvestor`가 돌려줍니다. 시장별 투자자 동향(시세)은 입력값 목록이 없어 보류했고, 실시간 회원사 세 개는 `createRealtimeStream`의 `subscribe`로 받습니다. |
+| 투자자, 회원사, 외국계 매매동향 | 지원 | 15개 | 종목별 투자자 매매동향은 `fetchInvestorTrading`(개인, 외국인, 기관계의 순매수 대금)과 `fetchInvestorTradingHistory`(유형 15종), 추정 가집계는 `fetchInvestorEstimates`가 돌려줍니다. 회원사는 `fetchMemberTrading`(상위 5곳), `fetchMemberDailyTrading`(한 곳의 일별), `fetchMemberTradeTicks`(실시간 매매동향)가, 외국계 순매수 추이는 `fetchForeignTradeTicks`가 돌려줍니다. 시장 단위는 `fetchMarketInvestorTrading`(시장별 일별), `fetchMarketInvestorSnapshot`(시장별 시세, 선물·옵션과 ETF 포함)과 매매종목 가집계 순위(`fetchRankings`의 `FOREIGN_INSTITUTION_ESTIMATE`, `FOREIGN_BROKER_ESTIMATE`), `fetchProgramTradingByInvestor`가 돌려줍니다. 실시간 회원사 세 개는 `createRealtimeStream`의 `subscribe`로 받습니다. |
 | 공매도, 대차거래, 신용잔고, 대주, 신용매수 가능 | 지원 | 10개 | 종목 단위 추이는 `fetchShortSaleHistory`(공매도), `fetchStockLendingHistory`(대차거래), `fetchCreditBalanceHistory`(신용잔고)가, 순위는 `fetchRankings('SHORT_SALE')`와 `fetchRankings('CREDIT_BALANCE')`가 돌려줍니다. 당사 신용가능 종목은 `fetchCreditStocks`, 대주가능 종목은 `fetchLendableStocks`가 돌려줍니다. 신용매수가능은 `fetchCreditBuyableAmount`가 돌려주고, 신용주문은 `createCreditOrder`로 냅니다. 이 묶음의 대차대조표는 `fetchFinancials`가 돌려줍니다. |
 | 조건검색과 관심종목(HTS 연동) | 지원 | 7개 | 생성자 옵션 `options.htsId`로 HTS 사용자 ID를 주면 관심종목 그룹과 종목(`fetchWatchlistGroups`, `fetchWatchlist`), 조건검색 목록과 결과(`fetchScreeners`, `fetchScreenerResult`)를 조회합니다. 해외주식 조건검색은 `fetchOverseasScreener`가 HTS ID 없이 조건 범위로 조회합니다. 관심종목 멀티종목 시세는 `fetchTickers`에 넣을 수 있습니다. |
 | 재무제표와 재무비율 | 지원 | 7개 | `fetchFinancials(symbol, statement, period)`가 대차대조표, 손익계산서, 재무비율, 수익성비율, 기타주요비율, 안정성비율, 성장성비율 7종을 연 단위나 분기 단위로 돌려줍니다. 한국투자증권이 2026-10-27 공지로 이 API들의 종료를 알려, 부르면 경고 로그를 남기고 다음 판에서 지웁니다. |
@@ -629,22 +636,22 @@ ccxt의 통합 메서드로 표현하기 어려운 증권사 고유 기능입니
 | 미국 주간거래 주문 | 지원 | 2개 | `createDaytimeOrder`, `editDaytimeOrder`, `cancelDaytimeOrder`가 미국 주간거래의 주문과 정정, 취소를 냅니다. 설명대로 지정가만 낼 수 있습니다. 코드의 프리마켓과 애프터마켓 미지원 가정과는 별개 경로입니다. |
 | 계좌 체결통보 웹소켓 | 지원 | 7개 | 체결통보는 `createRealtimeStream`의 `subscribe`로 받습니다. 구독 키는 HTS ID이고, 암호화 프레임은 구독 응답의 key와 iv로 복호합니다. 모의투자 국내, 해외 주식 체결통보는 `H0STCNI9`, `H0GSCNI9`입니다. |
 | 기간 손익, 매매 손익, 실현 손익, 수수료 실액 | 지원 | 5개 | 국내 기간별 손익 일별합산은 `fetchDailyRealizedPnl`, 실현손익 잔고는 `fetchRealizedPnlBalance`가 돌려줍니다. 해외 기간손익은 `fetchOverseasRealizedPnl`이, 국내 선물옵션 기간약정수수료는 `fetchDerivativeDailyFees`가 돌려줍니다. `fetchMyTrades`의 `fee`는 비어 있습니다. |
-| 주문 가능 수량과 증거금 | 부분 | 10개 | 국내 매수 가능 현금은 `fetchBalance` 안에서 씁니다. 매도가능수량은 `fetchSellableQuantity`, 신용매수가능은 `fetchCreditBuyableAmount`, 통합증거금은 `fetchIntegratedMargin`이 돌려줍니다. 퇴직연금 매수가능은 `fetchPensionBuyableAmount`, 해외 매수가능금액은 `fetchOverseasBuyableAmount`, 해외 통화별 증거금은 `fetchOverseasMarginByCurrency`가 돌려줍니다. 채권 매수가능은 `fetchBondBuyableAmount`, 국내 선물옵션 주문가능은 `fetchDerivativeOrderable`, 해외선물옵션 주문가능은 `fetchOverseasDerivativeOrderable`이 돌려줍니다. |
-| VI, 상하한가 포착, 장운영정보 | 지원 | 6개 | VI 발동 현황은 `fetchVolatilityInterruptions`, 상하한가 포착은 `fetchRankings('PRICE_LIMIT')`, 해외선물옵션 장운영시간은 `fetchOverseasDerivativeMarketHours`가 돌려줍니다. 국내 장운영정보 세 개는 `createRealtimeStream`의 `subscribe`로 받습니다. 장 시각은 코드 상수와 휴장일 API로 판정합니다. |
+| 주문 가능 수량과 증거금 | 부분 | 11개 | 국내 매수 가능 현금은 `fetchBalance` 안에서 씁니다. 매도가능수량은 `fetchSellableQuantity`, 신용매수가능은 `fetchCreditBuyableAmount`, 통합증거금은 `fetchIntegratedMargin`이 돌려줍니다. 퇴직연금 매수가능은 `fetchPensionBuyableAmount`, 해외 매수가능금액은 `fetchOverseasBuyableAmount`, 해외 통화별 증거금은 `fetchOverseasMarginByCurrency`가 돌려줍니다. 채권 매수가능은 `fetchBondBuyableAmount`, 국내 선물옵션 주문가능은 `fetchDerivativeOrderable`, 기초자산별 증거금률은 `fetchDerivativeMarginRates`, 해외선물옵션 주문가능은 `fetchOverseasDerivativeOrderable`이 돌려줍니다. |
+| VI, 상하한가 포착, 장운영정보 | 지원 | 9개 | VI 발동 현황은 `fetchVolatilityInterruptions`, 상하한가 포착은 `fetchRankings('PRICE_LIMIT')`, 해외선물옵션 장운영시간은 `fetchOverseasDerivativeMarketHours`가 돌려줍니다. 국내 장운영정보 세 개와 VI 발동 세 개는 `createRealtimeStream`의 `subscribe`로 받습니다. 장 시각은 코드 상수와 휴장일 API로 판정합니다. |
 | 뉴스, 시황, 공시 제목 | 지원 | 2개 | 국내 시황과 공시 제목은 `fetchNewsTitles`, 해외뉴스 종합은 `fetchOverseasNewsTitles`, 해외속보는 `fetchBreakingNewsTitles`가 돌려줍니다. |
 | 종목 상세정보(거래정지, 관리종목, NXT 거래 여부, 상품기본) | 지원 | 3개 | `fetchStocks`가 종목 상세(거래정지, 관리종목, NXT 거래 여부)를, `fetchProductInfo`가 국내 상품기본조회를 돌려줍니다. 시세2의 거래 상태는 `fetchStockStatus`에 있습니다. 해외 상품기본정보는 `fetchOverseasProductInfo`가 돌려줍니다. |
 | 퇴직연금 계좌 | 지원 | 5개 | 잔고는 `fetchPensionBalance`, 체결기준잔고는 `fetchPensionExecutionBalance`, 예수금은 `fetchPensionDeposit`, 주문 내역은 `fetchPensionOrders`, 매수가능 금액은 `fetchPensionBuyableAmount`가 돌려줍니다. 계좌상품코드는 `uid` 뒷자리(예제는 29)입니다. |
 | 국내선물옵션(야간 포함) | 지원 | 43개 | 시세 조회 아홉 개와 주문(`createDerivativeOrder`, `editDerivativeOrder`, `cancelDerivativeOrder`), 계좌 조회 열두 개(잔고, 정산손익과 평가손익, 주문체결, 기준일체결, 수수료, 총자산, 주문가능과 야간의 잔고, 체결, 주문가능, 증거금)를 확장 메서드로 지원합니다. 여러 블록 응답은 블록 원문을 돌려줍니다. 실시간은 `createRealtimeStream`의 `subscribe`로 받습니다. `has.future`와 `has.option`은 시장 유형을 통합하는 설계가 먼저 필요해 `false`입니다. |
-| 해외선물옵션 | 부분 | 35개 | 시세 조회 열아홉 개와 주문(`createOverseasDerivativeOrder`, `editOverseasDerivativeOrder`, `cancelOverseasDerivativeOrder`), 계좌 조회 아홉 개(주문내역, 체결내역, 예수금, 기간손익, 거래내역, 주문가능, 미결제, 증거금)를 확장 메서드로 지원합니다. 여러 블록 응답은 블록 원문을 돌려줍니다. 실시간은 `createRealtimeStream`의 `subscribe`로 받습니다. 해외옵션 분봉은 TR이 겹쳐 보류했습니다. `has.future`와 `has.option`은 시장 유형을 통합하는 설계가 먼저 필요해 `false`입니다. |
+| 해외선물옵션 | 지원 | 35개 | 시세 조회 스무 개와 주문(`createOverseasDerivativeOrder`, `editOverseasDerivativeOrder`, `cancelOverseasDerivativeOrder`), 계좌 조회 아홉 개(주문내역, 체결내역, 예수금, 기간손익, 거래내역, 주문가능, 미결제, 증거금)를 확장 메서드로 지원합니다. 여러 블록 응답은 블록 원문을 돌려줍니다. 실시간은 `createRealtimeStream`의 `subscribe`로 받습니다. `has.future`와 `has.option`은 시장 유형을 통합하는 설계가 먼저 필요해 `false`입니다. |
 | ELW | 지원 | 25개 | 현재가는 `fetchElwPrice`, 순위 다섯 종류는 `fetchRankings('ELW_*')`, 기초자산과 종목 목록은 `fetchElwUnderlyings`, `fetchElwsByUnderlying`, `fetchElwComparables`, `fetchElwListings`, `fetchElwExpirations`, 추이는 `fetchElwIndicatorTrend`, `fetchElwSensitivityTrend`, `fetchElwVolatilityTrend`가 돌려줍니다. ELW 코드는 통합 심볼 대신 단축코드로 받습니다. 종목검색, LP매매추이, 변동성추이(틱)는 예제 필드 목록에 문제가 있어 `fetchElwSearch`, `fetchElwLpTrades`, `fetchElwVolatilityTicks`가 원문으로 돌려줍니다. 실시간 호가, 체결, 예상체결은 `createRealtimeStream`의 `subscribe`로 받습니다. |
-| ETF와 ETN(NAV 비교, 구성종목) | 지원 | 6개 | 현재가는 `fetchEtfPrice`, 구성종목은 `fetchEtfConstituents`, NAV 비교추이는 `fetchEtfNavComparison`(종목), `fetchEtfNavDailyTrend`(일), `fetchEtfNavMinuteTrend`(분)가 돌려줍니다. 실시간 NAV(`H0STNAV0`)는 `createRealtimeStream`의 `subscribe`로 받습니다. |
+| ETF와 ETN(NAV 비교, 구성종목) | 지원 | 7개 | 현재가는 `fetchEtfPrice`, 호가는 `fetchEtfOrderBook`, 구성종목은 `fetchEtfConstituents`, NAV 비교추이는 `fetchEtfNavComparison`(종목), `fetchEtfNavDailyTrend`(일), `fetchEtfNavMinuteTrend`(분)가 돌려줍니다. 실시간 NAV(`H0STNAV0`)는 `createRealtimeStream`의 `subscribe`로 받습니다. |
 | 장내채권 | 지원 | 18개 | 시세 조회 여덟 개와 주문(`createBondOrder`, `editBondOrder`, `cancelBondOrder`), 계좌 조회 네 개(`fetchBondHoldings`, `fetchBondOrders`, `fetchBondBuyableAmount`, `fetchBondModifiableOrders`)를 확장 메서드로 지원합니다. 실시간 호가, 체결, 채권지수는 `createRealtimeStream`의 `subscribe`로 받습니다. |
 
 ## 알려진 한계
 
 - 재무 조회(`fetchFinancials`)는 한국투자증권이 2026-10-27 공지로 API 종료를 알려 사용 중단 예정입니다. 2026-12-23 전체 API 문서에는 이 API들이 없습니다. 종료일은 확인하지 못했습니다.
-- 금리 종합(`fetchInterestRates`)은 구형 TR ID(`FHPST07020000`)를 씁니다. 2026-12-23 전체 API 문서는 이 TR을 1달 뒤 삭제한다고 적었습니다(적은 날짜는 없습니다). 새 TR ID(`HHPST070200C0`)는 필수 입력(`DATA_GB`)과 응답 필드가 달라 아직 옮기지 않았습니다.
-- 2026-12-23 전체 API 문서에는 공식 예제 저장소에 없는 API 7개가 있고, 아직 연결하지 않아 집계에도 넣지 않았습니다: 접근토큰폐기(`/oauth2/revokeP`), ETF 현재가 호가(`FHPST02400200`), VI 발동 실시간 3종(`H0STVIC0`, `H0UNVIC0`, `H0NXVIC0`), 선물옵션 증거금률(`TTTO6032R`), 해외주식 복수종목 시세(`HHDFS76220000`).
+- 금리 종합(`fetchInterestRates`)은 새 TR ID(`HHPST070200C0`)를 씁니다. 공식 문서에 새 TR의 응답 예시가 없고 실계좌로도 확인하지 못해, 필드가 다르게 오면 값이 비거나 목록이 빌 수 있습니다.
+- 전체 API 문서에만 있고 공식 예제가 없는 API 7개(접근토큰 폐기, ETF 호가, VI 발동 실시간 3종, 선물옵션 증거금률, 해외주식 복수종목 시세)는 문서만 보고 연결했고 실계좌로는 확인하지 못했습니다.
 - 미국 주식 주문은 지정가만 받습니다. 실전에서 시장가로 주문하면 장마감지정가(LOC) 주문으로 나갑니다.
 - 캔들은 증권사 API가 아니라 야후 파이낸스에서 받습니다.
 - 미국 일봉, 주봉, 월봉이 비어 있으면 한국투자증권 API로 다시 받습니다.
@@ -662,16 +669,4 @@ ccxt의 통합 메서드로 표현하기 어려운 증권사 고유 기능입니
 
 ## 미구현 API
 
-미구현 API는 2개입니다. 우선순위는 작은 수가 먼저입니다. 우선순위가 없는 API는 제안 유형(통합, params 확대, 확장, watch*) 순으로 정렬합니다. 제안 메서드 이름은 설계 후보이고 확정한 이름이 아닙니다.
-
-### 우선순위 미정, params 확대 제안: 1개
-
-| API 이름 | 엔드포인트 | 시장 | 제안 메서드 | 제안 유형 | 명세 | 비고 |
-|---|---|---|---|---|---|---|
-| 해외옵션 분봉조회 | `GET /uapi/overseas-futureoption/v1/quotations/inquire-time-optchartprice` | 미국 | `fetchOHLCV` | params 확대 | [inquire_time_optchartprice.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/overseas_futureoption/inquire_time_optchartprice/inquire_time_optchartprice.py) | TR HHDFO55020100, 모의: 예제에 env_dv 없음; 시장: 해외선물옵션; 해외옵션 분. 보류: 예제가 이 분봉과 해외옵션 일간 체결추이(opt-daily-ccnl)에 같은 TR(HHDFO55020100)을 적었고, 포스트맨 모음에는 두 API가 없다. 해외선물은 분봉(HHDFC55020400)과 일간(HHDFC55020100)의 TR이 달라서, 번호 체계에 맞는 일간 쪽만 구현했다. 2026-12-23 전체 API 문서에서 분봉 TR이 HHDFO55020400임을 확인했다. |
-
-### 우선순위 미정, 확장 제안: 1개
-
-| API 이름 | 엔드포인트 | 시장 | 제안 메서드 | 제안 유형 | 명세 | 비고 |
-|---|---|---|---|---|---|---|
-| 시장별 투자자매매동향(시세) | `GET /uapi/domestic-stock/v1/quotations/inquire-investor-time-by-market` | 국내 | `fetchMarketInvestorTrend` | 확장 | [inquire_investor_time_by_market.py](https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/domestic_stock/inquire_investor_time_by_market/inquire_investor_time_by_market.py) | TR FHPTJ04030000, 모의: 예제에 env_dv 없음. 보류: 필수 입력 두 개(시장구분 FID_INPUT_ISCD, 업종구분 FID_INPUT_ISCD_2)의 값 목록이 설명에 없고 예제값(999, S001)만 있다. 2026-12-23 전체 API 문서에는 두 입력의 값 목록이 있어 이제 구현할 수 있다. |
+미구현 API는 0개입니다. 우선순위는 작은 수가 먼저입니다. 우선순위가 없는 API는 제안 유형(통합, params 확대, 확장, watch*) 순으로 정렬합니다. 제안 메서드 이름은 설계 후보이고 확정한 이름이 아닙니다.

@@ -560,6 +560,36 @@ class _CasDictStore(_DictStore):
         return True
 
 
+def test_kis_revoke_access_token_revokes_the_cached_token_without_issuing() -> None:
+    """유효한 토큰만 폐기하고 캐시에서 지운다. 없으면 요청 없이 False, 실패하면 캐시를 남긴다."""
+    async def main() -> None:
+        broker = kr_broker.async_support.kis({'apiKey': 'kis-app-key-abcdefgh', 'secret': 's', 'uid': '12345678-01'})
+        auth = broker.auth_manager()
+        sent: List[Any] = []
+        reply = {'code': 500, 'message': '실패'}
+
+        async def fetch(url: str, method: str = 'GET', headers: Any = None, body: Any = None, timeout_ms: Any = None) -> Any:
+            sent.append((url, json.loads(body)))
+            return reply
+
+        broker.fetch = fetch  # type: ignore[method-assign]
+        assert await broker.revoke_access_token() is False and sent == []
+
+        store = _CasDictStore({auth.store_key: json.dumps({'accessToken': 'tok', 'expiresAt': 2 ** 60})})
+        broker.options['tokenStore'] = store
+        with pytest.raises(AuthenticationError, match='토큰 폐기 실패'):
+            await broker.revoke_access_token()
+        assert auth.store_key in store.values
+
+        reply.update(code=200)
+        assert await broker.revoke_access_token() is True
+        assert sent[-1][0].endswith('/oauth2/revokeP')
+        assert sent[-1][1] == {'appkey': 'kis-app-key-abcdefgh', 'appsecret': 's', 'token': 'tok'}
+        assert auth.store_key not in store.values and auth.cached_token is None
+
+    asyncio.run(main())
+
+
 def test_kis_invalidate_deletes_only_the_failed_token() -> None:
     """TypeScript 판처럼 거절된 토큰을 알면 그 토큰일 때만 지운다(compare-and-delete). 그사이 다른 프로세스가 넣은 새 토큰은 남는다."""
     async def main() -> None:

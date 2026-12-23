@@ -150,6 +150,9 @@ const STOCK_INFO_PRODUCT_TYPE = '300';
 const VI_STATUS_SCREEN_CODE = '20139';
 /** 관심종목(멀티종목) 시세조회 한 번에 담을 수 있는 최대 종목 수. */
 const MULTI_TICKER_LIMIT = 30;
+
+/** 해외주식 복수종목 시세(`multprice`)에 한 번에 넣을 수 있는 종목 수(공식 문서 상한). */
+const OVERSEAS_MULTI_TICKER_LIMIT = 10;
 /** 조회를 다시 보내는 횟수와 간격. 초당 거래건수 초과는 1초 안팎이면 풀린다. */
 const READ_RETRIES = 3;
 const READ_RETRY_DELAY_MS = 500;
@@ -1139,21 +1142,56 @@ export interface KisIndexCategory {
     info: Dict;
 }
 
-/** 금리 하나(`comp-interest`, TR `FHPST07020000`). 응답의 두 목록(`output1`, `output2`)이 무엇을 가르는지 문서에 없어 `outputKey`로 원문 키를 남긴다. */
+/** 금리 종합의 구분(`DATA_GB`). 장외 최종호가(`otc`), 해외금리지표(`overseas`), 장내 국고채(`treasury`)다. */
+export type KisInterestRateCategory = 'otc' | 'overseas' | 'treasury';
+
+/** 금리 하나(`comp-interest`, TR `HHPST070200C0`). */
 export interface KisInterestRate extends KrTimestamped {
-    /** 자료코드(`bcdt_code`) */
-    code: string;
-    /** 이름(`hts_kor_isnm`) */
+    /** 국고채 표준코드(`bond_stnd_iscd`). 없으면 비어 있다 */
+    code: string | undefined;
+    /** 금리명(`indicator_nm`) */
     name: string | undefined;
-    /** 채권금리 현재가(`bond_mnrt_prpr`) */
+    /** 수익률(`bond_cntg_ert`) */
     rate: number | undefined;
-    /** 채권금리 전일대비(`bond_mnrt_prdy_vrss`) */
+    /** 전일 대비(`prdy_vrss`). 부호는 전일 대비율과 전일 대비 부호로 정한다 */
     change: number | undefined;
-    /** 전일대비율(`output1`은 `prdy_ctrt`, `output2`는 `bstp_nmix_prdy_ctrt`) */
+    /** 전일 대비율(`prdy_ctrt`) */
     percentage: number | undefined;
-    /** 영업일자(`stck_bsop_date`) */
+    /** 일자 `YYYYMMDD`(`date_time`의 앞 여덟 숫자) */
     date: string | undefined;
-    outputKey: 'output1' | 'output2';
+    info: Dict;
+}
+
+/** 시장별 투자자 매매동향(시세)의 시장. 지수 선물·옵션은 `INDEX_DERIVATIVES`, 위클리 옵션은 만기 요일로 나눈다. */
+export type KisInvestorMarket =
+    | KisMarket | 'INDEX_DERIVATIVES' | 'STOCK_FUTURES' | 'ETF' | 'ELW' | 'ETN' | 'MINI_DERIVATIVES' | 'WEEKLY_MONDAY' | 'WEEKLY_THURSDAY' | 'KOSDAQ150_DERIVATIVES';
+
+/** 시장별 투자자 매매동향(시세) 한 번의 조회(`inquire-investor-time-by-market`, TR `FHPTJ04030000`). 단위는 공식 문서에 없어 원문 값 그대로다. */
+export interface KisMarketInvestorSnapshot {
+    market: KisInvestorMarket;
+    /** 보낸 업종구분(`fid_input_iscd_2`) */
+    sector: string;
+    /** 투자자 유형별 매수·매도·순매수. 외국인 등록·비등록과 기타(`other`)는 이 API에 없어 비어 있다 */
+    investors: Record<KisInvestorType, KisInvestorAmounts>;
+    info: Dict;
+}
+
+/** 선물옵션 기초자산 하나의 증거금률(`margin-rate`, TR `TTTO6032R`). 비율의 단위는 공식 문서에 없어 원문 값 그대로다. */
+export interface KisDerivativeMarginRate {
+    /** 기초자산ID(`bast_id`) */
+    underlyingId: string;
+    /** 기초자산명(`bast_name`) */
+    underlyingName: string | undefined;
+    /** 위탁증거금율(`brkg_mgna_rt`) */
+    brokerageMarginRate: number | undefined;
+    /** 거래증거금율(`tr_mgna_rt`) */
+    exchangeMarginRate: number | undefined;
+    /** 기초자산가격(`bast_pric`) */
+    underlyingPrice: number | undefined;
+    /** 거래승수(`tr_mtpl_idx`). 최근월물 기준이다 */
+    multiplier: number | undefined;
+    /** 선물 1계약의 신규 주문증거금(`ctrt_per_futr_mgna`). 최근월물 기준이다 */
+    futuresMarginPerContract: number | undefined;
     info: Dict;
 }
 
@@ -3550,7 +3588,7 @@ const KIS_DERIVATIVE_MINUTE_SECONDS: Readonly<Record<string, string>> = { '30s':
 /** 해외선물옵션 체결추이 하나의 경로 끝(`uapi/overseas-futureoption/v1/quotations/` 뒤)과 TR. */
 type KisOverseasDerivativeTrend = readonly [KisPrivateGetPathUnder<'uapi/overseas-futureoption/v1/quotations/'>, string];
 
-/** 해외선물옵션 체결추이의 경로와 TR. 틱, 일간, 주간, 월간 순이다. 해외옵션 분봉은 예제가 일간과 같은 TR 을 적어 넣지 않았다. */
+/** 해외선물옵션 체결추이의 경로와 TR. 틱, 일간, 주간, 월간 순이다. */
 const KIS_OVERSEAS_DERIVATIVE_TRENDS: Readonly<Record<'futures' | 'option', Readonly<Record<string, KisOverseasDerivativeTrend>>>> = {
     futures: { tick: ['tick-ccnl', 'HHDFC55020200'], '1d': ['daily-ccnl', 'HHDFC55020100'], '1w': ['weekly-ccnl', 'HHDFC55020000'], '1M': ['monthly-ccnl', 'HHDFC55020300'] },
     option: { tick: ['opt-tick-ccnl', 'HHDFO55020200'], '1d': ['opt-daily-ccnl', 'HHDFO55020100'], '1w': ['opt-weekly-ccnl', 'HHDFO55020000'], '1M': ['opt-monthly-ccnl', 'HHDFO55020300'] },
@@ -3598,6 +3636,24 @@ const KIS_INVESTOR_FIELDS: Readonly<Record<KisInvestorType, KisInvestorFieldSet>
     other: kisInvestorFields('etc'),
     otherCorporation: kisInvestorFields('etc_corp', 'etc_corp_ntby_vol'),
     otherOrganization: kisInvestorFields('etc_orgt', 'etc_orgt_ntby_vol'),
+};
+
+/** 금리 종합의 구분코드(`DATA_GB`). */
+const KIS_INTEREST_RATE_CATEGORIES: Readonly<Record<KisInterestRateCategory, string>> = { otc: '1', overseas: '2', treasury: '3' };
+
+/** 시장별 투자자 매매동향(시세)의 시장구분(`fid_input_iscd`)과 고를 수 있는 업종구분(`fid_input_iscd_2`). 업종구분이 없으면 네 자리 업종코드를 받는다. */
+const KIS_INVESTOR_MARKETS: Readonly<Record<KisInvestorMarket, { code: string; sectors?: readonly string[] }>> = {
+    KOSPI: { code: 'KSP' },
+    KOSDAQ: { code: 'KSQ' },
+    INDEX_DERIVATIVES: { code: 'K2I', sectors: ['F001', 'OC01', 'OP01'] },
+    STOCK_FUTURES: { code: '999', sectors: ['S001'] },
+    ETF: { code: 'ETF', sectors: ['T000'] },
+    ELW: { code: 'ELW', sectors: ['W000'] },
+    ETN: { code: 'ETN', sectors: ['E199'] },
+    MINI_DERIVATIVES: { code: 'MKI', sectors: ['F004', 'OC02', 'OP02'] },
+    WEEKLY_MONDAY: { code: 'WKM', sectors: ['OC05', 'OP05'] },
+    WEEKLY_THURSDAY: { code: 'WKI', sectors: ['OC04', 'OP04'] },
+    KOSDAQ150_DERIVATIVES: { code: 'KQI', sectors: ['F002', 'OC03', 'OP03'] },
 };
 
 /** 종목별 외국계 순매수 추이의 둘째 종목코드(`FID_INPUT_ISCD_2`). 설명 없이 예제값만 있어 그대로 보낸다. */
@@ -3908,6 +3964,24 @@ export class kis extends Exchange {
     }
 
     /**
+     * 지금 유효한 접근 토큰을 서버에서 폐기하고(`oauth2/revokeP`) 캐시에서도 지운다. 폐기했으면 `true`, 폐기할 토큰이 없으면 요청 없이 `false`다.
+     *
+     * **같은 앱키로 이 토큰을 함께 쓰는 다른 프로세스의 요청도 거절된다.** 폐기에 실패하면 캐시를 그대로 두고 던진다. 다음 비공개 호출은 토큰을
+     * 새로 발급받고, 발급은 분당 1회로 제한된다. 실시간 접속키는 폐기하지 않는다.
+     */
+    async revokeAccessToken(): Promise<boolean> {
+        this.checkRequiredCredentials();
+        const token = await this.authManager().peekAccessToken();
+        if (token === null) return false;
+        const request = this.sign('oauth2/revokeP', 'public', 'POST', { appkey: this.apiKey, appsecret: this.secret, token });
+        const response = await this.fetch(request.url, request.method, request.headers, request.body, AUTH_TIMEOUT_MS);
+        const code = this.safeString(response, 'code');
+        if (code !== '200') throw new AuthenticationError(`${this.id} 토큰 폐기 실패: [${code}] ${this.safeString(response, 'message')}`);
+        await this.invalidateToken(token);
+        return true;
+    }
+
+    /**
      * 실시간 시세 WebSocket 에 접속할 때 쓰는 접속키. 접근 토큰과 별개로 발급되는 세션 키다.
      * 접속 주소와 모의 여부는 `urls.ws`·`isSandboxModeEnabled` 로 알 수 있다.
      */
@@ -4214,7 +4288,7 @@ export class kis extends Exchange {
         const httpFailure = statusCode >= 400 && msgCd !== undefined;
         if (!businessFailure && !httpFailure) return undefined;
         let feedback: string;
-        if (isAuthRequest) feedback = `KIS 토큰 발급 실패: ${statusCode} ${bodyForError(responseBody)}`;
+        if (isAuthRequest) feedback = `KIS 토큰 ${url.includes('/oauth2/revokeP') ? '폐기' : '발급'} 실패: ${statusCode} ${bodyForError(responseBody)}`;
         else if (statusCode >= 400) feedback = `KIS API 오류: ${statusCode} [${msgCd}] ${msg}`;
         else feedback = `KIS API 비즈니스 오류 [${msgCd}]: ${msg}`;
         const exceptions = this.exceptions as { exact?: Dictionary<any>; broad?: Dictionary<any> };
@@ -4495,7 +4569,7 @@ export class kis extends Exchange {
 
     /**
      * 여러 종목의 현재가를 한 번에 받는다(`intstock-multprice`, TR `FHKST11300006`). 한 번에 최대 30종목까지다(공식 문서 상한).
-     * 국내만 지원한다(공식 API 목록에 해외 멀티 시세가 없다). 이 API는 시장구분에 NXT 통합(`UN`)을 문서에 적어 두지 않아서,
+     * 국내만 지원하고 해외 여러 종목은 `fetchOverseasTickers`가 받는다. 이 API는 시장구분에 NXT 통합(`UN`)을 문서에 적어 두지 않아서,
      * `fetchTicker` 와 달리 NXT 확장세션 시세를 섞지 않고 항상 KRX(`J`)로 묻는다.
      */
     override async fetchTickers(symbols: Strings = undefined, params: Dict = {}): Promise<Tickers> {
@@ -4546,7 +4620,11 @@ export class kis extends Exchange {
             FID_INPUT_ISCD: instrument.code,
             tr_id: 'FHKST01010200',
         }, params));
-        const output = this.safeDict(response, 'output1', {}) as Dict;
+        return this.tenLevelOrderBook(this.safeDict(response, 'output1', {}) as Dict, instrument.symbol, limit);
+    }
+
+    /** 국내 10단계 호가 필드(`askp1`, `askp_rsqn1` 등)를 호가로 옮긴다. 호가가 하나도 없으면 `NullResponse`다. */
+    private tenLevelOrderBook(output: Dict, symbol: string, limit: Int): OrderBook {
         const bids: Array<[Num, Num]> = [];
         const asks: Array<[Num, Num]> = [];
         for (let level = 1; level <= 10; level++) {
@@ -4556,7 +4634,7 @@ export class kis extends Exchange {
             if (Number.isFinite(bidPrice) && bidPrice > 0) bids.push([bidPrice, toNumber(output[`bidp_rsqn${level}`])]);
         }
         if (bids.length === 0 && asks.length === 0) throw new NullResponse(`${this.id} ${symbol} 호가가 비어 있다`);
-        const book = this.safeOrderBook({ symbol: instrument.symbol, timestamp: this.milliseconds(), bids, asks });
+        const book = this.safeOrderBook({ symbol, timestamp: this.milliseconds(), bids, asks });
         if (limit !== undefined) {
             book.bids = book.bids.slice(0, limit);
             book.asks = book.asks.slice(0, limit);
@@ -5523,6 +5601,21 @@ export class kis extends Exchange {
     }
 
     /**
+     * ETF 현재가 호가 10단계(`etfetn/inquire-asking-price`, TR `FHPST02400200`). 국내만 지원하고 시장구분은 설명의 `J`다. 호가가 하나도 없으면
+     * `NullResponse`를 던진다. LP 잔량(`lp_askp_rsqn1` 등)과 중간가(`mid_prc`)는 `info`에 원문으로 있다.
+     */
+    async fetchEtfOrderBook(symbol: string, limit: Int = undefined, params: Dict = {}): Promise<OrderBook & { info: Dict }> {
+        const instrument = this.domesticInstrument(symbol, 'fetchEtfOrderBook');
+        const response = await this.privateGetUapiEtfetnV1QuotationsInquireAskingPrice(this.extend({
+            FID_COND_MRKT_DIV_CODE: 'J',
+            FID_INPUT_ISCD: instrument.code,
+            tr_id: 'FHPST02400200',
+        }, params));
+        const output = firstRow(this.safeValue(response, 'output'));
+        return { ...this.tenLevelOrderBook(output, instrument.symbol, limit), info: output };
+    }
+
+    /**
      * ETF 구성종목시세(`inquire-component-stock-price`, TR `FHKST121600C0`). 국내만 지원한다. 시장구분(`J`)과 화면분류코드(`11216`)는 예제값이다.
      * 예제와 cluefin 모두 ETF 요약(`output1`) 필드의 한국어 이름이 다른 API 것으로 밀려 있다(`nav`가 "누적 거래량" 등). 필드 이름은 두 출처가 같아서,
      * 같은 이름을 NAV 비교추이와 ETF 현재가가 설명한 뜻(NAV, NAV시가, ETF 순자산 총액 등)으로 옮긴다.
@@ -6044,6 +6137,30 @@ export class kis extends Exchange {
         return this.responseBlocks(response);
     }
 
+    /**
+     * 선물옵션 증거금률(`margin-rate`, TR `TTTO6032R`). 기준일(`params.until`의 한국 날짜)은 주지 않으면 오늘이고, 2023-05-24 부터 조회할 수 있다.
+     * 다음 영업일 기준 증거금은 17:00~18:00 에 조회된다. 하루 한 번 정해지는 값이라 서버가 조회 횟수를 제한한다. 연속조회로 모든 쪽을 받는다.
+     */
+    async fetchDerivativeMarginRates(params: Dict = {}): Promise<KisDerivativeMarginRate[]> {
+        const [until, query] = this.handleUntilParam('fetchDerivativeMarginRates', undefined, params);
+        const pages = await this.fetchAllPages(this.privateGetUapiDomesticFutureoptionV1QuotationsMarginRate, this.extend({
+            BASS_DT: kstYmd(until ?? this.milliseconds()),
+            BAST_ID: '',
+            CTX_AREA_NK200: '',
+            tr_id: 'TTTO6032R',
+        }, query), ['CTX_AREA_NK200']);
+        return pages.flatMap((page) => multiRowsOf(this.safeValue(page, 'output'))).map((row) => ({
+            underlyingId: this.safeString(row, 'bast_id', ''),
+            underlyingName: this.safeString(row, 'bast_name') || undefined,
+            brokerageMarginRate: this.safeNumber(row, 'brkg_mgna_rt'),
+            exchangeMarginRate: this.safeNumber(row, 'tr_mgna_rt'),
+            underlyingPrice: this.safeNumber(row, 'bast_pric'),
+            multiplier: this.safeNumber(row, 'tr_mtpl_idx'),
+            futuresMarginPerContract: this.safeNumber(row, 'ctrt_per_futr_mgna'),
+            info: row,
+        }));
+    }
+
     /** 국내옵션전광판_선물(`display-board-futures`, TR `FHPIF05030200`). 시장(`F`), 화면(`20503`), 시장 구분(`MKI`)은 예제값이다. */
     async fetchFuturesBoard(params: Dict = {}): Promise<KisFuturesBoardItem[]> {
         const response = await this.privateGetUapiDomesticFutureoptionV1QuotationsDisplayBoardFutures(this.extend({
@@ -6407,16 +6524,33 @@ export class kis extends Exchange {
     }
 
     /**
-     * 해외옵션 체결추이(`interval`: `tick`, `1d`, `1w`, `1M`). 거래소(`exchange`)는 필수다. 요청개수(30)는 예제값이고, 예제가 비워 보내는 조회구분,
-     * 조회일시, 묶음개수도 비운다. `params.until`을 주면 조회종료일시에 그 한국 날짜를 넣는다. 해외옵션 분봉은 예제가 일간과 같은 TR 을 적어 넣지 않았다.
-     * 응답은 블록 원문이다.
+     * 해외옵션 체결추이와 분봉. 거래소(`exchange`)는 필수다. `interval`이 `tick`, `1d`, `1w`, `1M`이면 체결추이다. 요청개수(30)는 예제값이고, 예제가
+     * 비워 보내는 조회구분, 조회일시, 묶음개수도 비운다. `params.until`을 주면 조회종료일시에 그 한국 날짜를 넣는다.
+     * `5m`처럼 분이면 분봉(`inquire-time-optchartprice`, TR `HHDFO55020400`)을 최대 120건 받고 분 수를 묶음개수(`QRY_GAP`)로 보낸다. 분봉은 서버가
+     * 조회종료일시를 처리하지 않아 `params.until`을 주면 요청 없이 `NotSupported`다. 다음 쪽은 응답의 `index_key`를
+     * `params`의 `INDEX_KEY`에 넣고 `QRY_TP: 'P'`를 함께 줘서 부른다. 가격은 종목 마스터의 계산 소수점을 적용하지 않은 원문이고, 응답은 블록 원문이다.
      */
     async fetchOverseasOptionTrend(code: string, exchange: string, interval = '1d', params: Dict = {}): Promise<KisResponseBlocks> {
         const [until, query] = this.handleUntilParam('fetchOverseasOptionTrend', undefined, params);
         const srs = this.overseasDerivativeCode(code, 'fetchOverseasOptionTrend');
         const exch = this.overseasDerivativeExchange(exchange, 'fetchOverseasOptionTrend');
+        const minutes = /^([1-9]\d*)m$/.exec(interval);
         const spec = KIS_OVERSEAS_DERIVATIVE_TRENDS.option[interval];
-        if (spec === undefined) throw new NotSupported(`${this.id} fetchOverseasOptionTrend() 는 tick, 1d, 1w, 1M 만 지원한다: ${interval}`);
+        if (minutes !== null) {
+            if (until !== undefined) throw new NotSupported(`${this.id} fetchOverseasOptionTrend() 의 분봉은 params.until 을 지원하지 않는다`);
+            return this.responseBlocks(await this.privateGetUapiOverseasFutureoptionV1QuotationsInquireTimeOptchartprice(this.extend({
+                SRS_CD: srs,
+                EXCH_CD: exch,
+                START_DATE_TIME: '',
+                CLOSE_DATE_TIME: '',
+                QRY_TP: 'Q',
+                QRY_CNT: '120',
+                QRY_GAP: minutes[1],
+                INDEX_KEY: '',
+                tr_id: 'HHDFO55020400',
+            }, query)));
+        }
+        if (spec === undefined) throw new NotSupported(`${this.id} fetchOverseasOptionTrend() 는 tick, 1d, 1w, 1M, 분(예: 5m)만 지원한다: ${interval}`);
         const response = await this.callPrivateGet(`uapi/overseas-futureoption/v1/quotations/${spec[0]}`, this.extend({
             SRS_CD: srs,
             EXCH_CD: exch,
@@ -7858,6 +7992,29 @@ export class kis extends Exchange {
         }), since, limit) as KisMarketInvestorTradingDay[];
     }
 
+    /**
+     * 시장별 투자자 매매동향, 시세(`inquire-investor-time-by-market`, TR `FHPTJ04030000`). 조회 시점의 투자자별 매수·매도·순매수를 한 번에 돌려준다.
+     * 업종구분(`sector`)은 코스피와 코스닥이면 네 자리 업종코드(종합은 `0001`, `1001`)이고, 선물·옵션이면 `F001`(선물), `OC01`(콜), `OP01`(풋) 같은
+     * 상품 코드다. 고를 값이 하나뿐인 시장(주식선물, ETF, ELW, ETN)에서만 생략할 수 있다.
+     */
+    async fetchMarketInvestorSnapshot(market: KisInvestorMarket, sector: Str = undefined, params: Dict = {}): Promise<KisMarketInvestorSnapshot> {
+        const target = KIS_INVESTOR_MARKETS[market];
+        if (target === undefined) throw new BadRequest(`${this.id} fetchMarketInvestorSnapshot() 의 market 은 ${Object.keys(KIS_INVESTOR_MARKETS).join(', ')} 중 하나여야 한다: ${market}`);
+        const { code, sectors } = target;
+        const sectorCode = sector ?? (sectors?.length === 1 ? sectors[0] : undefined);
+        if (sectorCode === undefined) throw new ArgumentsRequired(`${this.id} fetchMarketInvestorSnapshot() 는 ${market} 에서 sector 인자가 필요하다`);
+        if (sectors === undefined ? !/^\d{4}$/.test(sectorCode) : !sectors.includes(sectorCode)) {
+            throw new BadRequest(`${this.id} fetchMarketInvestorSnapshot() 의 ${market} sector 는 ${sectors?.join(', ') ?? '업종코드 네 자리'}여야 한다: ${sectorCode}`);
+        }
+        const response = await this.privateGetUapiDomesticStockV1QuotationsInquireInvestorTimeByMarket(this.extend({
+            fid_input_iscd: code,
+            fid_input_iscd_2: sectorCode,
+            tr_id: 'FHPTJ04030000',
+        }, params));
+        const row = firstRow(this.safeValue(response, 'output'));
+        return { market, sector: sectorCode, investors: this.investorAmounts(row), info: row };
+    }
+
     /** 국내 증시자금 종합(`mktfunds`, TR `FHKST649100C0`). 입력 날짜(`params.until`의 한국 날짜)는 예제가 비워 보내므로 주지 않으면 비운다. */
     async fetchMarketFunds(since: Int = undefined, limit: Int = undefined, params: Dict = {}): Promise<KisMarketFundsRecord[]> {
         const [until, query] = this.handleUntilParam('fetchMarketFunds', limit, params);
@@ -8493,29 +8650,37 @@ export class kis extends Exchange {
     }
 
     /**
-     * 금리 종합(`comp-interest`, TR `FHPST07020000`). 시장구분(`I`), 화면 코드(`20702`), 분류 구분(`1`)은 설명 없이 예제값만 있어 그대로 보내고,
-     * 둘째 분류 구분은 설명대로 공백이다. 응답의 두 목록을 한 배열로 합치고, 행마다 원래 키를 `outputKey`에 남긴다.
+     * 금리 종합(`comp-interest`, TR `HHPST070200C0`). 구분(`category`)은 전체 값이 없는 필수 입력이라 호출하는 쪽이 고른다: 장외 최종호가(`otc`),
+     * 해외금리지표(`overseas`), 장내 국고채(`treasury`). 시장구분(`I`), 화면 코드(`20702`), 두 분류 구분(`0`, `1`)은 설명의 값이다.
+     * 새 TR 은 문서에 응답 예시가 없다. 일시(`date_time`)는 숫자만 뽑아 8자리(일자), 12자리(분까지), 14자리(초까지)일 때 한국 시각으로 읽고, 아니면 비운다.
      */
-    async fetchInterestRates(params: Dict = {}): Promise<KisInterestRate[]> {
+    async fetchInterestRates(category: KisInterestRateCategory, params: Dict = {}): Promise<KisInterestRate[]> {
+        if (category === undefined) throw new ArgumentsRequired(`${this.id} fetchInterestRates() 는 category 인자가 필요하다(otc, overseas, treasury)`);
+        const dataGroup = KIS_INTEREST_RATE_CATEGORIES[category];
+        if (dataGroup === undefined) throw new BadRequest(`${this.id} fetchInterestRates() 의 category 는 otc, overseas, treasury 중 하나여야 한다`);
         const response = await this.privateGetUapiDomesticStockV1QuotationsCompInterest(this.extend({
             FID_COND_MRKT_DIV_CODE: 'I',
             FID_COND_SCR_DIV_CODE: '20702',
-            FID_DIV_CLS_CODE: '1',
-            FID_DIV_CLS_CODE1: '',
-            tr_id: 'FHPST07020000',
+            FID_DIV_CLS_CODE: '0',
+            FID_DIV_CLS_CODE1: '1',
+            DATA_GB: dataGroup,
+            tr_id: 'HHPST070200C0',
         }, params));
-        const rows = (key: 'output1' | 'output2', rateKey: string): KisInterestRate[] => rowsOf(this.safeValue(response, key)).map((row) => ({
-            code: this.safeString(row, 'bcdt_code', ''),
-            name: this.safeString(row, 'hts_kor_isnm') || undefined,
-            rate: this.safeNumber(row, 'bond_mnrt_prpr'),
-            change: this.safeNumber(row, 'bond_mnrt_prdy_vrss'),
-            percentage: this.safeNumber(row, rateKey),
-            ...this.kstStamp(this.safeString(row, 'stck_bsop_date')),
-            date: this.safeString(row, 'stck_bsop_date') || undefined,
-            outputKey: key,
-            info: row,
-        }));
-        return [...rows('output1', 'prdy_ctrt'), ...rows('output2', 'bstp_nmix_prdy_ctrt')];
+        return multiRowsOf(this.safeValue(response, 'output1')).map((row) => {
+            const change = this.safeString(row, 'prdy_vrss');
+            const digits = this.safeString(row, 'date_time', '').replace(/\D/g, '');
+            const date = [8, 12, 14].includes(digits.length) ? digits.slice(0, 8) : undefined;
+            return {
+                code: this.safeString(row, 'bond_stnd_iscd') || undefined,
+                name: this.safeString(row, 'indicator_nm') || undefined,
+                rate: this.safeNumber(row, 'bond_cntg_ert'),
+                change: change ? Number(signedChange(change, this.safeString(row, 'prdy_ctrt'), this.safeString(row, 'prdy_vrss_sign'))) : undefined,
+                percentage: this.safeNumber(row, 'prdy_ctrt'),
+                ...this.kstStamp(date, digits.length > 8 ? digits.slice(8).padEnd(6, '0') : undefined),
+                date,
+                info: row,
+            };
+        });
     }
 
     /** 국내선물 영업일과 장 시각(`market-time`, TR `HHMCM000002C0`). 입력이 없다. */
@@ -8570,6 +8735,43 @@ export class kis extends Exchange {
         if (Number.isFinite(ask) && ask > 0) asks.push([ask, toNumber(level.vask1)]);
         const book = this.safeOrderBook({ symbol: instrument.symbol, timestamp: this.milliseconds(), bids, asks });
         return { ...book, info: response as Dict };
+    }
+
+    /**
+     * 해외주식 여러 종목의 현재가(`multprice`, TR `HHDFS76220000`). 해외 종목만 지원하고 한 번에 최대 10종목까지다(공식 문서 상한).
+     * 1호가(`bid`, `ask`)와 잔량도 채운다. 응답에 없는 종목은 결과에서 빠진다. 미국은 무료 실시간 시세이고, 장중 시가는 다음 날 정정될 수 있다.
+     */
+    async fetchOverseasTickers(symbols: string[], params: Dict = {}): Promise<Tickers> {
+        if (symbols === undefined || symbols.length === 0) throw new ArgumentsRequired(`${this.id} fetchOverseasTickers() 는 symbols 인자가 필요하다`);
+        if (symbols.length > OVERSEAS_MULTI_TICKER_LIMIT) throw new BadRequest(`${this.id} fetchOverseasTickers() 는 한 번에 최대 ${OVERSEAS_MULTI_TICKER_LIMIT}종목까지 지원한다: ${symbols.length}종목`);
+        const instruments = symbols.map((symbol) => this.overseasInstrument(symbol, 'fetchOverseasTickers'));
+        const byCode = new Map(instruments.map((instrument) => [instrument.code, instrument]));
+        const request: Dict = { AUTH: '', NREC: String(instruments.length), tr_id: 'HHDFS76220000' };
+        instruments.forEach((instrument, i) => {
+            const slot = String(i + 1).padStart(2, '0');
+            request[`EXCD_${slot}`] = instrument.quoteExchange;
+            request[`SYMB_${slot}`] = instrument.code;
+        });
+        const response = await this.privateGetUapiOverseasPriceV1QuotationsMultprice(this.extend(request, params));
+        // 호가가 없으면 0 으로 온다.
+        const positive = (row: Dict, key: string): Num => {
+            const value = this.safeNumber(row, key);
+            return value !== undefined && value > 0 ? value : undefined;
+        };
+        const result: Tickers = {};
+        for (const row of multiRowsOf(this.safeValue(response, 'output2'))) {
+            const instrument = byCode.get(this.safeString(row, 'symb', ''));
+            if (instrument === undefined) continue;
+            const market = this.marketOf(instrument);
+            result[market.symbol] = {
+                ...this.parseTicker(row, market),
+                bid: positive(row, 'pbid'),
+                bidVolume: positive(row, 'vbid'),
+                ask: positive(row, 'pask'),
+                askVolume: positive(row, 'vask'),
+            };
+        }
+        return result;
     }
 
     /** 해외주식 현재가 상세(`price-detail`, TR `HHDFS76200200`). 해외 종목만 지원한다. 가격 단위는 종목의 거래 통화다. */

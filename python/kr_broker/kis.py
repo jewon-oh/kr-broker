@@ -696,6 +696,14 @@ class KISAuth:
             return refresh_token_with_lock('[KISAuth]', self.store_of(), self.store_key, TOKEN_FETCH_LOCK_TTL_MS,
                                            self._read_cached_token, issue_and_cache)
 
+    def peek_access_token(self) -> Optional[str]:
+        """이미 있는 유효한 접근 토큰. 프로세스 메모리 → 토큰 저장소 순서로 찾고, 없으면 발급하지 않고 None 이다."""
+        with self._lock:
+            cached = self.cached_token
+            if cached is not None and cached['expiresAt'] > _now_ms():
+                return cached['accessToken']
+            return self._read_cached_token()
+
     def _read_cached_token(self) -> Optional[str]:
         store = self.store_of()
         if store is None:
@@ -1009,6 +1017,23 @@ class kis(Exchange, ImplicitAPI):
         if self._auth is not None:
             self._auth.invalidate(failed_token)
 
+    def revoke_access_token(self) -> bool:
+        """지금 유효한 접근 토큰을 서버에서 폐기하고(`oauth2/revokeP`) 캐시에서도 지운다. 폐기했으면 True, 폐기할 토큰이 없으면 요청 없이 False 다.
+
+        같은 앱키로 이 토큰을 함께 쓰는 다른 프로세스의 요청도 거절된다. 폐기에 실패하면 캐시를 그대로 두고 던진다. 다음 비공개 호출은 토큰을 새로
+        발급받고, 발급은 분당 1회로 제한된다. 실시간 접속키는 폐기하지 않는다."""
+        self.check_required_credentials()
+        token = self.auth_manager().peek_access_token()
+        if token is None:
+            return False
+        request = self.sign('oauth2/revokeP', 'public', 'POST', {'appkey': self.apiKey, 'appsecret': self.secret, 'token': token})
+        response = self.fetch(request['url'], request['method'], request['headers'], request['body'], AUTH_TIMEOUT_MS)
+        code = self.safe_string(response, 'code')
+        if code != '200':
+            raise AuthenticationError(f"{self.id} 토큰 폐기 실패: [{code}] {self.safe_string(response, 'message')}")
+        self.invalidate_token(token)
+        return True
+
     def get_approval_key(self) -> str:
         """실시간 시세 WebSocket 에 접속할 때 쓰는 접속키."""
         self.check_required_credentials()
@@ -1034,7 +1059,7 @@ class kis(Exchange, ImplicitAPI):
         if not business_failure and not http_failure:
             return None
         if is_auth_request:
-            feedback = f'KIS 토큰 발급 실패: {code} {body_for_error(body)}'
+            feedback = f'KIS 토큰 {"폐기" if "/oauth2/revokeP" in url else "발급"} 실패: {code} {body_for_error(body)}'
         elif code >= 400:
             feedback = f'KIS API 오류: {code} [{msg_cd}] {msg}'
         else:
@@ -2597,6 +2622,7 @@ class kis(Exchange, ImplicitAPI):
         setSandboxMode = set_sandbox_mode
         authManager = auth_manager
         invalidateToken = invalidate_token
+        revokeAccessToken = revoke_access_token
         getApprovalKey = get_approval_key
         handleErrors = handle_errors
         fetchMarkets = fetch_markets

@@ -92,7 +92,7 @@ def _ts_columns() -> Tuple[Dict[str, Tuple[str, ...]], Dict[str, str]]:
 
 def test_columns_match_the_typescript_table() -> None:
     columns, aliases = _ts_columns()
-    assert len(columns) == 60
+    assert len(columns) == 63
     assert KIS_REALTIME_COLUMNS == columns
     assert KIS_REALTIME_TR_ALIASES == aliases
 

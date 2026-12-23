@@ -6,6 +6,8 @@
  * 해외주식 체결과 호가(`HDFSCNT0`, `HDFSASP0`, `HDFSASP1`)는 맨 앞이 실시간종목코드(`rsym`, 예: `DNASAAPL`)다. 예제 목록에는 2026-11-16 부터 들어갔다.
  * 공식 저장소의 옛 웹소켓 예제(`legacy/websocket/python/ws_overseas_stock.py`)는 이 필드를 첫째로 적고, 목록 없이 위치로 읽던 기존 파서도
  * 종목코드를 [1]번에서 읽는다. NXT 체결(`H0NXCNT0`)은 2026-11 예제가 호가 필드로 바뀌었지만 예제의 실수로 보고 체결 필드를 둔다.
+ *
+ * VI 발동 TR 셋(`H0STVIC0`, `H0NXVIC0`, `H0UNVIC0`)은 공식 예제가 없어 전체 API 문서(2026-12-23)의 응답 필드 순서를 옮겼다.
  */
 export const KIS_REALTIME_COLUMNS: Readonly<Record<string, readonly string[]>> = {
     /** 국내주식 실시간체결가 (KRX) */
@@ -464,6 +466,21 @@ export const KIS_REALTIME_COLUMNS: Readonly<Record<string, readonly string[]>> =
     ],
     /** 해외주식 지연호가(아시아) */
     HDFSASP1: ['rsym', 'symb', 'zdiv', 'xymd', 'xhms', 'kymd', 'khms', 'bvol', 'avol', 'bdvl', 'advl', 'pbid1', 'pask1', 'vbid1', 'vask1', 'dbid1', 'dask1'],
+    /** 국내주식 VI변동성완화장치 (KRX) */
+    H0STVIC0: [
+        'bsop_date', 'mksc_shrn_iscd', 'hts_kor_isnm', 'mrkt_div_cls_code', 'vi_cls_code', 'vi_cncl_hour', 'cntg_vi_hour', 'vi_kind_code', 'vi_prc',
+        'vi_stnd_prc', 'vi_dprt', 'vi_dmc_stnd_prc', 'vi_dmc_dprt', 'vi_count', 'etp_yn',
+    ],
+    /** 국내주식 VI변동성완화장치 (NXT) */
+    H0NXVIC0: [
+        'bsop_date', 'mksc_shrn_iscd', 'hts_kor_isnm', 'mrkt_div_cls_code', 'vi_cls_code', 'vi_cncl_hour', 'cntg_vi_hour', 'vi_kind_code', 'vi_prc',
+        'vi_stnd_prc', 'vi_dprt', 'vi_dmc_stnd_prc', 'vi_dmc_dprt', 'vi_count', 'etp_yn',
+    ],
+    /** 국내주식 VI변동성완화장치 (통합) */
+    H0UNVIC0: [
+        'bsop_date', 'mksc_shrn_iscd', 'hts_kor_isnm', 'mrkt_div_cls_code', 'vi_cls_code', 'vi_cncl_hour', 'cntg_vi_hour', 'vi_kind_code', 'vi_prc',
+        'vi_stnd_prc', 'vi_dprt', 'vi_dmc_stnd_prc', 'vi_dmc_dprt', 'vi_count', 'exch_cls_code', 'etp_yn',
+    ],
 };
 
 /** 모의투자 체결통보 TR 과, 필드 목록을 함께 쓰는 실전 TR. */

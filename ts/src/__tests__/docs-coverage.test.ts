@@ -279,10 +279,12 @@ describe('스키마 검사기가 어긋난 자료를 잡는다', () => {
     });
 
     it('구현으로 적은 셀이 미구현 API 를 가리킴', () => {
-        // 토스는 2단계까지 끝나 missing 이 하나도 없다 — kis 로 검증한다.
-        const missing = coverage.brokers.kis!.apis.find((a) => a.status === 'missing')?.id ?? '';
-        expect(missing).not.toBe('');
-        expect(errorsOf((c) => { c.features.features[0]!.cells.kis!.apis = [missing]; })).toContain('미구현 API를 가리킵니다');
+        // 세 증권사 모두 missing 이 없어, 복사본에서 하나를 미구현으로 바꿔 검증한다.
+        expect(errorsOf((c) => {
+            const entry = c.brokers.kis!.apis[0]!;
+            Object.assign(entry, { status: 'missing', method: null });
+            c.features.features[0]!.cells.kis!.apis = [entry.id];
+        })).toContain('미구현 API를 가리킵니다');
     });
 
     it('증권사 없음 셀에 apis', () => {
