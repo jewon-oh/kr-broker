@@ -7,6 +7,7 @@ const { mockFetch } = vi.hoisted(() => ({ mockFetch: vi.fn() }));
 global.fetch = mockFetch as unknown as typeof fetch;
 
 import { BadRequest, BadSymbol, NotSupported } from '../../base/errors';
+import { noopLogger, setLogger, type BrokerLogger } from '../../logger';
 import { dataOk, headersOf, newKis as newKisBase, tokenOk } from './support/kis-test-utils';
 import { KIS_MASTER_FIXTURE } from '../../__tests__/support/kis-master-fixture';
 
@@ -63,6 +64,18 @@ describe('fetchFinancials', () => {
             currentAssets: 100, fixedAssets: 200, totalAssets: 300, currentLiabilities: 40, fixedLiabilities: 60, totalLiabilities: 100,
             capitalStock: 10, capitalSurplus: 20, retainedEarnings: 170, totalEquity: 200,
         });
+    });
+
+    it('부르면 사용 중단 경고를 남긴다(한국투자증권 2026-10-27 종료 공지)', async () => {
+        mockFetch.mockResolvedValueOnce(tokenOk()).mockResolvedValueOnce(dataOk({ output: [] }));
+        const warn = vi.fn();
+        setLogger({ debug: vi.fn(), info: vi.fn(), warn, error: vi.fn() } as unknown as BrokerLogger);
+        try {
+            await newKis().fetchFinancials('005930/KRW', 'BALANCE_SHEET', 'annual');
+        } finally {
+            setLogger(noopLogger);
+        }
+        expect(warn.mock.calls.some((call) => String(call[0]).includes('fetchFinancials() 는 사용 중단'))).toBe(true);
     });
 
     it('연·분기 구분이 틀리거나 종류가 없거나 해외 종목이면 보내기 전에 던진다', async () => {

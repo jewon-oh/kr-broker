@@ -3,9 +3,9 @@
  * 수신 프레임 `0|TR|건수|값^값^…`의 값을 이 순서로 이름 붙인다. 체결통보(맨 앞이 `1`)는 복호화한 뒤 같은 방식으로 읽는다.
  * 예제는 모의투자 체결통보 TR(`H0STCNI9`, `H0GSCNI9`)에도 실전과 같은 목록을 쓴다.
  *
- * 해외주식 체결과 호가(`HDFSCNT0`, `HDFSASP0`, `HDFSASP1`)는 예제 목록이 맨 앞의 실시간종목코드(`rsym`, 예: `DNASAAPL`)를 빠뜨렸다.
+ * 해외주식 체결과 호가(`HDFSCNT0`, `HDFSASP0`, `HDFSASP1`)는 맨 앞이 실시간종목코드(`rsym`, 예: `DNASAAPL`)다. 예제 목록에는 2026-11-16 부터 들어갔다.
  * 공식 저장소의 옛 웹소켓 예제(`legacy/websocket/python/ws_overseas_stock.py`)는 이 필드를 첫째로 적고, 목록 없이 위치로 읽던 기존 파서도
- * 종목코드를 [1]번에서 읽는다. 그래서 세 TR 에는 `rsym` 을 앞에 둔다.
+ * 종목코드를 [1]번에서 읽는다. NXT 체결(`H0NXCNT0`)은 2026-11 예제가 호가 필드로 바뀌었지만 예제의 실수로 보고 체결 필드를 둔다.
  */
 export const KIS_REALTIME_COLUMNS: Readonly<Record<string, readonly string[]>> = {
     /** 국내주식 실시간체결가 (KRX) */
