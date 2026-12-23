@@ -89,8 +89,15 @@ describe('필드 이름과 건수 나누기', () => {
     it('모의투자 체결통보 TR 은 실전 TR 의 필드 목록을 쓴다', () => {
         expect(kisRealtimeColumns('H0STCNI9')).toBe(KIS_REALTIME_COLUMNS.H0STCNI0);
         expect(kisRealtimeColumns('H0GSCNI9')).toBe(KIS_REALTIME_COLUMNS.H0GSCNI0);
-        // 실시간 57개에 `watch*` 가 쓰는 국내 체결·호가(KRX)와 해외 체결 3개를 더했다.
-        expect(Object.keys(KIS_REALTIME_COLUMNS)).toHaveLength(60);
+        // 공식 예제 57개에 `watch*` 가 쓰는 국내 체결·호가(KRX)와 해외 체결 3개, 전체 API 문서에만 있는 VI 발동 3개를 더했다.
+        expect(Object.keys(KIS_REALTIME_COLUMNS)).toHaveLength(63);
+    });
+
+    it('VI 발동은 통합만 거래소 구분이 ETP 여부 앞에 온다', () => {
+        const head = '20261223^005930^삼성전자^1^1^000000^100102^1^70000^63600^10.06^0^0.00^1';
+        expect(splitKisRealtimeRecords('H0STVIC0', 1, `${head}^N`)[0]!.fields).toMatchObject({ mksc_shrn_iscd: '005930', vi_prc: '70000', vi_count: '1', etp_yn: 'N' });
+        expect(kisRealtimeColumns('H0NXVIC0')).toEqual(kisRealtimeColumns('H0STVIC0'));
+        expect(splitKisRealtimeRecords('H0UNVIC0', 1, `${head}^2^N`)[0]!.fields).toMatchObject({ vi_count: '1', exch_cls_code: '2', etp_yn: 'N' });
     });
 });
 

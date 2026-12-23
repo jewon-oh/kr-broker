@@ -313,3 +313,33 @@ describe('실시간 접속키(approval_key)', () => {
         expect(await broker.getApprovalKey()).toBe('approval-2');
     });
 });
+
+describe('토큰 폐기', () => {
+    const KEY = tokenStoreKey('kis:token:', 'TEST-APPKEY-123456789');
+    const stored = () => ({ [KEY]: JSON.stringify({ accessToken: 'stored', expiresAt: Date.now() + 3_600_000 }) });
+
+    it('revokeAccessToken 은 저장소의 토큰을 폐기하고 캐시에서 지운다', async () => {
+        const { store } = fakeStore(stored());
+        mockFetch.mockResolvedValueOnce(jsonResponse({ code: 200, message: '접근토큰 폐기에 성공하였습니다' }));
+
+        expect(await newKis({ options: { tokenStore: store } }).revokeAccessToken()).toBe(true);
+
+        const [url, init] = mockFetch.mock.calls[0] as [string, { body: string }];
+        expect(url).toContain('/oauth2/revokeP');
+        expect(JSON.parse(init.body)).toEqual({ appkey: 'TEST-APPKEY-123456789', appsecret: 'test-app-secret', token: 'stored' });
+        expect(store.deleteIfAccessTokenEquals).toHaveBeenCalledWith(KEY, 'stored');
+    });
+
+    it('폐기할 토큰이 없으면 요청 없이 false 다', async () => {
+        expect(await newKis().revokeAccessToken()).toBe(false);
+        expect(mockFetch).not.toHaveBeenCalled();
+    });
+
+    it('폐기에 실패하면 던지고 캐시를 남긴다', async () => {
+        const { store } = fakeStore(stored());
+        mockFetch.mockResolvedValueOnce(jsonResponse({ code: 500, message: '실패' }));
+
+        await expect(newKis({ options: { tokenStore: store } }).revokeAccessToken()).rejects.toThrow('토큰 폐기 실패');
+        expect(await store.get(KEY)).not.toBeNull();
+    });
+});

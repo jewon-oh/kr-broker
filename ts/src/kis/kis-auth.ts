@@ -97,6 +97,13 @@ export class KisAuth {
         }
     }
 
+    /** 이미 있는 유효한 접근 토큰. 프로세스 메모리 → 토큰 저장소 순서로 찾고, 없으면 발급하지 않고 `null` 이다. */
+    async peekAccessToken(): Promise<string | null> {
+        if (this.refreshPromise) return this.refreshPromise;
+        if (this.cachedToken && this.cachedToken.expiresAt > Date.now()) return this.cachedToken.accessToken;
+        return this.readCachedToken();
+    }
+
     /** 저장소에 유효한 토큰이 있으면 쓰고, 없으면 락을 잡고 발급한다. 락 안의 폴백 발급도 저장까지 마친다. */
     private async fetchTokenFromStoreOrIssue(): Promise<string> {
         const cached = await this.readCachedToken();

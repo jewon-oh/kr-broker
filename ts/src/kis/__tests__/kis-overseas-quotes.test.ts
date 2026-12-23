@@ -226,3 +226,31 @@ describe('해외 업종과 결제일', () => {
         expect(mockFetch).not.toHaveBeenCalled();
     });
 });
+
+describe('해외주식 복수종목 시세', () => {
+    it('fetchOverseasTickers 는 두 자리 번호로 종목을 보내고 호가까지 채운다', async () => {
+        mockFetch.mockResolvedValueOnce(tokenOk()).mockResolvedValueOnce(dataOk({
+            output1: { nrec: '2' },
+            output2: [
+                { excd: 'NAS', symb: 'AAPL', last: '227.5', base: '225.3', diff: '2.2', rate: '0.98', open: '225', high: '228', low: '224.5', pbid: '227.4', pask: '0', vbid: '300', vask: '0', tvol: '500' },
+                { excd: 'NAS', symb: 'UNKNOWN', last: '1' },
+            ],
+        }));
+
+        const tickers = await newKis().fetchOverseasTickers(['AAPL/USD']);
+
+        const call = find('/overseas-price/v1/quotations/multprice');
+        expect(headersOf(mockFetch, call).tr_id).toBe('HHDFS76220000');
+        expect(queryOf(call)).toEqual({ AUTH: '', NREC: '1', EXCD_01: 'NAS', SYMB_01: 'AAPL' });
+        expect(Object.keys(tickers)).toEqual(['AAPL/USD']);
+        expect(tickers['AAPL/USD']).toMatchObject({ last: 227.5, previousClose: 225.3, percentage: 0.98, bid: 227.4, bidVolume: 300, baseVolume: 500 });
+        expect(tickers['AAPL/USD']!.ask).toBeUndefined();
+    });
+
+    it('fetchOverseasTickers 는 빈 목록, 11종목, 국내 종목이면 요청 없이 던진다', async () => {
+        await expect(newKis().fetchOverseasTickers([])).rejects.toThrow(ArgumentsRequired);
+        await expect(newKis().fetchOverseasTickers(Array.from({ length: 11 }, () => 'AAPL/USD'))).rejects.toThrow(BadRequest);
+        await expect(newKis().fetchOverseasTickers(['005930/KRW'])).rejects.toThrow(BadSymbol);
+        expect(mockFetch).not.toHaveBeenCalled();
+    });
+});

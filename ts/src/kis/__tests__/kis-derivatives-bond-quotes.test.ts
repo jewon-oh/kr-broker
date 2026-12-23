@@ -101,6 +101,10 @@ const RAW_CASES: RawCase[] = [
         query: { SRS_CD: 'DXZ26', EXCH_CD: 'ICE', QRY_CNT: '30', START_DATE_TIME: '', CLOSE_DATE_TIME: '', QRY_GAP: '', QRY_TP: '', INDEX_KEY: '' },
     },
     {
+        name: 'fetchOverseasOptionTrend(5m)', path: '/overseas-futureoption/v1/quotations/inquire-time-optchartprice', tr: 'HHDFO55020400', call: (k) => k.fetchOverseasOptionTrend('OESU24 C5660', 'CME', '5m'),
+        query: { SRS_CD: 'OESU24 C5660', EXCH_CD: 'CME', START_DATE_TIME: '', CLOSE_DATE_TIME: '', QRY_TP: 'Q', QRY_CNT: '120', QRY_GAP: '5', INDEX_KEY: '' },
+    },
+    {
         name: 'fetchBondEvaluations', path: '/domestic-bond/v1/quotations/avg-unit', tr: 'CTPF2005R', call: (k) => k.fetchBondEvaluations(undefined, Date.parse('2026-09-01T00:00:00+09:00')),
         query: { INQR_STRT_DT: '20260901', INQR_END_DT: '20260923', PDNO: '', PRDT_TYPE_CD: '302', VRFC_KIND_CD: '00', CTX_AREA_NK30: '', CTX_AREA_FK100: '' }, third: true,
     },
@@ -281,7 +285,8 @@ describe('해외 선물옵션', () => {
         await expect(k.fetchOverseasFuturesTrend('6AZ26', undefined as unknown as string)).rejects.toThrow(ArgumentsRequired);
         await expect(k.fetchOverseasFuturesTrend('6AZ26', 'C-M-E')).rejects.toThrow(BadRequest);
         await expect(k.fetchOverseasFuturesTrend('6AZ26', 'CME', '1y')).rejects.toThrow(NotSupported);
-        await expect(k.fetchOverseasOptionTrend('DXZ26', 'ICE', '5m')).rejects.toThrow(NotSupported);
+        await expect(k.fetchOverseasOptionTrend('DXZ26', 'ICE', '5h')).rejects.toThrow(NotSupported);
+        await expect(k.fetchOverseasOptionTrend('DXZ26', 'ICE', '5m', { until: Date.parse('2026-09-22T00:00:00Z') })).rejects.toThrow(NotSupported);
         await expect(k.fetchOverseasFuturesOpenInterest('XX')).rejects.toThrow(BadRequest);
         await expect(k.fetchOverseasFuturesQuote('')).rejects.toThrow(BadRequest);
         expect(mockFetch).not.toHaveBeenCalled();
@@ -414,5 +419,24 @@ describe('ELW 원문 조회', () => {
         expect(queryOf(call)).toEqual({ FID_COND_MRKT_DIV_CODE: 'W', FID_INPUT_ISCD: '58J297' });
         expect(rows).toHaveLength(1);
         expect(rows[0]!.elw_prpr).toBe('155');
+    });
+});
+
+describe('선물옵션 증거금률', () => {
+    it('fetchDerivativeMarginRates 는 오늘 날짜로 묻고 연속조회로 이어 받는다', async () => {
+        fixKst();
+        const row = { bast_id: 'K2I', bast_name: '코스피200', brkg_mgna_rt: '10.50000000', tr_mgna_rt: '7.00000000', bast_pric: '412.35', tr_mtpl_idx: '250000', ctrt_per_futr_mgna: '10824187' };
+        const first = { ...dataOk({ ctx_area_nk200: 'NEXT', output: [row] }), headers: new Headers({ tr_cont: 'M' }) };
+        mockFetch.mockResolvedValueOnce(tokenOk()).mockResolvedValueOnce(first).mockResolvedValueOnce(dataOk({ output: [{ ...row, bast_id: 'KQI' }] }));
+
+        const rates = await newKis().fetchDerivativeMarginRates();
+
+        const call = find('/domestic-futureoption/v1/quotations/margin-rate');
+        expect(headersOf(mockFetch, call).tr_id).toBe('TTTO6032R');
+        expect(queryOf(call)).toEqual({ BASS_DT: '20260923', BAST_ID: '', CTX_AREA_NK200: '' });
+        expect(headersOf(mockFetch, call + 1).tr_cont).toBe('N');
+        expect(queryOf(call + 1).CTX_AREA_NK200).toBe('NEXT');
+        expect(rates.map((r) => r.underlyingId)).toEqual(['K2I', 'KQI']);
+        expect(rates[0]).toMatchObject({ underlyingName: '코스피200', brokerageMarginRate: 10.5, exchangeMarginRate: 7, underlyingPrice: 412.35, multiplier: 250000, futuresMarginPerContract: 10824187 });
     });
 });

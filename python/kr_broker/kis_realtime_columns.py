@@ -2,6 +2,7 @@
 
 공식 예제(`examples_llm/<분류>/<이름>/<이름>.py`)의 `columns` 목록 그대로다. 수신 프레임 `0|TR|건수|값^값^…` 의 값을 이 순서로 이름 붙인다.
 체결통보(맨 앞이 `1`)는 복호한 뒤 같은 방식으로 읽는다. 예제는 모의투자 체결통보 TR(`H0STCNI9`, `H0GSCNI9`)에도 실전과 같은 목록을 쓴다.
+VI 발동 TR 셋(`H0STVIC0`, `H0NXVIC0`, `H0UNVIC0`)은 공식 예제가 없어 전체 API 문서(2026-12-23)의 응답 필드 순서를 옮겼다.
 
 해외주식 체결과 호가(`HDFSCNT0`, `HDFSASP0`, `HDFSASP1`)는 맨 앞이 실시간종목코드(`rsym`, 예: `DNASAAPL`)다. 예제 목록에는 2026-11-16 부터 들어갔다.
 공식 저장소의 옛 웹소켓 예제(`legacy/websocket/python/ws_overseas_stock.py`)는 이 필드를 첫째로 적고, 목록 없이 위치로 읽는
@@ -482,6 +483,21 @@ KIS_REALTIME_COLUMNS: Dict[str, Tuple[str, ...]] = {
     ),
     # 해외주식 지연호가(아시아)
     'HDFSASP1': ('rsym', 'symb', 'zdiv', 'xymd', 'xhms', 'kymd', 'khms', 'bvol', 'avol', 'bdvl', 'advl', 'pbid1', 'pask1', 'vbid1', 'vask1', 'dbid1', 'dask1'),
+    # 국내주식 VI변동성완화장치 (KRX)
+    'H0STVIC0': (
+        'bsop_date', 'mksc_shrn_iscd', 'hts_kor_isnm', 'mrkt_div_cls_code', 'vi_cls_code', 'vi_cncl_hour', 'cntg_vi_hour', 'vi_kind_code', 'vi_prc',
+        'vi_stnd_prc', 'vi_dprt', 'vi_dmc_stnd_prc', 'vi_dmc_dprt', 'vi_count', 'etp_yn',
+    ),
+    # 국내주식 VI변동성완화장치 (NXT)
+    'H0NXVIC0': (
+        'bsop_date', 'mksc_shrn_iscd', 'hts_kor_isnm', 'mrkt_div_cls_code', 'vi_cls_code', 'vi_cncl_hour', 'cntg_vi_hour', 'vi_kind_code', 'vi_prc',
+        'vi_stnd_prc', 'vi_dprt', 'vi_dmc_stnd_prc', 'vi_dmc_dprt', 'vi_count', 'etp_yn',
+    ),
+    # 국내주식 VI변동성완화장치 (통합)
+    'H0UNVIC0': (
+        'bsop_date', 'mksc_shrn_iscd', 'hts_kor_isnm', 'mrkt_div_cls_code', 'vi_cls_code', 'vi_cncl_hour', 'cntg_vi_hour', 'vi_kind_code', 'vi_prc',
+        'vi_stnd_prc', 'vi_dprt', 'vi_dmc_stnd_prc', 'vi_dmc_dprt', 'vi_count', 'exch_cls_code', 'etp_yn',
+    ),
 }
 
 # 모의투자 체결통보 TR 과, 필드 목록을 함께 쓰는 실전 TR.

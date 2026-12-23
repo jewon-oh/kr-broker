@@ -9,6 +9,7 @@ export const KIS_API_TREE: Dict = {
     public: {
         post: {
             'oauth2/tokenP': { cost: 1 },
+            'oauth2/revokeP': { cost: 1 },
             'oauth2/Approval': { cost: 1 },
         },
     },
@@ -60,6 +61,7 @@ export const KIS_API_TREE: Dict = {
             'uapi/domestic-stock/v1/quotations/inquire-daily-price': { cost: 1 },
             'uapi/domestic-stock/v1/quotations/inquire-price-2': { cost: 1 },
             'uapi/etfetn/v1/quotations/inquire-price': { cost: 1 },
+            'uapi/etfetn/v1/quotations/inquire-asking-price': { cost: 1 },
             'uapi/etfetn/v1/quotations/inquire-component-stock-price': { cost: 1 },
             'uapi/etfetn/v1/quotations/nav-comparison-trend': { cost: 1 },
             'uapi/etfetn/v1/quotations/nav-comparison-daily-trend': { cost: 1 },
@@ -92,6 +94,7 @@ export const KIS_API_TREE: Dict = {
             'uapi/domestic-futureoption/v1/quotations/display-board-top': { cost: 1 },
             'uapi/domestic-futureoption/v1/quotations/exp-price-trend': { cost: 1 },
             'uapi/domestic-futureoption/v1/quotations/inquire-asking-price': { cost: 1 },
+            'uapi/domestic-futureoption/v1/quotations/margin-rate': { cost: 1 },
             'uapi/domestic-futureoption/v1/quotations/inquire-price': { cost: 1 },
             'uapi/domestic-futureoption/v1/quotations/inquire-daily-fuopchartprice': { cost: 1 },
             'uapi/domestic-futureoption/v1/quotations/inquire-time-fuopchartprice': { cost: 1 },
@@ -102,6 +105,7 @@ export const KIS_API_TREE: Dict = {
             'uapi/overseas-futureoption/v1/quotations/search-contract-detail': { cost: 1 },
             'uapi/overseas-futureoption/v1/quotations/search-opt-detail': { cost: 1 },
             'uapi/overseas-futureoption/v1/quotations/inquire-asking-price': { cost: 1 },
+            'uapi/overseas-futureoption/v1/quotations/inquire-time-optchartprice': { cost: 1 },
             'uapi/overseas-futureoption/v1/quotations/opt-asking-price': { cost: 1 },
             'uapi/overseas-futureoption/v1/quotations/market-time': { cost: 1 },
             'uapi/overseas-futureoption/v1/quotations/investor-unpd-trend': { cost: 1 },
@@ -166,6 +170,7 @@ export const KIS_API_TREE: Dict = {
             'uapi/domestic-stock/v1/quotations/capture-uplowprice': { cost: 1 },
             'uapi/domestic-stock/v1/quotations/investor-program-trade-today': { cost: 1 },
             'uapi/domestic-stock/v1/quotations/inquire-investor-daily-by-market': { cost: 1 },
+            'uapi/domestic-stock/v1/quotations/inquire-investor-time-by-market': { cost: 1 },
             'uapi/domestic-stock/v1/quotations/mktfunds': { cost: 1 },
             'uapi/domestic-stock/v1/quotations/exp-price-trend': { cost: 1 },
             'uapi/domestic-stock/v1/quotations/pbar-tratio': { cost: 1 },
@@ -219,6 +224,7 @@ export const KIS_API_TREE: Dict = {
             'uapi/overseas-stock/v1/ranking/volume-power': { cost: 1 },
             'uapi/overseas-stock/v1/ranking/volume-surge': { cost: 1 },
             'uapi/overseas-price/v1/quotations/inquire-asking-price': { cost: 1 },
+            'uapi/overseas-price/v1/quotations/multprice': { cost: 1 },
             'uapi/overseas-price/v1/quotations/price-detail': { cost: 1 },
             'uapi/overseas-price/v1/quotations/inquire-ccnl': { cost: 1 },
             'uapi/overseas-price/v1/quotations/inquire-daily-chartprice': { cost: 1 },
@@ -293,6 +299,7 @@ export const KIS_API_TREE: Dict = {
 /** `KIS_API_TREE` 의 엔드포인트마다 생기는 암묵 메서드. 증권사 클래스가 선언 병합으로 받는다. */
 export interface KisImplicitApi {
     publicPostOauth2TokenP: ImplicitApiMethod;
+    publicPostOauth2RevokeP: ImplicitApiMethod;
     publicPostOauth2Approval: ImplicitApiMethod;
     privateGetUapiDomesticStockV1QuotationsInquirePrice: ImplicitApiMethod;
     privateGetUapiDomesticStockV1QuotationsIntstockMultprice: ImplicitApiMethod;
@@ -340,6 +347,7 @@ export interface KisImplicitApi {
     privateGetUapiDomesticStockV1QuotationsInquireDailyPrice: ImplicitApiMethod;
     privateGetUapiDomesticStockV1QuotationsInquirePrice2: ImplicitApiMethod;
     privateGetUapiEtfetnV1QuotationsInquirePrice: ImplicitApiMethod;
+    privateGetUapiEtfetnV1QuotationsInquireAskingPrice: ImplicitApiMethod;
     privateGetUapiEtfetnV1QuotationsInquireComponentStockPrice: ImplicitApiMethod;
     privateGetUapiEtfetnV1QuotationsNavComparisonTrend: ImplicitApiMethod;
     privateGetUapiEtfetnV1QuotationsNavComparisonDailyTrend: ImplicitApiMethod;
@@ -372,6 +380,7 @@ export interface KisImplicitApi {
     privateGetUapiDomesticFutureoptionV1QuotationsDisplayBoardTop: ImplicitApiMethod;
     privateGetUapiDomesticFutureoptionV1QuotationsExpPriceTrend: ImplicitApiMethod;
     privateGetUapiDomesticFutureoptionV1QuotationsInquireAskingPrice: ImplicitApiMethod;
+    privateGetUapiDomesticFutureoptionV1QuotationsMarginRate: ImplicitApiMethod;
     privateGetUapiDomesticFutureoptionV1QuotationsInquirePrice: ImplicitApiMethod;
     privateGetUapiDomesticFutureoptionV1QuotationsInquireDailyFuopchartprice: ImplicitApiMethod;
     privateGetUapiDomesticFutureoptionV1QuotationsInquireTimeFuopchartprice: ImplicitApiMethod;
@@ -382,6 +391,7 @@ export interface KisImplicitApi {
     privateGetUapiOverseasFutureoptionV1QuotationsSearchContractDetail: ImplicitApiMethod;
     privateGetUapiOverseasFutureoptionV1QuotationsSearchOptDetail: ImplicitApiMethod;
     privateGetUapiOverseasFutureoptionV1QuotationsInquireAskingPrice: ImplicitApiMethod;
+    privateGetUapiOverseasFutureoptionV1QuotationsInquireTimeOptchartprice: ImplicitApiMethod;
     privateGetUapiOverseasFutureoptionV1QuotationsOptAskingPrice: ImplicitApiMethod;
     privateGetUapiOverseasFutureoptionV1QuotationsMarketTime: ImplicitApiMethod;
     privateGetUapiOverseasFutureoptionV1QuotationsInvestorUnpdTrend: ImplicitApiMethod;
@@ -446,6 +456,7 @@ export interface KisImplicitApi {
     privateGetUapiDomesticStockV1QuotationsCaptureUplowprice: ImplicitApiMethod;
     privateGetUapiDomesticStockV1QuotationsInvestorProgramTradeToday: ImplicitApiMethod;
     privateGetUapiDomesticStockV1QuotationsInquireInvestorDailyByMarket: ImplicitApiMethod;
+    privateGetUapiDomesticStockV1QuotationsInquireInvestorTimeByMarket: ImplicitApiMethod;
     privateGetUapiDomesticStockV1QuotationsMktfunds: ImplicitApiMethod;
     privateGetUapiDomesticStockV1QuotationsExpPriceTrend: ImplicitApiMethod;
     privateGetUapiDomesticStockV1QuotationsPbarTratio: ImplicitApiMethod;
@@ -499,6 +510,7 @@ export interface KisImplicitApi {
     privateGetUapiOverseasStockV1RankingVolumePower: ImplicitApiMethod;
     privateGetUapiOverseasStockV1RankingVolumeSurge: ImplicitApiMethod;
     privateGetUapiOverseasPriceV1QuotationsInquireAskingPrice: ImplicitApiMethod;
+    privateGetUapiOverseasPriceV1QuotationsMultprice: ImplicitApiMethod;
     privateGetUapiOverseasPriceV1QuotationsPriceDetail: ImplicitApiMethod;
     privateGetUapiOverseasPriceV1QuotationsInquireCcnl: ImplicitApiMethod;
     privateGetUapiOverseasPriceV1QuotationsInquireDailyChartprice: ImplicitApiMethod;
@@ -614,6 +626,7 @@ export type KisPrivateGetPath =
     | 'uapi/domestic-stock/v1/quotations/inquire-daily-price'
     | 'uapi/domestic-stock/v1/quotations/inquire-price-2'
     | 'uapi/etfetn/v1/quotations/inquire-price'
+    | 'uapi/etfetn/v1/quotations/inquire-asking-price'
     | 'uapi/etfetn/v1/quotations/inquire-component-stock-price'
     | 'uapi/etfetn/v1/quotations/nav-comparison-trend'
     | 'uapi/etfetn/v1/quotations/nav-comparison-daily-trend'
@@ -646,6 +659,7 @@ export type KisPrivateGetPath =
     | 'uapi/domestic-futureoption/v1/quotations/display-board-top'
     | 'uapi/domestic-futureoption/v1/quotations/exp-price-trend'
     | 'uapi/domestic-futureoption/v1/quotations/inquire-asking-price'
+    | 'uapi/domestic-futureoption/v1/quotations/margin-rate'
     | 'uapi/domestic-futureoption/v1/quotations/inquire-price'
     | 'uapi/domestic-futureoption/v1/quotations/inquire-daily-fuopchartprice'
     | 'uapi/domestic-futureoption/v1/quotations/inquire-time-fuopchartprice'
@@ -656,6 +670,7 @@ export type KisPrivateGetPath =
     | 'uapi/overseas-futureoption/v1/quotations/search-contract-detail'
     | 'uapi/overseas-futureoption/v1/quotations/search-opt-detail'
     | 'uapi/overseas-futureoption/v1/quotations/inquire-asking-price'
+    | 'uapi/overseas-futureoption/v1/quotations/inquire-time-optchartprice'
     | 'uapi/overseas-futureoption/v1/quotations/opt-asking-price'
     | 'uapi/overseas-futureoption/v1/quotations/market-time'
     | 'uapi/overseas-futureoption/v1/quotations/investor-unpd-trend'
@@ -720,6 +735,7 @@ export type KisPrivateGetPath =
     | 'uapi/domestic-stock/v1/quotations/capture-uplowprice'
     | 'uapi/domestic-stock/v1/quotations/investor-program-trade-today'
     | 'uapi/domestic-stock/v1/quotations/inquire-investor-daily-by-market'
+    | 'uapi/domestic-stock/v1/quotations/inquire-investor-time-by-market'
     | 'uapi/domestic-stock/v1/quotations/mktfunds'
     | 'uapi/domestic-stock/v1/quotations/exp-price-trend'
     | 'uapi/domestic-stock/v1/quotations/pbar-tratio'
@@ -773,6 +789,7 @@ export type KisPrivateGetPath =
     | 'uapi/overseas-stock/v1/ranking/volume-power'
     | 'uapi/overseas-stock/v1/ranking/volume-surge'
     | 'uapi/overseas-price/v1/quotations/inquire-asking-price'
+    | 'uapi/overseas-price/v1/quotations/multprice'
     | 'uapi/overseas-price/v1/quotations/price-detail'
     | 'uapi/overseas-price/v1/quotations/inquire-ccnl'
     | 'uapi/overseas-price/v1/quotations/inquire-daily-chartprice'
