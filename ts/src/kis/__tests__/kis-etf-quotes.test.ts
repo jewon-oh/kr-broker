@@ -6,7 +6,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 const { mockFetch } = vi.hoisted(() => ({ mockFetch: vi.fn() }));
 global.fetch = mockFetch as unknown as typeof fetch;
 
-import { ArgumentsRequired, BadSymbol, NotSupported } from '../../base/errors';
+import { ArgumentsRequired, BadSymbol, NotSupported, NullResponse } from '../../base/errors';
 import { dataOk, headersOf, newKis as newKisBase, tokenOk } from './support/kis-test-utils';
 import { KIS_MASTER_FIXTURE } from '../../__tests__/support/kis-master-fixture';
 
@@ -137,5 +137,25 @@ describe('NAV 비교추이', () => {
         await expect(newKis().fetchEtfNavDailyTrend('069500/KRW', undefined)).rejects.toThrow(ArgumentsRequired);
         await expect(newKis().fetchEtfNavMinuteTrend('069500/KRW', '5m')).rejects.toThrow(NotSupported);
         expect(mockFetch).not.toHaveBeenCalled();
+    });
+});
+
+describe('ETF 호가', () => {
+    it('fetchEtfOrderBook 은 10단계 호가를 정리하고 LP 잔량은 info 에 남긴다', async () => {
+        mockFetch.mockResolvedValueOnce(tokenOk()).mockResolvedValueOnce(dataOk({
+            output: { askp1: '35010', askp_rsqn1: '10', askp2: '35015', askp_rsqn2: '20', bidp1: '35005', bidp_rsqn1: '30', bidp2: '0', bidp_rsqn2: '0', lp_askp_rsqn1: '5' },
+        }));
+
+        const book = await newKis().fetchEtfOrderBook('069500/KRW', 1);
+
+        const call = find('/etfetn/v1/quotations/inquire-asking-price');
+        expect(headersOf(mockFetch, call).tr_id).toBe('FHPST02400200');
+        expect(queryOf(call)).toEqual({ FID_COND_MRKT_DIV_CODE: 'J', FID_INPUT_ISCD: '069500' });
+        expect(book).toMatchObject({ symbol: '069500/KRW', asks: [[35010, 10]], bids: [[35005, 30]], info: { lp_askp_rsqn1: '5' } });
+    });
+
+    it('fetchEtfOrderBook 은 호가가 비면 NullResponse 다', async () => {
+        mockFetch.mockResolvedValueOnce(tokenOk()).mockResolvedValueOnce(dataOk({ output: {} }));
+        await expect(newKis().fetchEtfOrderBook('069500/KRW')).rejects.toThrow(NullResponse);
     });
 });

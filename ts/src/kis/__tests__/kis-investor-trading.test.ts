@@ -7,7 +7,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 const { mockFetch } = vi.hoisted(() => ({ mockFetch: vi.fn() }));
 global.fetch = mockFetch as unknown as typeof fetch;
 
-import { BadRequest, BadSymbol } from '../../base/errors';
+import { ArgumentsRequired, BadRequest, BadSymbol } from '../../base/errors';
 import { logger } from '../../logger';
 import { dataOk, headersOf, newKis as newKisBase, tokenOk } from './support/kis-test-utils';
 import { KIS_MASTER_FIXTURE } from '../../__tests__/support/kis-master-fixture';
@@ -95,6 +95,36 @@ describe('fetchInvestorTrading', () => {
     it('해외 종목은 BadSymbol이고 요청을 보내지 않는다', async () => {
         const broker = newKis({ masterData: KIS_MASTER_FIXTURE });
         await expect(broker.fetchInvestorTrading('AAPL/USD')).rejects.toThrow(BadSymbol);
+        expect(mockFetch).not.toHaveBeenCalled();
+    });
+});
+
+describe('시장별 투자자 매매동향(시세)', () => {
+    const open = () => new URL(String(mockFetch.mock.calls.find((c) => String(c[0]).includes('/inquire-investor-time-by-market'))![0])).searchParams;
+
+    it('fetchMarketInvestorSnapshot 은 시장과 업종 코드를 보내고 유형별로 정리한다', async () => {
+        mockFetch.mockResolvedValueOnce(tokenOk()).mockResolvedValueOnce(dataOk({
+            output: [{ frgn_seln_vol: '75588', frgn_shnu_vol: '70298', frgn_ntby_qty: '-5290', pe_fund_ntby_vol: '-1804', etc_corp_ntby_vol: '7' }],
+        }));
+
+        const snapshot = await newKis().fetchMarketInvestorSnapshot('KOSPI', '0001');
+
+        expect(Object.fromEntries(open())).toEqual({ fid_input_iscd: 'KSP', fid_input_iscd_2: '0001' });
+        expect(snapshot).toMatchObject({ market: 'KOSPI', sector: '0001' });
+        expect(snapshot.investors.foreign).toMatchObject({ sellVolume: 75588, buyVolume: 70298, netBuyVolume: -5290 });
+        expect(snapshot.investors.privateFund.netBuyVolume).toBe(-1804);
+        expect(snapshot.investors.otherCorporation.netBuyVolume).toBe(7);
+    });
+
+    it('fetchMarketInvestorSnapshot 은 고를 값이 하나뿐인 시장에서만 sector 를 채운다', async () => {
+        mockFetch.mockResolvedValueOnce(tokenOk()).mockResolvedValueOnce(dataOk({ output: [{}] }));
+        await newKis().fetchMarketInvestorSnapshot('ETF');
+        expect(Object.fromEntries(open())).toEqual({ fid_input_iscd: 'ETF', fid_input_iscd_2: 'T000' });
+
+        mockFetch.mockClear();
+        await expect(newKis().fetchMarketInvestorSnapshot('KOSPI')).rejects.toThrow(ArgumentsRequired);
+        await expect(newKis().fetchMarketInvestorSnapshot('INDEX_DERIVATIVES', '0001')).rejects.toThrow(BadRequest);
+        await expect(newKis().fetchMarketInvestorSnapshot('NYSE' as never, '0001')).rejects.toThrow(BadRequest);
         expect(mockFetch).not.toHaveBeenCalled();
     });
 });

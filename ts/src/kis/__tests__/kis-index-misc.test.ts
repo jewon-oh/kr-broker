@@ -144,20 +144,30 @@ describe('예상체결지수', () => {
 });
 
 describe('기타', () => {
-    it('fetchInterestRates 는 예제값을 보내고 두 목록을 합치며 원래 키를 남긴다', async () => {
+    it('fetchInterestRates 는 고른 구분을 새 TR 로 보내고 행을 정리한다', async () => {
         mockFetch.mockResolvedValueOnce(tokenOk()).mockResolvedValueOnce(dataOk({
-            output1: [{ bcdt_code: 'Y0101', hts_kor_isnm: '국고채 3년', bond_mnrt_prpr: '2.85', bond_mnrt_prdy_vrss: '-0.02', prdy_ctrt: '-0.7', stck_bsop_date: '20260922' }],
-            output2: [{ bcdt_code: 'Y0201', hts_kor_isnm: 'CD 91일', bond_mnrt_prpr: '3.1', bond_mnrt_prdy_vrss: '0', bstp_nmix_prdy_ctrt: '0.0' }],
+            output1: [
+                { indicator_nm: '국고채권 3년', bond_cntg_ert: '2.85', prdy_vrss_sign: '5', prdy_vrss: '0.02', prdy_ctrt: '-0.7', date_time: '2026-09-22 11:30', bond_stnd_iscd: 'KR103501GF69' },
+                { indicator_nm: 'CD 91일', bond_cntg_ert: '3.1', prdy_vrss_sign: '3', prdy_vrss: '0', prdy_ctrt: '0.0', date_time: '11:30', bond_stnd_iscd: '' },
+            ],
         }));
 
-        const rates = await newKis().fetchInterestRates();
+        const rates = await newKis().fetchInterestRates('treasury');
 
         const call = find('/quotations/comp-interest');
-        expect(headersOf(mockFetch, call).tr_id).toBe('FHPST07020000');
-        expect(queryOf(call)).toEqual({ FID_COND_MRKT_DIV_CODE: 'I', FID_COND_SCR_DIV_CODE: '20702', FID_DIV_CLS_CODE: '1', FID_DIV_CLS_CODE1: '' });
-        expect(rates).toHaveLength(2);
-        expect(rates[0]).toMatchObject({ code: 'Y0101', name: '국고채 3년', rate: 2.85, change: -0.02, percentage: -0.7, date: '20260922', outputKey: 'output1' });
-        expect(rates[1]).toMatchObject({ code: 'Y0201', rate: 3.1, percentage: 0, outputKey: 'output2' });
+        expect(headersOf(mockFetch, call).tr_id).toBe('HHPST070200C0');
+        expect(queryOf(call)).toEqual({ FID_COND_MRKT_DIV_CODE: 'I', FID_COND_SCR_DIV_CODE: '20702', FID_DIV_CLS_CODE: '0', FID_DIV_CLS_CODE1: '1', DATA_GB: '3' });
+        expect(rates[0]).toMatchObject({
+            code: 'KR103501GF69', name: '국고채권 3년', rate: 2.85, change: -0.02, percentage: -0.7, date: '20260922', timestamp: Date.parse('2026-09-22T11:30:00+09:00'),
+        });
+        expect(rates[1]).toMatchObject({ name: 'CD 91일', rate: 3.1, change: 0 });
+        expect([rates[1]!.code, rates[1]!.date, rates[1]!.timestamp]).toEqual([undefined, undefined, undefined]);
+    });
+
+    it('fetchInterestRates 는 구분이 없거나 틀리면 요청 없이 던진다', async () => {
+        await expect(newKis().fetchInterestRates(undefined as never)).rejects.toThrow(ArgumentsRequired);
+        await expect(newKis().fetchInterestRates({} as never)).rejects.toThrow(BadRequest);
+        expect(mockFetch).not.toHaveBeenCalled();
     });
 
     it('fetchMarketTime 은 입력 없이 부르고 영업일 빈 칸을 뺀다', async () => {
