@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-25
+
 ### 제거
 
 - **파괴적 변경**: 한국투자증권 `fetchFinancials`와 타입 `KisFinancialStatement`, `KisFinancialRecord`를 지웠습니다. 한국투자증권이 2026-10-27 공지로 국내주식 재무분석 API 7종(대차대조표, 손익계산서, 재무비율, 수익성비율, 기타주요비율, 안정성비율, 성장성비율)의 종료를 알렸고, 2026-12-23에 받은 전체 API 문서에는 이 API들이 없습니다. 0.11.0부터 부를 때마다 사용 중단 경고를 남겼습니다. 고치는 법: 이 메서드를 부르는 코드를 지우고, 재무 자료는 다른 출처(예: 금융감독원 전자공시 DART의 공개 API)에서 받습니다. 한국투자증권 지원 현황은 341개에서 334개가 됩니다.
@@ -412,7 +414,8 @@
 - ccxt식 통합 자료 구조(`Market`, `Ticker`, `Order`, `Trade`, `Balances`)와 오류 계층(`ExchangeError` 계열)을 따랐고, 주문 접수 여부를 모를 때 던지는 `OrderOutcomeUnknown`을 추가했습니다.
 - 증권사 캘린더 API로 받는 휴장일, 토큰 발급 잠금, 증권사별 호출 한도를 넣었습니다.
 
-[Unreleased]: https://github.com/jewon-oh/kr-broker/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/jewon-oh/kr-broker/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/jewon-oh/kr-broker/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/jewon-oh/kr-broker/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/jewon-oh/kr-broker/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/jewon-oh/kr-broker/compare/v0.8.1...v0.9.0
