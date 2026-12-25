@@ -179,13 +179,6 @@ export const KIS_API_TREE: Dict = {
             'uapi/domestic-stock/v1/quotations/intstock-stocklist-by-group': { cost: 1 },
             'uapi/domestic-stock/v1/quotations/psearch-title': { cost: 1 },
             'uapi/domestic-stock/v1/quotations/psearch-result': { cost: 1 },
-            'uapi/domestic-stock/v1/finance/balance-sheet': { cost: 1 },
-            'uapi/domestic-stock/v1/finance/income-statement': { cost: 1 },
-            'uapi/domestic-stock/v1/finance/financial-ratio': { cost: 1 },
-            'uapi/domestic-stock/v1/finance/profit-ratio': { cost: 1 },
-            'uapi/domestic-stock/v1/finance/other-major-ratios': { cost: 1 },
-            'uapi/domestic-stock/v1/finance/stability-ratio': { cost: 1 },
-            'uapi/domestic-stock/v1/finance/growth-ratio': { cost: 1 },
             'uapi/domestic-stock/v1/ksdinfo/paidin-capin': { cost: 1 },
             'uapi/domestic-stock/v1/ksdinfo/bonus-issue': { cost: 1 },
             'uapi/domestic-stock/v1/ksdinfo/dividend': { cost: 1 },
@@ -465,13 +458,6 @@ export interface KisImplicitApi {
     privateGetUapiDomesticStockV1QuotationsIntstockStocklistByGroup: ImplicitApiMethod;
     privateGetUapiDomesticStockV1QuotationsPsearchTitle: ImplicitApiMethod;
     privateGetUapiDomesticStockV1QuotationsPsearchResult: ImplicitApiMethod;
-    privateGetUapiDomesticStockV1FinanceBalanceSheet: ImplicitApiMethod;
-    privateGetUapiDomesticStockV1FinanceIncomeStatement: ImplicitApiMethod;
-    privateGetUapiDomesticStockV1FinanceFinancialRatio: ImplicitApiMethod;
-    privateGetUapiDomesticStockV1FinanceProfitRatio: ImplicitApiMethod;
-    privateGetUapiDomesticStockV1FinanceOtherMajorRatios: ImplicitApiMethod;
-    privateGetUapiDomesticStockV1FinanceStabilityRatio: ImplicitApiMethod;
-    privateGetUapiDomesticStockV1FinanceGrowthRatio: ImplicitApiMethod;
     privateGetUapiDomesticStockV1KsdinfoPaidinCapin: ImplicitApiMethod;
     privateGetUapiDomesticStockV1KsdinfoBonusIssue: ImplicitApiMethod;
     privateGetUapiDomesticStockV1KsdinfoDividend: ImplicitApiMethod;
@@ -744,13 +730,6 @@ export type KisPrivateGetPath =
     | 'uapi/domestic-stock/v1/quotations/intstock-stocklist-by-group'
     | 'uapi/domestic-stock/v1/quotations/psearch-title'
     | 'uapi/domestic-stock/v1/quotations/psearch-result'
-    | 'uapi/domestic-stock/v1/finance/balance-sheet'
-    | 'uapi/domestic-stock/v1/finance/income-statement'
-    | 'uapi/domestic-stock/v1/finance/financial-ratio'
-    | 'uapi/domestic-stock/v1/finance/profit-ratio'
-    | 'uapi/domestic-stock/v1/finance/other-major-ratios'
-    | 'uapi/domestic-stock/v1/finance/stability-ratio'
-    | 'uapi/domestic-stock/v1/finance/growth-ratio'
     | 'uapi/domestic-stock/v1/ksdinfo/paidin-capin'
     | 'uapi/domestic-stock/v1/ksdinfo/bonus-issue'
     | 'uapi/domestic-stock/v1/ksdinfo/dividend'
