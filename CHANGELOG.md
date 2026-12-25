@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-25
+
 ### 바뀜
 
 - 한국투자증권 국내 정규장 주문과 정정·취소가 새 TR ID(`TTTC0011U`, `TTTC0012U`, `TTTC0013U`)를 씁니다. 공식 문서가 구형 TR ID(`TTTC0801U`~`TTTC0803U`)는 사전 고지 없이 막힐 수 있다고 안내합니다. 정규장 주문에는 거래소 구분 `KRX`를 함께 보냅니다. 실계좌로는 확인하지 못했습니다.
@@ -417,7 +419,8 @@
 - ccxt식 통합 자료 구조(`Market`, `Ticker`, `Order`, `Trade`, `Balances`)와 오류 계층(`ExchangeError` 계열)을 따랐고, 주문 접수 여부를 모를 때 던지는 `OrderOutcomeUnknown`을 추가했습니다.
 - 증권사 캘린더 API로 받는 휴장일, 토큰 발급 잠금, 증권사별 호출 한도를 넣었습니다.
 
-[Unreleased]: https://github.com/jewon-oh/kr-broker/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/jewon-oh/kr-broker/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/jewon-oh/kr-broker/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/jewon-oh/kr-broker/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/jewon-oh/kr-broker/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/jewon-oh/kr-broker/compare/v0.8.1...v0.9.0
