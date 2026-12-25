@@ -906,24 +906,6 @@ export interface KisTradeShareByAmount {
     info: Dict;
 }
 
-/** 재무 조회 종류. `fetchFinancials`가 받는다. */
-export type KisFinancialStatement =
-    | 'BALANCE_SHEET'
-    | 'INCOME_STATEMENT'
-    | 'FINANCIAL_RATIO'
-    | 'PROFITABILITY_RATIO'
-    | 'OTHER_KEY_RATIO'
-    | 'STABILITY_RATIO'
-    | 'GROWTH_RATIO';
-
-/** 재무 조회의 결산 한 기간. `values`의 키는 종류마다 다르고 `KIS_FINANCIAL_SPECS` 표가 정한다. 금액 단위는 문서에 없어 원문 값 그대로다. */
-export interface KisFinancialRecord {
-    /** 결산 연월 `YYYYMM`(`stac_yymm`) */
-    settlementMonth: string;
-    values: Record<string, number | undefined>;
-    info: Dict;
-}
-
 /** 예탁원 일정 종류. `fetchCorporateSchedules`가 받는다. */
 export type KisCorporateScheduleType =
     | 'RIGHTS_ISSUE'
@@ -3416,65 +3398,6 @@ const KIS_RANKING_SPECS: Readonly<Record<Exclude<KisRankingType, 'FLUCTUATION' |
     ELW_QUICK_CHANGE: kisElwRanking('quick-change', 'FHPEW02870000', 'elw_kor_isnm', {
         FID_COND_SCR_DIV_CODE: '20287', FID_MRKT_CLS_CODE: 'A', FID_HOUR_CLS_CODE: '1', FID_INPUT_HOUR_1: '', FID_INPUT_HOUR_2: '', FID_RANK_SORT_CLS_CODE: '1',
     }),
-};
-
-/**
- * 재무 조회 한 종류. 요청 키의 대소문자는 공식 예제를 그대로 따른다(예제마다 `FID_DIV_CLS_CODE`와 `fid_div_cls_code`가 섞여 있다).
- * 응답 필드는 예제에 목록이 없어 포털 명세를 옮긴 `kgcrom/cluefin` 타입으로 확인했다.
- */
-interface KisFinancialSpec {
-    path: KisPrivateGetPath;
-    trId: string;
-    divKey: 'FID_DIV_CLS_CODE' | 'fid_div_cls_code';
-    fields: Readonly<Record<string, string>>;
-}
-
-const KIS_FINANCIAL_SPECS: Readonly<Record<KisFinancialStatement, KisFinancialSpec>> = {
-    /** 대차대조표 */
-    BALANCE_SHEET: {
-        path: 'uapi/domestic-stock/v1/finance/balance-sheet', trId: 'FHKST66430100', divKey: 'FID_DIV_CLS_CODE',
-        fields: {
-            currentAssets: 'cras', fixedAssets: 'fxas', totalAssets: 'total_aset', currentLiabilities: 'flow_lblt', fixedLiabilities: 'fix_lblt',
-            totalLiabilities: 'total_lblt', capitalStock: 'cpfn', capitalSurplus: 'cfp_surp', retainedEarnings: 'prfi_surp', totalEquity: 'total_cptl',
-        },
-    },
-    /** 손익계산서 */
-    INCOME_STATEMENT: {
-        path: 'uapi/domestic-stock/v1/finance/income-statement', trId: 'FHKST66430200', divKey: 'FID_DIV_CLS_CODE',
-        fields: {
-            revenue: 'sale_account', costOfSales: 'sale_cost', grossProfit: 'sale_totl_prfi', depreciation: 'depr_cost', sellingAndAdminExpenses: 'sell_mang',
-            operatingIncome: 'bsop_prti', nonOperatingIncome: 'bsop_non_ernn', nonOperatingExpenses: 'bsop_non_expn', ordinaryIncome: 'op_prfi',
-            extraordinaryGain: 'spec_prfi', extraordinaryLoss: 'spec_loss', netIncome: 'thtr_ntin',
-        },
-    },
-    /** 재무비율 */
-    FINANCIAL_RATIO: {
-        path: 'uapi/domestic-stock/v1/finance/financial-ratio', trId: 'FHKST66430300', divKey: 'FID_DIV_CLS_CODE',
-        fields: {
-            revenueGrowth: 'grs', operatingIncomeGrowth: 'bsop_prfi_inrt', netIncomeGrowth: 'ntin_inrt', roe: 'roe_val', eps: 'eps',
-            salesPerShare: 'sps', bps: 'bps', reserveRatio: 'rsrv_rate', debtRatio: 'lblt_rate',
-        },
-    },
-    /** 수익성비율 */
-    PROFITABILITY_RATIO: {
-        path: 'uapi/domestic-stock/v1/finance/profit-ratio', trId: 'FHKST66430400', divKey: 'FID_DIV_CLS_CODE',
-        fields: { returnOnTotalCapital: 'cptl_ntin_rate', returnOnEquity: 'self_cptl_ntin_inrt', netProfitMargin: 'sale_ntin_rate', grossProfitMargin: 'sale_totl_rate' },
-    },
-    /** 기타주요비율 */
-    OTHER_KEY_RATIO: {
-        path: 'uapi/domestic-stock/v1/finance/other-major-ratios', trId: 'FHKST66430500', divKey: 'fid_div_cls_code',
-        fields: { payoutRatio: 'payout_rate', eva: 'eva', ebitda: 'ebitda', evToEbitda: 'ev_ebitda' },
-    },
-    /** 안정성비율 */
-    STABILITY_RATIO: {
-        path: 'uapi/domestic-stock/v1/finance/stability-ratio', trId: 'FHKST66430600', divKey: 'fid_div_cls_code',
-        fields: { debtRatio: 'lblt_rate', borrowingDependence: 'bram_depn', currentRatio: 'crnt_rate', quickRatio: 'quck_rate' },
-    },
-    /** 성장성비율 */
-    GROWTH_RATIO: {
-        path: 'uapi/domestic-stock/v1/finance/growth-ratio', trId: 'FHKST66430800', divKey: 'fid_div_cls_code',
-        fields: { revenueGrowth: 'grs', operatingIncomeGrowth: 'bsop_prfi_inrt', equityGrowth: 'equt_inrt', totalAssetGrowth: 'totl_aset_inrt' },
-    },
 };
 
 /**
@@ -8230,33 +8153,6 @@ export class kis extends Exchange {
             marketCap: this.safeNumber(row, 'stotprice'),
             info: row,
         }));
-    }
-
-    /**
-     * 재무 조회(`finance/*`). 국내만 지원한다. 종류(`statement`)는 대차대조표, 손익계산서, 재무비율, 수익성비율, 기타주요비율, 안정성비율, 성장성비율이다.
-     * 연·분기 구분(`period`)은 전체 값이 없는 필수 입력이라 호출하는 쪽이 고른다(`annual` 년 `0`, `quarter` 분기 `1`). 결산 연월마다 `values`에
-     * 종류별 항목을 숫자로 옮긴다(키는 `KIS_FINANCIAL_SPECS` 표). 연속조회(`tr_cont`)는 따라가지 않고 첫 페이지만 돌려준다.
-     *
-     * @deprecated 한국투자증권이 2026-10-27 공지로 재무분석 API 7종의 종료를 알렸다. 부르면 경고 로그를 남기고, 다음 판에서 지운다.
-     */
-    async fetchFinancials(symbol: string, statement: KisFinancialStatement, period: 'annual' | 'quarter', params: Dict = {}): Promise<KisFinancialRecord[]> {
-        const { code } = this.domesticInstrument(symbol, 'fetchFinancials');
-        const spec = KIS_FINANCIAL_SPECS[statement];
-        if (spec === undefined) throw new NotSupported(`${this.id} fetchFinancials() 가 지원하지 않는 종류다: ${statement}`);
-        const div = period === 'annual' ? '0' : period === 'quarter' ? '1' : undefined;
-        if (div === undefined) throw new BadRequest(`${this.id} fetchFinancials() 의 period 는 annual 이나 quarter 여야 한다: ${period}`);
-        logger.warn('[kis] fetchFinancials() 는 사용 중단 예정이다. 한국투자증권이 2026-10-27 공지로 재무분석 API 7종의 종료를 알렸다. 다음 판에서 지운다');
-        const response = await this.callPrivateGet(spec.path, this.extend({
-            [spec.divKey]: div,
-            fid_cond_mrkt_div_code: 'J',
-            fid_input_iscd: code,
-            tr_id: spec.trId,
-        }, params));
-        return rowsOf(this.safeValue(response, 'output')).map((row) => {
-            const values: Record<string, number | undefined> = {};
-            for (const [name, field] of Object.entries(spec.fields)) values[name] = this.safeNumber(row, field);
-            return { settlementMonth: this.safeString(row, 'stac_yymm', ''), values, info: row };
-        });
     }
 
     /**
