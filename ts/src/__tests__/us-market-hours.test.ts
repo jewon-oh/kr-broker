@@ -213,10 +213,10 @@ describe('usOrderBlockReason — 세 증권사 공용 주문 게이트', () => {
     });
 });
 
-describe('조기 폐장일 — 2026-11-27(금)·2026-12-24(목)은 13:00 ET 에 닫는다', () => {
+describe('조기 폐장일 — 2026-11-27(금)·2026-12-24(목)·2027-11-26(금)은 13:00 ET 에 닫는다', () => {
     // 두 날 모두 EST(UTC-5)다. 13:00 ET = 18:00 UTC.
-    it('표에 두 날이 있고 평소 날은 16:00 마감이다', () => {
-        expect(Object.keys(US_EARLY_CLOSE_DAYS).sort()).toEqual(['20261127', '20261224']);
+    it('표에 조기 폐장일이 있고 평소 날은 16:00 마감이다', () => {
+        expect(Object.keys(US_EARLY_CLOSE_DAYS).sort()).toEqual(['20261127', '20261224', '20271126']);
         expect(usRegularSessionOf('20261127')).toMatchObject({ openMin: 9 * 60 + 30, closingAuctionMin: 12 * 60 + 50, closeMin: 13 * 60 });
         expect(usRegularSessionOf('20261127').earlyClose).toBeDefined();
         expect(usRegularSessionOf('20261125')).toEqual({ preAuctionMin: 9 * 60 + 25, openMin: 9 * 60 + 30, closingAuctionMin: 15 * 60 + 50, closeMin: 16 * 60 });
@@ -232,6 +232,13 @@ describe('조기 폐장일 — 2026-11-27(금)·2026-12-24(목)은 13:00 ET 에 
         expect(getUsMarketPhase(utc(2026, month, day, 18, 0))).toBe('closed'); // 13:00 EST
         expect(getUsMarketPhase(utc(2026, month, day, 20, 55))).toBe('closed'); // 평소의 종가 동시호가 시각(15:55 EST)
         expect(getUsMarketPhase(utc(2026, month, day, 14, 30))).toBe('open'); // 09:30 EST 개장은 그대로
+    });
+
+    it('2027-11-26(금)도 13:00 ET 에 닫힌다', () => {
+        expect(usRegularSessionOf('20271126')).toMatchObject({ openMin: 9 * 60 + 30, closingAuctionMin: 12 * 60 + 50, closeMin: 13 * 60 });
+        expect(getUsMarketPhase(utc(2027, 11, 26, 17, 59))).toBe('closing-auction'); // 12:59 EST
+        expect(getUsMarketPhase(utc(2027, 11, 26, 18, 0))).toBe('closed'); // 13:00 EST
+        expect(usOrderBlockReason({ now: utc(2027, 11, 26, 18, 0) })).toMatch(/phase=closed/);
     });
 
     it('주문 게이트는 13:00 ET 부터 정규장 외로 막고 사유에 phase 가 실린다', () => {

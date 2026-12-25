@@ -33,9 +33,12 @@ CLOSING_AUCTION_LEAD_MIN = 10
 # 출처: NYSE Group «2026, 2027 and 2028 Holiday and Early Closings Calendar»(2025-12-23 공개). NYSE Group 시장만 다루는 공지다.
 # Nasdaq 의 조기 폐장일은 이 공지에 없다. NYSE 와 같은 날로 보고 같은 표를 쓴다(Nasdaq 공지로 따로 확인하지 못했다).
 # 20261127(금) 추수감사절 다음 날, 20261224(목) 크리스마스 이브. 2026-07-03(금)은 독립기념일 대체 휴장이라 조기 폐장이 아니다.
+# 20271126(금) 추수감사절 다음 날. 출처: NYSE Group «2027, 2028 and 2029 Holiday and Early Closings Calendar»(2026-12-22 공개)
+# https://ir.theice.com/press/news-details/2026/NYSE-Group-Announces-2027-2028-and-2029-Holiday-and-Early-Closings-Calendar/default.aspx
 US_EARLY_CLOSE_DAYS: Dict[str, Dict[str, Any]] = {
     '20261127': {'closeMin': 13 * 60, 'note': '추수감사절 다음 날(13:00 ET 조기 폐장)'},
     '20261224': {'closeMin': 13 * 60, 'note': '크리스마스 이브(13:00 ET 조기 폐장)'},
+    '20271126': {'closeMin': 13 * 60, 'note': '추수감사절 다음 날(13:00 ET 조기 폐장)'},
 }
 
 _ET_ZONE_NAME = 'America/New_York'
