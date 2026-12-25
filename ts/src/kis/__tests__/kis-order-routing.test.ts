@@ -57,7 +57,7 @@ describe('createOrder — 심볼 라우팅 (base 추출)', () => {
 
         expect(url).toContain('/domestic-stock/v1/trading/order-cash');
         expect(body.PDNO).toBe('005930');
-        expect(headers.tr_id).toBe('VTTC0801U'); // 모의 매도
+        expect(headers.tr_id).toBe('VTTC0011U'); // 모의 매도
     });
 
     it("'AAPL' 매수 → 해외 overseas order(PDNO=AAPL)", async () => {
@@ -111,7 +111,7 @@ describe('createOrder — 접수 응답', () => {
     });
 
     // 종목·수량·가격·TR 을 `params` 가 다른 값으로 덮으면 돌려주는 주문과 실제로 나간 주문이 어긋난다. 요청 전에 막는다.
-    it.each([{ PDNO: '000660' }, { ORD_QTY: '100' }, { ORD_UNPR: '1' }, { tr_id: 'TTTC0011U' }])('계산한 필드를 바꾸는 params %o 는 받지 않는다', async (params) => {
+    it.each([{ PDNO: '000660' }, { ORD_QTY: '100' }, { ORD_UNPR: '1' }, { tr_id: 'TTTC0802U' }])('계산한 필드를 바꾸는 params %o 는 받지 않는다', async (params) => {
         mockFetch.mockResolvedValueOnce(tokenOk()).mockResolvedValueOnce(dataOk({ output: { ODNO: '4' } }));
 
         await expect(newKis().createOrder('005930', 'limit', 'buy', 1, 70000, params)).rejects.toThrow(BadRequest);

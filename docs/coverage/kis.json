@@ -67,7 +67,7 @@
       "status": "integrated",
       "method": "authenticate",
       "evidence": [
-        "ts/src/kis.ts:3855"
+        "ts/src/kis.ts:3854"
       ],
       "suggested": null,
       "proposal": null,
@@ -87,7 +87,7 @@
       "status": "extended",
       "method": "revokeAccessToken",
       "evidence": [
-        "ts/src/kis.ts:3896"
+        "ts/src/kis.ts:3895"
       ],
       "suggested": "revokeAccessToken",
       "proposal": "확장",
@@ -107,8 +107,8 @@
       "status": "extended",
       "method": "getApprovalKey",
       "evidence": [
-        "ts/src/kis.ts:3868",
-        "ts/src/kis.ts:3912"
+        "ts/src/kis.ts:3867",
+        "ts/src/kis.ts:3911"
       ],
       "suggested": null,
       "proposal": null,
@@ -128,7 +128,7 @@
       "method": "fetchBondEvaluations",
       "evidence": [
         "ts/src/spec/kis.json:146",
-        "ts/src/kis.ts:6675"
+        "ts/src/kis.ts:6671"
       ],
       "suggested": "fetchBondAveragePrice",
       "proposal": "확장",
@@ -147,7 +147,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:45"
       ],
       "suggested": "watchOrderBook",
@@ -167,7 +167,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:51"
       ],
       "suggested": "watchTrades",
@@ -187,7 +187,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:39"
       ],
       "suggested": "watchIndexTicker",
@@ -208,7 +208,7 @@
       "method": "createBondOrder",
       "evidence": [
         "ts/src/spec/kis.json:301",
-        "ts/src/kis.ts:7194"
+        "ts/src/kis.ts:7190"
       ],
       "suggested": "createOrder",
       "proposal": "params 확대",
@@ -228,7 +228,7 @@
       "method": "fetchBondOrderBook",
       "evidence": [
         "ts/src/spec/kis.json:140",
-        "ts/src/kis.ts:6526"
+        "ts/src/kis.ts:6522"
       ],
       "suggested": "fetchOrderBook",
       "proposal": "params 확대",
@@ -248,7 +248,7 @@
       "method": "fetchBondHoldings",
       "evidence": [
         "ts/src/spec/kis.json:163",
-        "ts/src/kis.ts:6983"
+        "ts/src/kis.ts:6979"
       ],
       "suggested": "fetchBalance",
       "proposal": "params 확대",
@@ -268,7 +268,7 @@
       "method": "fetchBondTrades",
       "evidence": [
         "ts/src/spec/kis.json:141",
-        "ts/src/kis.ts:6550"
+        "ts/src/kis.ts:6546"
       ],
       "suggested": "fetchTrades",
       "proposal": "통합",
@@ -288,7 +288,7 @@
       "method": "fetchBondOrders",
       "evidence": [
         "ts/src/spec/kis.json:164",
-        "ts/src/kis.ts:7000"
+        "ts/src/kis.ts:6996"
       ],
       "suggested": "fetchMyTrades",
       "proposal": "params 확대",
@@ -308,7 +308,7 @@
       "method": "fetchBondDailyChart",
       "evidence": [
         "ts/src/spec/kis.json:143",
-        "ts/src/kis.ts:6594"
+        "ts/src/kis.ts:6590"
       ],
       "suggested": "fetchOHLCV",
       "proposal": "params 확대",
@@ -328,7 +328,7 @@
       "method": "fetchBondDailyPrices",
       "evidence": [
         "ts/src/spec/kis.json:142",
-        "ts/src/kis.ts:6584"
+        "ts/src/kis.ts:6580"
       ],
       "suggested": "fetchOHLCV",
       "proposal": "params 확대",
@@ -348,7 +348,7 @@
       "method": "fetchBondPrice",
       "evidence": [
         "ts/src/spec/kis.json:139",
-        "ts/src/kis.ts:6496"
+        "ts/src/kis.ts:6492"
       ],
       "suggested": "fetchTicker",
       "proposal": "params 확대",
@@ -368,7 +368,7 @@
       "method": "fetchBondBuyableAmount",
       "evidence": [
         "ts/src/spec/kis.json:165",
-        "ts/src/kis.ts:7011"
+        "ts/src/kis.ts:7007"
       ],
       "suggested": "fetchBuyingPower",
       "proposal": "확장",
@@ -388,7 +388,7 @@
       "method": "fetchBondModifiableOrders",
       "evidence": [
         "ts/src/spec/kis.json:166",
-        "ts/src/kis.ts:7025"
+        "ts/src/kis.ts:7021"
       ],
       "suggested": "fetchOpenOrders",
       "proposal": "params 확대",
@@ -408,7 +408,7 @@
       "method": "fetchBondIssueInfo",
       "evidence": [
         "ts/src/spec/kis.json:144",
-        "ts/src/kis.ts:6604"
+        "ts/src/kis.ts:6600"
       ],
       "suggested": "fetchBondIssueInfo",
       "proposal": "확장",
@@ -428,8 +428,8 @@
       "method": "cancelBondOrder",
       "evidence": [
         "ts/src/spec/kis.json:303",
-        "ts/src/kis.ts:7224",
-        "ts/src/kis.ts:7229"
+        "ts/src/kis.ts:7220",
+        "ts/src/kis.ts:7225"
       ],
       "suggested": "editOrder, cancelOrder",
       "proposal": "통합",
@@ -449,7 +449,7 @@
       "method": "fetchBondInfo",
       "evidence": [
         "ts/src/spec/kis.json:145",
-        "ts/src/kis.ts:6639"
+        "ts/src/kis.ts:6635"
       ],
       "suggested": "fetchInstrumentInfo",
       "proposal": "확장",
@@ -469,7 +469,7 @@
       "method": "createBondOrder",
       "evidence": [
         "ts/src/spec/kis.json:302",
-        "ts/src/kis.ts:7194"
+        "ts/src/kis.ts:7190"
       ],
       "suggested": "createOrder",
       "proposal": "params 확대",
@@ -488,7 +488,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:63"
       ],
       "suggested": "watchTrades",
@@ -508,7 +508,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:56"
       ],
       "suggested": "watchOrderBook",
@@ -529,7 +529,7 @@
       "method": "fetchOptionBoard",
       "evidence": [
         "ts/src/spec/kis.json:109",
-        "ts/src/kis.ts:6052"
+        "ts/src/kis.ts:6048"
       ],
       "suggested": "fetchOptionChain",
       "proposal": "확장",
@@ -549,7 +549,7 @@
       "method": "fetchFuturesBoard",
       "evidence": [
         "ts/src/spec/kis.json:110",
-        "ts/src/kis.ts:6092"
+        "ts/src/kis.ts:6088"
       ],
       "suggested": "fetchFuturesBoard",
       "proposal": "확장",
@@ -569,7 +569,7 @@
       "method": "fetchOptionExpiries",
       "evidence": [
         "ts/src/spec/kis.json:111",
-        "ts/src/kis.ts:6123"
+        "ts/src/kis.ts:6119"
       ],
       "suggested": "fetchOptionExpiries",
       "proposal": "확장",
@@ -589,7 +589,7 @@
       "method": "fetchFuturesUnderlyingBoard",
       "evidence": [
         "ts/src/spec/kis.json:112",
-        "ts/src/kis.ts:6138"
+        "ts/src/kis.ts:6134"
       ],
       "suggested": "fetchFuturesUnderlying",
       "proposal": "확장",
@@ -609,7 +609,7 @@
       "method": "fetchFuturesExpectedTrend",
       "evidence": [
         "ts/src/spec/kis.json:113",
-        "ts/src/kis.ts:6155"
+        "ts/src/kis.ts:6151"
       ],
       "suggested": "fetchExpectedPriceTrend",
       "proposal": "확장",
@@ -628,7 +628,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:136"
       ],
       "suggested": "watchMyTrades",
@@ -648,7 +648,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:387"
       ],
       "suggested": "watchExpectedExecutions",
@@ -668,7 +668,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:141"
       ],
       "suggested": "watchTrades",
@@ -688,7 +688,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:129"
       ],
       "suggested": "watchOrderBook",
@@ -708,7 +708,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:157"
       ],
       "suggested": "watchTrades",
@@ -728,7 +728,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:150"
       ],
       "suggested": "watchOrderBook",
@@ -749,7 +749,7 @@
       "method": "fetchDerivativeOrderBook",
       "evidence": [
         "ts/src/spec/kis.json:114",
-        "ts/src/kis.ts:6168"
+        "ts/src/kis.ts:6164"
       ],
       "suggested": "fetchOrderBook",
       "proposal": "params 확대",
@@ -769,7 +769,7 @@
       "method": "fetchDerivativeBalance",
       "evidence": [
         "ts/src/spec/kis.json:151",
-        "ts/src/kis.ts:6847"
+        "ts/src/kis.ts:6843"
       ],
       "suggested": "fetchPositions",
       "proposal": "통합",
@@ -789,7 +789,7 @@
       "method": "fetchDerivativeSettlementPnl",
       "evidence": [
         "ts/src/spec/kis.json:152",
-        "ts/src/kis.ts:6855"
+        "ts/src/kis.ts:6851"
       ],
       "suggested": "fetchSettlementPnl",
       "proposal": "확장",
@@ -809,7 +809,7 @@
       "method": "fetchDerivativeValuationPnl",
       "evidence": [
         "ts/src/spec/kis.json:153",
-        "ts/src/kis.ts:6864"
+        "ts/src/kis.ts:6860"
       ],
       "suggested": "fetchPositions",
       "proposal": "통합",
@@ -829,7 +829,7 @@
       "method": "fetchDerivativeOrders",
       "evidence": [
         "ts/src/spec/kis.json:154",
-        "ts/src/kis.ts:6875"
+        "ts/src/kis.ts:6871"
       ],
       "suggested": "fetchMyTrades",
       "proposal": "params 확대",
@@ -849,7 +849,7 @@
       "method": "fetchDerivativeFillsByDate",
       "evidence": [
         "ts/src/spec/kis.json:155",
-        "ts/src/kis.ts:6889"
+        "ts/src/kis.ts:6885"
       ],
       "suggested": "fetchMyTrades",
       "proposal": "params 확대",
@@ -869,7 +869,7 @@
       "method": "fetchDerivativeDailyFees",
       "evidence": [
         "ts/src/spec/kis.json:156",
-        "ts/src/kis.ts:6899"
+        "ts/src/kis.ts:6895"
       ],
       "suggested": "fetchFeeHistory",
       "proposal": "확장",
@@ -889,7 +889,7 @@
       "method": "fetchDerivativeCandles",
       "evidence": [
         "ts/src/spec/kis.json:117",
-        "ts/src/kis.ts:6191"
+        "ts/src/kis.ts:6187"
       ],
       "suggested": "fetchOHLCV",
       "proposal": "params 확대",
@@ -909,7 +909,7 @@
       "method": "fetchDerivativeDeposit",
       "evidence": [
         "ts/src/spec/kis.json:157",
-        "ts/src/kis.ts:6909"
+        "ts/src/kis.ts:6905"
       ],
       "suggested": "fetchBalance",
       "proposal": "params 확대",
@@ -929,7 +929,7 @@
       "method": "fetchNightDerivativeBalance",
       "evidence": [
         "ts/src/spec/kis.json:158",
-        "ts/src/kis.ts:6922"
+        "ts/src/kis.ts:6918"
       ],
       "suggested": "fetchPositions",
       "proposal": "통합",
@@ -949,7 +949,7 @@
       "method": "fetchNightDerivativeOrders",
       "evidence": [
         "ts/src/spec/kis.json:159",
-        "ts/src/kis.ts:6933"
+        "ts/src/kis.ts:6929"
       ],
       "suggested": "fetchMyTrades",
       "proposal": "params 확대",
@@ -969,7 +969,7 @@
       "method": "fetchDerivativePrice",
       "evidence": [
         "ts/src/spec/kis.json:116",
-        "ts/src/kis.ts:6178"
+        "ts/src/kis.ts:6174"
       ],
       "suggested": "fetchTicker",
       "proposal": "params 확대",
@@ -989,7 +989,7 @@
       "method": "fetchNightDerivativeOrderable",
       "evidence": [
         "ts/src/spec/kis.json:160",
-        "ts/src/kis.ts:6967"
+        "ts/src/kis.ts:6963"
       ],
       "suggested": "fetchBuyingPower",
       "proposal": "확장",
@@ -1009,7 +1009,7 @@
       "method": "fetchDerivativeOrderable",
       "evidence": [
         "ts/src/spec/kis.json:161",
-        "ts/src/kis.ts:6958"
+        "ts/src/kis.ts:6954"
       ],
       "suggested": "fetchBuyingPower",
       "proposal": "확장",
@@ -1029,7 +1029,7 @@
       "method": "fetchDerivativeMinuteCandles",
       "evidence": [
         "ts/src/spec/kis.json:118",
-        "ts/src/kis.ts:6212"
+        "ts/src/kis.ts:6208"
       ],
       "suggested": "fetchOHLCV",
       "proposal": "params 확대",
@@ -1048,7 +1048,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:166"
       ],
       "suggested": "watchOrderBook",
@@ -1068,7 +1068,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:178"
       ],
       "suggested": "watchTrades",
@@ -1088,7 +1088,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:173"
       ],
       "suggested": "watchMyTrades",
@@ -1108,7 +1108,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:74"
       ],
       "suggested": "watchOrderBook",
@@ -1128,7 +1128,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:86"
       ],
       "suggested": "watchTrades",
@@ -1148,7 +1148,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:72"
       ],
       "suggested": "watchExpectedExecutions",
@@ -1168,7 +1168,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:81"
       ],
       "suggested": "watchMyTrades",
@@ -1189,7 +1189,7 @@
       "method": "fetchNightDerivativeMargin",
       "evidence": [
         "ts/src/spec/kis.json:162",
-        "ts/src/kis.ts:6977"
+        "ts/src/kis.ts:6973"
       ],
       "suggested": "fetchMarginDetail",
       "proposal": "확장",
@@ -1209,7 +1209,7 @@
       "method": "fetchDerivativeMarginRates",
       "evidence": [
         "ts/src/spec/kis.json:115",
-        "ts/src/kis.ts:6071"
+        "ts/src/kis.ts:6067"
       ],
       "suggested": "fetchDerivativeMarginRates",
       "proposal": "확장",
@@ -1228,7 +1228,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:407"
       ],
       "suggested": "watchExpectedExecutions",
@@ -1249,7 +1249,7 @@
       "method": "createDerivativeOrder",
       "evidence": [
         "ts/src/spec/kis.json:297",
-        "ts/src/kis.ts:7238"
+        "ts/src/kis.ts:7234"
       ],
       "suggested": "createOrder",
       "proposal": "params 확대",
@@ -1269,8 +1269,8 @@
       "method": "cancelDerivativeOrder",
       "evidence": [
         "ts/src/spec/kis.json:298",
-        "ts/src/kis.ts:7263",
-        "ts/src/kis.ts:7273"
+        "ts/src/kis.ts:7259",
+        "ts/src/kis.ts:7269"
       ],
       "suggested": "editOrder, cancelOrder",
       "proposal": "통합",
@@ -1289,7 +1289,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:398"
       ],
       "suggested": "watchTrades",
@@ -1309,7 +1309,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:389"
       ],
       "suggested": "watchOrderBook",
@@ -1329,7 +1329,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:409"
       ],
       "suggested": "watchOrderBook",
@@ -1349,7 +1349,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:419"
       ],
       "suggested": "watchTrades",
@@ -1370,9 +1370,9 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:46",
-        "ts/src/kis.ts:3160",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3159",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('afterHourBalance')",
       "proposal": "확장",
@@ -1410,7 +1410,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:196"
       ],
       "suggested": "watchOrderBook({market:'NXT'})",
@@ -1430,7 +1430,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:312"
       ],
       "suggested": "watchOrderBook({market:'UN'})",
@@ -1451,9 +1451,9 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:47",
-        "ts/src/kis.ts:3165",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3164",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('bulkTransNum')",
       "proposal": "확장",
@@ -1473,10 +1473,10 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:188",
-        "ts/src/kis.ts:3342",
-        "ts/src/kis.ts:3125",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3341",
+        "ts/src/kis.ts:3124",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchLimitPriceHits",
       "proposal": "확장",
@@ -1514,7 +1514,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:247"
       ],
       "suggested": "watchMyTrades",
@@ -1534,7 +1534,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:205"
       ],
       "suggested": "watchTrades({market:'NXT'})",
@@ -1554,7 +1554,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:322"
       ],
       "suggested": "watchTrades({market:'UN'})",
@@ -1574,7 +1574,7 @@
       "status": "extended",
       "method": "fetchMarketCalendar",
       "evidence": [
-        "ts/src/kis.ts:10688"
+        "ts/src/kis.ts:10717"
       ],
       "suggested": null,
       "proposal": null,
@@ -1594,7 +1594,7 @@
       "method": "fetchInterestRates",
       "evidence": [
         "ts/src/spec/kis.json:225",
-        "ts/src/kis.ts:8557"
+        "ts/src/kis.ts:8553"
       ],
       "suggested": "fetchBondRates",
       "proposal": "확장",
@@ -1614,7 +1614,7 @@
       "method": "fetchProgramTradingDaily",
       "evidence": [
         "ts/src/spec/kis.json:147",
-        "ts/src/kis.ts:6742"
+        "ts/src/kis.ts:6738"
       ],
       "suggested": "fetchProgramTrading",
       "proposal": "확장",
@@ -1634,7 +1634,7 @@
       "method": "fetchProgramTradingToday",
       "evidence": [
         "ts/src/spec/kis.json:148",
-        "ts/src/kis.ts:6758"
+        "ts/src/kis.ts:6754"
       ],
       "suggested": "fetchProgramTrading",
       "proposal": "확장",
@@ -1654,9 +1654,9 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:57",
-        "ts/src/kis.ts:3240",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3239",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('creditBalance')",
       "proposal": "확장",
@@ -1676,7 +1676,7 @@
       "method": "fetchCreditStocks",
       "evidence": [
         "ts/src/spec/kis.json:212",
-        "ts/src/kis.ts:8200"
+        "ts/src/kis.ts:8196"
       ],
       "suggested": "fetchCreditEligibleStocks",
       "proposal": "확장",
@@ -1696,7 +1696,7 @@
       "method": "fetchCreditBalanceHistory",
       "evidence": [
         "ts/src/spec/kis.json:176",
-        "ts/src/kis.ts:7540"
+        "ts/src/kis.ts:7536"
       ],
       "suggested": "fetchCreditBalanceHistory",
       "proposal": "확장",
@@ -1716,7 +1716,7 @@
       "method": "fetchStockLendingHistory",
       "evidence": [
         "ts/src/spec/kis.json:177",
-        "ts/src/kis.ts:7579"
+        "ts/src/kis.ts:7575"
       ],
       "suggested": "fetchSecuritiesLending",
       "proposal": "확장",
@@ -1736,7 +1736,7 @@
       "method": "fetchShortSaleHistory",
       "evidence": [
         "ts/src/spec/kis.json:178",
-        "ts/src/kis.ts:7607"
+        "ts/src/kis.ts:7603"
       ],
       "suggested": "fetchShortSelling",
       "proposal": "확장",
@@ -1756,9 +1756,9 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:48",
-        "ts/src/kis.ts:3174",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3173",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('disparity')",
       "proposal": "확장",
@@ -1778,9 +1778,9 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:58",
-        "ts/src/kis.ts:3248",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3247",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('dividendRate')",
       "proposal": "확장",
@@ -1800,7 +1800,7 @@
       "method": "fetchEstimatedPerformance",
       "evidence": [
         "ts/src/spec/kis.json:149",
-        "ts/src/kis.ts:6775"
+        "ts/src/kis.ts:6771"
       ],
       "suggested": "fetchEarningsEstimates",
       "proposal": "확장",
@@ -1819,7 +1819,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:239"
       ],
       "suggested": "watchExpectedExecutions",
@@ -1839,7 +1839,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:187"
       ],
       "suggested": "watchExpectedExecutions",
@@ -1859,7 +1859,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:303"
       ],
       "suggested": "watchExpectedExecutions",
@@ -1880,9 +1880,9 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:67",
-        "ts/src/kis.ts:3314",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3313",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchClosingAuctionEstimates",
       "proposal": "확장",
@@ -1902,8 +1902,8 @@
       "method": "fetchExpectedIndexTrend",
       "evidence": [
         "ts/src/spec/kis.json:223",
-        "ts/src/kis.ts:8524",
-        "ts/src/kis.ts:8383"
+        "ts/src/kis.ts:8520",
+        "ts/src/kis.ts:8379"
       ],
       "suggested": "fetchIndexEstimates",
       "proposal": "확장",
@@ -1923,7 +1923,7 @@
       "method": "fetchExpectedPriceTrend",
       "evidence": [
         "ts/src/spec/kis.json:193",
-        "ts/src/kis.ts:7975"
+        "ts/src/kis.ts:7971"
       ],
       "suggested": "fetchExpectedPriceTrend",
       "proposal": "확장",
@@ -1943,8 +1943,8 @@
       "method": "fetchExpectedIndices",
       "evidence": [
         "ts/src/spec/kis.json:224",
-        "ts/src/kis.ts:8540",
-        "ts/src/kis.ts:8396"
+        "ts/src/kis.ts:8536",
+        "ts/src/kis.ts:8392"
       ],
       "suggested": "fetchIndexEstimates",
       "proposal": "확장",
@@ -1964,9 +1964,9 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:49",
-        "ts/src/kis.ts:3179",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3178",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('expectedUpdown')",
       "proposal": "확장",
@@ -1986,9 +1986,9 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:59",
-        "ts/src/kis.ts:3256",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3255",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('financeRatio')",
       "proposal": "확장",
@@ -2008,8 +2008,8 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:45",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9988"
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9984"
       ],
       "suggested": "fetchRanking('fluctuation')",
       "proposal": "확장",
@@ -2029,9 +2029,9 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:186",
-        "ts/src/kis.ts:3324",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3323",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchInvestorTrend",
       "proposal": "확장",
@@ -2051,7 +2051,7 @@
       "method": "fetchForeignTradeTicks",
       "evidence": [
         "ts/src/spec/kis.json:182",
-        "ts/src/kis.ts:7738"
+        "ts/src/kis.ts:7734"
       ],
       "suggested": "fetchForeignMemberTrend",
       "proposal": "확장",
@@ -2071,9 +2071,9 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:187",
-        "ts/src/kis.ts:3332",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3331",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchForeignMemberTrend",
       "proposal": "확장",
@@ -2093,7 +2093,7 @@
       "method": "fetchMemberTradeTicks",
       "evidence": [
         "ts/src/spec/kis.json:75",
-        "ts/src/kis.ts:5331"
+        "ts/src/kis.ts:5327"
       ],
       "suggested": "fetchMemberTradeTicks",
       "proposal": "확장",
@@ -2113,9 +2113,9 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:60",
-        "ts/src/kis.ts:3261",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3260",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('htsTopView')",
       "proposal": "확장",
@@ -2134,7 +2134,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:363"
       ],
       "suggested": "watchIndexTicker",
@@ -2154,7 +2154,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:356"
       ],
       "suggested": "watchIndexTicker",
@@ -2174,7 +2174,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:370"
       ],
       "suggested": "watchProgramTrades",
@@ -2195,7 +2195,7 @@
       "method": "fetchAccountAssets",
       "evidence": [
         "ts/src/spec/kis.json:260",
-        "ts/src/kis.ts:9159"
+        "ts/src/kis.ts:9155"
       ],
       "suggested": "fetchAccountAssets",
       "proposal": "확장",
@@ -2214,7 +2214,7 @@
       "status": "integrated",
       "method": "fetchOrderBook",
       "evidence": [
-        "ts/src/kis.ts:4542"
+        "ts/src/kis.ts:4541"
       ],
       "suggested": null,
       "proposal": null,
@@ -2233,7 +2233,7 @@
       "status": "integrated",
       "method": "fetchBalance",
       "evidence": [
-        "ts/src/kis.ts:4642"
+        "ts/src/kis.ts:4641"
       ],
       "suggested": null,
       "proposal": null,
@@ -2253,7 +2253,7 @@
       "method": "fetchRealizedPnlBalance",
       "evidence": [
         "ts/src/spec/kis.json:261",
-        "ts/src/kis.ts:9199"
+        "ts/src/kis.ts:9195"
       ],
       "suggested": "fetchRealizedPnl",
       "proposal": "확장",
@@ -2273,9 +2273,9 @@
       "method": "fetchTrades",
       "evidence": [
         "ts/src/spec/kis.json:68",
-        "ts/src/kis.ts:5115",
-        "ts/src/kis.ts:5157",
-        "ts/src/kis.ts:5087"
+        "ts/src/kis.ts:5111",
+        "ts/src/kis.ts:5153",
+        "ts/src/kis.ts:5083"
       ],
       "suggested": null,
       "proposal": null,
@@ -2295,8 +2295,8 @@
       "method": "fetchCreditBuyableAmount",
       "evidence": [
         "ts/src/spec/kis.json:262",
-        "ts/src/kis.ts:9247",
-        "ts/src/kis.ts:3050"
+        "ts/src/kis.ts:9243",
+        "ts/src/kis.ts:3049"
       ],
       "suggested": "fetchCreditBuyingPower",
       "proposal": "확장",
@@ -2315,7 +2315,7 @@
       "status": "integrated",
       "method": "fetchOrders",
       "evidence": [
-        "ts/src/kis.ts:10491"
+        "ts/src/kis.ts:10520"
       ],
       "suggested": null,
       "proposal": null,
@@ -2335,7 +2335,7 @@
       "method": "fetchIndexOHLCV",
       "evidence": [
         "ts/src/spec/kis.json:76",
-        "ts/src/kis.ts:5370"
+        "ts/src/kis.ts:5366"
       ],
       "suggested": "fetchIndexOHLCV",
       "proposal": "통합",
@@ -2375,7 +2375,7 @@
       "method": "fetchOvertimeDailyPrices",
       "evidence": [
         "ts/src/spec/kis.json:73",
-        "ts/src/kis.ts:5261"
+        "ts/src/kis.ts:5257"
       ],
       "suggested": "fetchOvertimeDailyPrices",
       "proposal": "확장",
@@ -2395,7 +2395,7 @@
       "method": "fetchDailyPrices",
       "evidence": [
         "ts/src/spec/kis.json:79",
-        "ts/src/kis.ts:5453"
+        "ts/src/kis.ts:5449"
       ],
       "suggested": "fetchOHLCV",
       "proposal": "params 확대",
@@ -2415,7 +2415,7 @@
       "method": "fetchBuySellVolumeHistory",
       "evidence": [
         "ts/src/spec/kis.json:179",
-        "ts/src/kis.ts:7642"
+        "ts/src/kis.ts:7638"
       ],
       "suggested": "fetchBuySellVolume",
       "proposal": "확장",
@@ -2435,7 +2435,7 @@
       "method": "fetchElwPrice",
       "evidence": [
         "ts/src/spec/kis.json:87",
-        "ts/src/kis.ts:5733"
+        "ts/src/kis.ts:5729"
       ],
       "suggested": "fetchTicker",
       "proposal": "params 확대",
@@ -2455,8 +2455,8 @@
       "method": "fetchIndexCategoryPrices",
       "evidence": [
         "ts/src/spec/kis.json:222",
-        "ts/src/kis.ts:8505",
-        "ts/src/kis.ts:8396"
+        "ts/src/kis.ts:8501",
+        "ts/src/kis.ts:8392"
       ],
       "suggested": "fetchSectorIndices",
       "proposal": "확장",
@@ -2476,7 +2476,7 @@
       "method": "fetchIndexDailyPrices",
       "evidence": [
         "ts/src/spec/kis.json:219",
-        "ts/src/kis.ts:8444"
+        "ts/src/kis.ts:8440"
       ],
       "suggested": "fetchIndexOHLCV",
       "proposal": "통합",
@@ -2496,7 +2496,7 @@
       "method": "fetchIndexQuote",
       "evidence": [
         "ts/src/spec/kis.json:218",
-        "ts/src/kis.ts:8413"
+        "ts/src/kis.ts:8409"
       ],
       "suggested": "fetchTicker",
       "proposal": "params 확대",
@@ -2516,8 +2516,8 @@
       "method": "fetchIndexTicks",
       "evidence": [
         "ts/src/spec/kis.json:221",
-        "ts/src/kis.ts:8491",
-        "ts/src/kis.ts:8383"
+        "ts/src/kis.ts:8487",
+        "ts/src/kis.ts:8379"
       ],
       "suggested": "fetchIndexTicks",
       "proposal": "확장",
@@ -2537,8 +2537,8 @@
       "method": "fetchIndexTimePrices",
       "evidence": [
         "ts/src/spec/kis.json:220",
-        "ts/src/kis.ts:8477",
-        "ts/src/kis.ts:8383"
+        "ts/src/kis.ts:8473",
+        "ts/src/kis.ts:8379"
       ],
       "suggested": "fetchIndexOHLCV",
       "proposal": "통합",
@@ -2558,7 +2558,7 @@
       "method": "fetchInvestorTrading",
       "evidence": [
         "ts/src/spec/kis.json:41",
-        "ts/src/kis.ts:5054"
+        "ts/src/kis.ts:5050"
       ],
       "suggested": "fetchInvestorTrend",
       "proposal": "확장",
@@ -2578,8 +2578,8 @@
       "method": "fetchMarketInvestorTrading",
       "evidence": [
         "ts/src/spec/kis.json:190",
-        "ts/src/kis.ts:7892",
-        "ts/src/kis.ts:7703"
+        "ts/src/kis.ts:7888",
+        "ts/src/kis.ts:7699"
       ],
       "suggested": "fetchMarketInvestorTrend",
       "proposal": "확장",
@@ -2599,7 +2599,7 @@
       "method": "fetchMarketInvestorSnapshot",
       "evidence": [
         "ts/src/spec/kis.json:191",
-        "ts/src/kis.ts:7927"
+        "ts/src/kis.ts:7923"
       ],
       "suggested": "fetchMarketInvestorTrend",
       "proposal": "확장",
@@ -2619,7 +2619,7 @@
       "method": "fetchMemberTrading",
       "evidence": [
         "ts/src/spec/kis.json:74",
-        "ts/src/kis.ts:5288"
+        "ts/src/kis.ts:5284"
       ],
       "suggested": "fetchMemberTrend",
       "proposal": "확장",
@@ -2639,7 +2639,7 @@
       "method": "fetchMemberDailyTrading",
       "evidence": [
         "ts/src/spec/kis.json:183",
-        "ts/src/kis.ts:7764"
+        "ts/src/kis.ts:7760"
       ],
       "suggested": "fetchMemberTrend",
       "proposal": "확장",
@@ -2659,7 +2659,7 @@
       "method": "fetchOvertimeOrderBook",
       "evidence": [
         "ts/src/spec/kis.json:72",
-        "ts/src/kis.ts:5236"
+        "ts/src/kis.ts:5232"
       ],
       "suggested": "fetchOrderBook",
       "proposal": "params 확대",
@@ -2679,7 +2679,7 @@
       "method": "fetchOvertimeTicker",
       "evidence": [
         "ts/src/spec/kis.json:71",
-        "ts/src/kis.ts:5201"
+        "ts/src/kis.ts:5197"
       ],
       "suggested": "fetchTicker",
       "proposal": "params 확대",
@@ -2699,7 +2699,7 @@
       "method": "fetchDailyRealizedPnl",
       "evidence": [
         "ts/src/spec/kis.json:263",
-        "ts/src/kis.ts:9280"
+        "ts/src/kis.ts:9276"
       ],
       "suggested": "fetchPeriodProfit",
       "proposal": "확장",
@@ -2719,7 +2719,7 @@
       "method": "fetchDomesticSettlements",
       "evidence": [
         "ts/src/spec/kis.json:259",
-        "ts/src/kis.ts:9915"
+        "ts/src/kis.ts:9911"
       ],
       "suggested": "fetchTradeProfit",
       "proposal": "확장",
@@ -2738,7 +2738,7 @@
       "status": "integrated",
       "method": "fetchTicker",
       "evidence": [
-        "ts/src/kis.ts:4435"
+        "ts/src/kis.ts:4434"
       ],
       "suggested": null,
       "proposal": null,
@@ -2758,7 +2758,7 @@
       "method": "fetchStockStatus",
       "evidence": [
         "ts/src/spec/kis.json:80",
-        "ts/src/kis.ts:7489"
+        "ts/src/kis.ts:7485"
       ],
       "suggested": "fetchTicker",
       "proposal": "params 확대",
@@ -2777,7 +2777,7 @@
       "status": "integrated",
       "method": "fetchBalance",
       "evidence": [
-        "ts/src/kis.ts:4660"
+        "ts/src/kis.ts:4659"
       ],
       "suggested": "fetchBuyingPower",
       "proposal": "확장",
@@ -2796,7 +2796,7 @@
       "status": "integrated",
       "method": "fetchOpenOrders",
       "evidence": [
-        "ts/src/kis.ts:10396"
+        "ts/src/kis.ts:10425"
       ],
       "suggested": null,
       "proposal": null,
@@ -2816,7 +2816,7 @@
       "method": "fetchSellableQuantity",
       "evidence": [
         "ts/src/spec/kis.json:264",
-        "ts/src/kis.ts:9317"
+        "ts/src/kis.ts:9313"
       ],
       "suggested": "fetchSellableQuantity",
       "proposal": "확장",
@@ -2836,7 +2836,7 @@
       "method": "fetchMinuteOHLCVAt",
       "evidence": [
         "ts/src/spec/kis.json:78",
-        "ts/src/kis.ts:5422"
+        "ts/src/kis.ts:5418"
       ],
       "suggested": "fetchOHLCV",
       "proposal": "params 확대",
@@ -2856,7 +2856,7 @@
       "method": "fetchIndexOHLCV",
       "evidence": [
         "ts/src/spec/kis.json:77",
-        "ts/src/kis.ts:5370"
+        "ts/src/kis.ts:5366"
       ],
       "suggested": "fetchIndexOHLCV",
       "proposal": "통합",
@@ -2895,8 +2895,8 @@
       "method": "fetchTradeTicksBefore",
       "evidence": [
         "ts/src/spec/kis.json:69",
-        "ts/src/kis.ts:5172",
-        "ts/src/kis.ts:5087"
+        "ts/src/kis.ts:5168",
+        "ts/src/kis.ts:5083"
       ],
       "suggested": "fetchTrades",
       "proposal": "통합",
@@ -2916,8 +2916,8 @@
       "method": "fetchOvertimeTradeTicks",
       "evidence": [
         "ts/src/spec/kis.json:70",
-        "ts/src/kis.ts:5185",
-        "ts/src/kis.ts:5087"
+        "ts/src/kis.ts:5181",
+        "ts/src/kis.ts:5083"
       ],
       "suggested": "fetchTrades",
       "proposal": "통합",
@@ -2936,7 +2936,7 @@
       "status": "extended",
       "method": "fetchVolatilityInterruptions",
       "evidence": [
-        "ts/src/kis.ts:5009"
+        "ts/src/kis.ts:5005"
       ],
       "suggested": "fetchVolatilityInterruptions",
       "proposal": "확장",
@@ -2956,7 +2956,7 @@
       "method": "fetchIntegratedMargin",
       "evidence": [
         "ts/src/spec/kis.json:265",
-        "ts/src/kis.ts:9346"
+        "ts/src/kis.ts:9342"
       ],
       "suggested": "fetchIntegratedMargin",
       "proposal": "확장",
@@ -2976,8 +2976,8 @@
       "method": "fetchWatchlistGroups",
       "evidence": [
         "ts/src/spec/kis.json:196",
-        "ts/src/kis.ts:8063",
-        "ts/src/kis.ts:8053"
+        "ts/src/kis.ts:8059",
+        "ts/src/kis.ts:8049"
       ],
       "suggested": "fetchWatchlistGroups",
       "proposal": "확장",
@@ -2997,7 +2997,7 @@
       "method": "fetchTickers",
       "evidence": [
         "ts/src/spec/kis.json:37",
-        "ts/src/kis.ts:4499"
+        "ts/src/kis.ts:4498"
       ],
       "suggested": "fetchTickers",
       "proposal": "통합",
@@ -3017,8 +3017,8 @@
       "method": "fetchWatchlist",
       "evidence": [
         "ts/src/spec/kis.json:197",
-        "ts/src/kis.ts:8086",
-        "ts/src/kis.ts:8053"
+        "ts/src/kis.ts:8082",
+        "ts/src/kis.ts:8049"
       ],
       "suggested": "fetchWatchlist",
       "proposal": "확장",
@@ -3038,8 +3038,8 @@
       "method": "fetchBrokerOpinions",
       "evidence": [
         "ts/src/spec/kis.json:213",
-        "ts/src/kis.ts:8263",
-        "ts/src/kis.ts:8218"
+        "ts/src/kis.ts:8259",
+        "ts/src/kis.ts:8214"
       ],
       "suggested": "fetchAnalystOpinions",
       "proposal": "확장",
@@ -3059,8 +3059,8 @@
       "method": "fetchInvestmentOpinions",
       "evidence": [
         "ts/src/spec/kis.json:214",
-        "ts/src/kis.ts:8242",
-        "ts/src/kis.ts:8218"
+        "ts/src/kis.ts:8238",
+        "ts/src/kis.ts:8214"
       ],
       "suggested": "fetchAnalystOpinions",
       "proposal": "확장",
@@ -3080,7 +3080,7 @@
       "method": "fetchProgramTradingByInvestor",
       "evidence": [
         "ts/src/spec/kis.json:189",
-        "ts/src/kis.ts:7861"
+        "ts/src/kis.ts:7857"
       ],
       "suggested": "fetchProgramTrading",
       "proposal": "확장",
@@ -3100,8 +3100,8 @@
       "method": "fetchInvestorTradingHistory",
       "evidence": [
         "ts/src/spec/kis.json:180",
-        "ts/src/kis.ts:7673",
-        "ts/src/kis.ts:3547"
+        "ts/src/kis.ts:7669",
+        "ts/src/kis.ts:3546"
       ],
       "suggested": "fetchInvestorTrend",
       "proposal": "확장",
@@ -3121,7 +3121,7 @@
       "method": "fetchInvestorEstimates",
       "evidence": [
         "ts/src/spec/kis.json:181",
-        "ts/src/kis.ts:7719"
+        "ts/src/kis.ts:7715"
       ],
       "suggested": "fetchInvestorTrend",
       "proposal": "확장",
@@ -3141,8 +3141,8 @@
       "method": "fetchCorporateSchedules",
       "evidence": [
         "ts/src/spec/kis.json:201",
-        "ts/src/kis.ts:3411",
-        "ts/src/kis.ts:8167"
+        "ts/src/kis.ts:3410",
+        "ts/src/kis.ts:8163"
       ],
       "suggested": "fetchCorporateActions('bonusIssue')",
       "proposal": "확장",
@@ -3162,8 +3162,8 @@
       "method": "fetchCorporateSchedules",
       "evidence": [
         "ts/src/spec/kis.json:206",
-        "ts/src/kis.ts:3417",
-        "ts/src/kis.ts:8167"
+        "ts/src/kis.ts:3416",
+        "ts/src/kis.ts:8163"
       ],
       "suggested": "fetchCorporateActions('capitalReduction')",
       "proposal": "확장",
@@ -3183,8 +3183,8 @@
       "method": "fetchCorporateSchedules",
       "evidence": [
         "ts/src/spec/kis.json:202",
-        "ts/src/kis.ts:3412",
-        "ts/src/kis.ts:8167"
+        "ts/src/kis.ts:3411",
+        "ts/src/kis.ts:8163"
       ],
       "suggested": "fetchCorporateActions('dividend')",
       "proposal": "확장",
@@ -3204,8 +3204,8 @@
       "method": "fetchCorporateSchedules",
       "evidence": [
         "ts/src/spec/kis.json:209",
-        "ts/src/kis.ts:3421",
-        "ts/src/kis.ts:8167"
+        "ts/src/kis.ts:3420",
+        "ts/src/kis.ts:8163"
       ],
       "suggested": "fetchCorporateActions('forfeit')",
       "proposal": "확장",
@@ -3225,8 +3225,8 @@
       "method": "fetchCorporateSchedules",
       "evidence": [
         "ts/src/spec/kis.json:207",
-        "ts/src/kis.ts:3419",
-        "ts/src/kis.ts:8167"
+        "ts/src/kis.ts:3418",
+        "ts/src/kis.ts:8163"
       ],
       "suggested": "fetchCorporateActions('listing')",
       "proposal": "확장",
@@ -3246,8 +3246,8 @@
       "method": "fetchCorporateSchedules",
       "evidence": [
         "ts/src/spec/kis.json:210",
-        "ts/src/kis.ts:3422",
-        "ts/src/kis.ts:8167"
+        "ts/src/kis.ts:3421",
+        "ts/src/kis.ts:8163"
       ],
       "suggested": "fetchCorporateActions('mandatoryDeposit')",
       "proposal": "확장",
@@ -3267,8 +3267,8 @@
       "method": "fetchCorporateSchedules",
       "evidence": [
         "ts/src/spec/kis.json:204",
-        "ts/src/kis.ts:3415",
-        "ts/src/kis.ts:8167"
+        "ts/src/kis.ts:3414",
+        "ts/src/kis.ts:8163"
       ],
       "suggested": "fetchCorporateActions('mergerSplit')",
       "proposal": "확장",
@@ -3288,8 +3288,8 @@
       "method": "fetchCorporateSchedules",
       "evidence": [
         "ts/src/spec/kis.json:200",
-        "ts/src/kis.ts:3410",
-        "ts/src/kis.ts:8167"
+        "ts/src/kis.ts:3409",
+        "ts/src/kis.ts:8163"
       ],
       "suggested": "fetchCorporateActions('paidInCapital')",
       "proposal": "확장",
@@ -3309,8 +3309,8 @@
       "method": "fetchCorporateSchedules",
       "evidence": [
         "ts/src/spec/kis.json:208",
-        "ts/src/kis.ts:3420",
-        "ts/src/kis.ts:8167"
+        "ts/src/kis.ts:3419",
+        "ts/src/kis.ts:8163"
       ],
       "suggested": "fetchCorporateActions('publicOffering')",
       "proposal": "확장",
@@ -3330,8 +3330,8 @@
       "method": "fetchCorporateSchedules",
       "evidence": [
         "ts/src/spec/kis.json:203",
-        "ts/src/kis.ts:3413",
-        "ts/src/kis.ts:8167"
+        "ts/src/kis.ts:3412",
+        "ts/src/kis.ts:8163"
       ],
       "suggested": "fetchCorporateActions('appraisalRight')",
       "proposal": "확장",
@@ -3351,8 +3351,8 @@
       "method": "fetchCorporateSchedules",
       "evidence": [
         "ts/src/spec/kis.json:205",
-        "ts/src/kis.ts:3416",
-        "ts/src/kis.ts:8167"
+        "ts/src/kis.ts:3415",
+        "ts/src/kis.ts:8163"
       ],
       "suggested": "fetchCorporateActions('parValueChange')",
       "proposal": "확장",
@@ -3372,8 +3372,8 @@
       "method": "fetchCorporateSchedules",
       "evidence": [
         "ts/src/spec/kis.json:211",
-        "ts/src/kis.ts:3423",
-        "ts/src/kis.ts:8167"
+        "ts/src/kis.ts:3422",
+        "ts/src/kis.ts:8163"
       ],
       "suggested": "fetchCorporateActions('shareholderMeeting')",
       "proposal": "확장",
@@ -3393,7 +3393,7 @@
       "method": "fetchLendableStocks",
       "evidence": [
         "ts/src/spec/kis.json:217",
-        "ts/src/kis.ts:8340"
+        "ts/src/kis.ts:8336"
       ],
       "suggested": "fetchLendableStocks",
       "proposal": "확장",
@@ -3413,9 +3413,9 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:50",
-        "ts/src/kis.ts:3188",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3187",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('marketCap')",
       "proposal": "확장",
@@ -3434,7 +3434,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:267"
       ],
       "suggested": "watchMarketStatus",
@@ -3454,7 +3454,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:229"
       ],
       "suggested": "watchMarketStatus",
@@ -3474,7 +3474,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:346"
       ],
       "suggested": "watchMarketStatus",
@@ -3494,7 +3494,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:470"
       ],
       "suggested": "createRealtimeStream",
@@ -3514,7 +3514,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:475"
       ],
       "suggested": "createRealtimeStream",
@@ -3534,7 +3534,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:480"
       ],
       "suggested": "createRealtimeStream",
@@ -3555,7 +3555,7 @@
       "method": "fetchMarketTime",
       "evidence": [
         "ts/src/spec/kis.json:226",
-        "ts/src/kis.ts:8587"
+        "ts/src/kis.ts:8583"
       ],
       "suggested": "fetchMarketTime",
       "proposal": "확장",
@@ -3575,9 +3575,9 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:61",
-        "ts/src/kis.ts:3266",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3265",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('marketValue')",
       "proposal": "확장",
@@ -3596,7 +3596,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:253"
       ],
       "suggested": "watchMemberTrades",
@@ -3616,7 +3616,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:215"
       ],
       "suggested": "watchMemberTrades",
@@ -3636,7 +3636,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:332"
       ],
       "suggested": "watchMemberTrades",
@@ -3657,7 +3657,7 @@
       "method": "fetchMarketFunds",
       "evidence": [
         "ts/src/spec/kis.json:192",
-        "ts/src/kis.ts:7946"
+        "ts/src/kis.ts:7942"
       ],
       "suggested": "fetchMarketFunds",
       "proposal": "확장",
@@ -3677,10 +3677,10 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:51",
-        "ts/src/kis.ts:3193",
-        "ts/src/kis.ts:3202",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3192",
+        "ts/src/kis.ts:3201",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('nearNewHighLow')",
       "proposal": "확장",
@@ -3700,7 +3700,7 @@
       "method": "fetchNewsTitles",
       "evidence": [
         "ts/src/spec/kis.json:215",
-        "ts/src/kis.ts:8283"
+        "ts/src/kis.ts:8279"
       ],
       "suggested": "fetchNews",
       "proposal": "확장",
@@ -3719,13 +3719,13 @@
       "status": "integrated",
       "method": "createOrder",
       "evidence": [
-        "ts/src/kis.ts:4882",
-        "ts/src/kis.ts:4940"
+        "ts/src/kis.ts:4878",
+        "ts/src/kis.ts:4936"
       ],
       "suggested": null,
       "proposal": null,
       "verified": "unverified",
-      "note": "TR TTTC0011U/TTTC0012U, 모의: VTTC0011U/VTTC0012U; createOrder·createTriggerOrder(스탑지정가); 우리 TR TTTC0801U, 0802U(정규 createOrder), TTTC0011U, 0012U(NXT createOrder·createTriggerOrder 공용); 부분: createOrder의 정규장 경로는 구형 TR. createTriggerOrder는 CNDT_PRIC(조건가격)을 실어 보낸다 — 공식 예제 인자 설명(\"스탑지정가호가 주문 시 사용\")으로 확인, EXCG_ID_DVSN_CD=KRX 고정; 미검증: 두 메서드 모두 실계좌·모의 호출로 서버 수용 여부를 확인하지 못했습니다.",
+      "note": "TR TTTC0011U/TTTC0012U, 모의: VTTC0011U/VTTC0012U; createOrder·createTriggerOrder(스탑지정가); 정규장은 EXCG_ID_DVSN_CD=KRX, NXT 확장세션은 SOR로 보낸다. createTriggerOrder는 CNDT_PRIC(조건가격)을 실어 보낸다 — 공식 예제 인자 설명(\"스탑지정가호가 주문 시 사용\")으로 확인, EXCG_ID_DVSN_CD=KRX 고정; 미검증: 두 메서드 모두 실계좌·모의 호출로 서버 수용 여부를 확인하지 못했습니다.",
       "spec": "https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/domestic_stock/order_cash/order_cash.py"
     },
     {
@@ -3740,7 +3740,7 @@
       "method": "createCreditOrder",
       "evidence": [
         "ts/src/spec/kis.json:290",
-        "ts/src/kis.ts:7288"
+        "ts/src/kis.ts:7284"
       ],
       "suggested": "createOrder",
       "proposal": "params 확대",
@@ -3760,7 +3760,7 @@
       "method": "createReservedOrder",
       "evidence": [
         "ts/src/spec/kis.json:291",
-        "ts/src/kis.ts:7314"
+        "ts/src/kis.ts:7310"
       ],
       "suggested": "createReservedOrder",
       "proposal": "확장",
@@ -3780,7 +3780,7 @@
       "method": "fetchReservedOrders",
       "evidence": [
         "ts/src/spec/kis.json:266",
-        "ts/src/kis.ts:9374"
+        "ts/src/kis.ts:9370"
       ],
       "suggested": "fetchReservedOrders",
       "proposal": "확장",
@@ -3800,8 +3800,8 @@
       "method": "cancelReservedOrder",
       "evidence": [
         "ts/src/spec/kis.json:292",
-        "ts/src/kis.ts:7330",
-        "ts/src/kis.ts:7338"
+        "ts/src/kis.ts:7326",
+        "ts/src/kis.ts:7334"
       ],
       "suggested": "cancelReservedOrder",
       "proposal": "확장",
@@ -3820,13 +3820,13 @@
       "status": "integrated",
       "method": "cancelOrder",
       "evidence": [
-        "ts/src/kis.ts:10204",
-        "ts/src/kis.ts:10257"
+        "ts/src/kis.ts:10202",
+        "ts/src/kis.ts:10281"
       ],
       "suggested": "editOrder",
       "proposal": "통합",
       "verified": "unverified",
-      "note": "TR TTTC0013U, 모의: VTTC0013U; cancelOrder·editOrder; 우리 TR TTTC0803U; 정정(RVSE_CNCL_DVSN_CD=01)과 취소(02)를 공식 예제 코드(order_rvsecncl.py)의 인자 주석으로 확인했다. 공식 TR은 TTTC0013U; 미검증: 주문 TR이 구형이라 서버 수용 여부를 코드로 확인할 수 없습니다.",
+      "note": "TR TTTC0013U, 모의: VTTC0013U; cancelOrder·editOrder; 거래소 구분(EXCG_ID_DVSN_CD)은 미체결 조회의 원주문 값을 싣고, 찾지 못하면 KRX로 보낸다; 정정(RVSE_CNCL_DVSN_CD=01)과 취소(02)를 공식 예제 코드(order_rvsecncl.py)의 인자 주석으로 확인했다. 미검증: 실계좌·모의 호출로 서버 수용 여부를 확인하지 못했습니다.",
       "spec": "https://github.com/koreainvestment/open-trading-api/blob/f098dc7/examples_llm/domestic_stock/order_rvsecncl/order_rvsecncl.py"
     },
     {
@@ -3840,7 +3840,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:274"
       ],
       "suggested": "watchOrderBook",
@@ -3860,7 +3860,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:290"
       ],
       "suggested": "watchTrades",
@@ -3880,7 +3880,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:282"
       ],
       "suggested": "watchExpectedExecutions",
@@ -3901,9 +3901,9 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:62",
-        "ts/src/kis.ts:3271",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3270",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('overtimeExpectedFluctuation')",
       "proposal": "확장",
@@ -3923,9 +3923,9 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:63",
-        "ts/src/kis.ts:3280",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3279",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('overtimeFluctuation')",
       "proposal": "확장",
@@ -3945,9 +3945,9 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:64",
-        "ts/src/kis.ts:3289",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3288",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('overtimeVolume')",
       "proposal": "확장",
@@ -3967,7 +3967,7 @@
       "method": "fetchVolumeProfile",
       "evidence": [
         "ts/src/spec/kis.json:194",
-        "ts/src/kis.ts:8003"
+        "ts/src/kis.ts:7999"
       ],
       "suggested": "fetchVolumeProfile",
       "proposal": "확장",
@@ -3987,7 +3987,7 @@
       "method": "fetchPensionBalance",
       "evidence": [
         "ts/src/spec/kis.json:268",
-        "ts/src/kis.ts:9461"
+        "ts/src/kis.ts:9457"
       ],
       "suggested": "fetchPensionBalance",
       "proposal": "확장",
@@ -4007,7 +4007,7 @@
       "method": "fetchPensionOrders",
       "evidence": [
         "ts/src/spec/kis.json:269",
-        "ts/src/kis.ts:9507"
+        "ts/src/kis.ts:9503"
       ],
       "suggested": "fetchPensionOpenOrders",
       "proposal": "확장",
@@ -4027,7 +4027,7 @@
       "method": "fetchPensionDeposit",
       "evidence": [
         "ts/src/spec/kis.json:270",
-        "ts/src/kis.ts:9544"
+        "ts/src/kis.ts:9540"
       ],
       "suggested": "fetchPensionDeposit",
       "proposal": "확장",
@@ -4047,7 +4047,7 @@
       "method": "fetchPensionExecutionBalance",
       "evidence": [
         "ts/src/spec/kis.json:271",
-        "ts/src/kis.ts:9564"
+        "ts/src/kis.ts:9560"
       ],
       "suggested": "fetchPensionBalance",
       "proposal": "확장",
@@ -4067,7 +4067,7 @@
       "method": "fetchPensionBuyableAmount",
       "evidence": [
         "ts/src/spec/kis.json:272",
-        "ts/src/kis.ts:9606"
+        "ts/src/kis.ts:9602"
       ],
       "suggested": "fetchPensionBuyingPower",
       "proposal": "확장",
@@ -4087,7 +4087,7 @@
       "method": "fetchAccountRights",
       "evidence": [
         "ts/src/spec/kis.json:267",
-        "ts/src/kis.ts:9419"
+        "ts/src/kis.ts:9415"
       ],
       "suggested": "fetchAccountRights",
       "proposal": "확장",
@@ -4107,9 +4107,9 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:52",
-        "ts/src/kis.ts:3211",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3210",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('preferredDisparity')",
       "proposal": "확장",
@@ -4129,9 +4129,9 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:65",
-        "ts/src/kis.ts:3298",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3297",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('profitAssetIndex')",
       "proposal": "확장",
@@ -4151,8 +4151,8 @@
       "method": "fetchProgramTradingTicks",
       "evidence": [
         "ts/src/spec/kis.json:184",
-        "ts/src/kis.ts:7806",
-        "ts/src/kis.ts:7792"
+        "ts/src/kis.ts:7802",
+        "ts/src/kis.ts:7788"
       ],
       "suggested": "fetchProgramTrading",
       "proposal": "확장",
@@ -4172,8 +4172,8 @@
       "method": "fetchProgramTradingHistory",
       "evidence": [
         "ts/src/spec/kis.json:185",
-        "ts/src/kis.ts:7828",
-        "ts/src/kis.ts:7792"
+        "ts/src/kis.ts:7824",
+        "ts/src/kis.ts:7788"
       ],
       "suggested": "fetchProgramTrading",
       "proposal": "확장",
@@ -4192,7 +4192,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:298"
       ],
       "suggested": "watchProgramTrades",
@@ -4212,7 +4212,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:234"
       ],
       "suggested": "watchProgramTrades",
@@ -4232,7 +4232,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:351"
       ],
       "suggested": "watchProgramTrades",
@@ -4253,8 +4253,8 @@
       "method": "fetchScreenerResult",
       "evidence": [
         "ts/src/spec/kis.json:199",
-        "ts/src/kis.ts:8132",
-        "ts/src/kis.ts:8053"
+        "ts/src/kis.ts:8128",
+        "ts/src/kis.ts:8049"
       ],
       "suggested": "fetchScreenerResult",
       "proposal": "확장",
@@ -4274,8 +4274,8 @@
       "method": "fetchScreeners",
       "evidence": [
         "ts/src/spec/kis.json:198",
-        "ts/src/kis.ts:8115",
-        "ts/src/kis.ts:8053"
+        "ts/src/kis.ts:8111",
+        "ts/src/kis.ts:8049"
       ],
       "suggested": "fetchScreeners",
       "proposal": "확장",
@@ -4295,9 +4295,9 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:53",
-        "ts/src/kis.ts:3216",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3215",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('quoteBalance')",
       "proposal": "확장",
@@ -4317,7 +4317,7 @@
       "method": "fetchProductInfo",
       "evidence": [
         "ts/src/spec/kis.json:216",
-        "ts/src/kis.ts:8312"
+        "ts/src/kis.ts:8308"
       ],
       "suggested": "fetchInstrumentInfo",
       "proposal": "확장",
@@ -4336,8 +4336,8 @@
       "status": "extended",
       "method": "fetchStocks",
       "evidence": [
-        "ts/src/kis.ts:4972",
-        "ts/src/kis.ts:10059"
+        "ts/src/kis.ts:4968",
+        "ts/src/kis.ts:10055"
       ],
       "suggested": "fetchStockInfo",
       "proposal": "확장",
@@ -4357,9 +4357,9 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:66",
-        "ts/src/kis.ts:3303",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3302",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('shortSale')",
       "proposal": "확장",
@@ -4379,9 +4379,9 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:54",
-        "ts/src/kis.ts:3221",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3220",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('topInterest')",
       "proposal": "확장",
@@ -4401,9 +4401,9 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:55",
-        "ts/src/kis.ts:3226",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3225",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('tradedByCompany')",
       "proposal": "확장",
@@ -4423,7 +4423,7 @@
       "method": "fetchTradeShareByAmount",
       "evidence": [
         "ts/src/spec/kis.json:195",
-        "ts/src/kis.ts:8028"
+        "ts/src/kis.ts:8024"
       ],
       "suggested": "fetchTradeShareByAmount",
       "proposal": "확장",
@@ -4443,9 +4443,9 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:56",
-        "ts/src/kis.ts:3235",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3234",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('volumePower')",
       "proposal": "확장",
@@ -4465,8 +4465,8 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:44",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:10019"
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:10015"
       ],
       "suggested": "fetchRanking('volume')",
       "proposal": "확장",
@@ -4486,7 +4486,7 @@
       "method": "fetchElwComparables",
       "evidence": [
         "ts/src/spec/kis.json:93",
-        "ts/src/kis.ts:5772"
+        "ts/src/kis.ts:5768"
       ],
       "suggested": "fetchElwComparables",
       "proposal": "확장",
@@ -4506,7 +4506,7 @@
       "method": "fetchElwSearch",
       "evidence": [
         "ts/src/spec/kis.json:106",
-        "ts/src/kis.ts:6696"
+        "ts/src/kis.ts:6692"
       ],
       "suggested": "fetchElwScreen",
       "proposal": "확장",
@@ -4525,7 +4525,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:104"
       ],
       "suggested": "watchOrderBook",
@@ -4545,7 +4545,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:114"
       ],
       "suggested": "watchTrades",
@@ -4565,7 +4565,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:95"
       ],
       "suggested": "watchExpectedExecutions",
@@ -4586,7 +4586,7 @@
       "method": "fetchElwExpirations",
       "evidence": [
         "ts/src/spec/kis.json:94",
-        "ts/src/kis.ts:5786"
+        "ts/src/kis.ts:5782"
       ],
       "suggested": "fetchElwExpirations",
       "proposal": "확장",
@@ -4606,10 +4606,10 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:90",
-        "ts/src/kis.ts:3393",
-        "ts/src/kis.ts:3145",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3392",
+        "ts/src/kis.ts:3144",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('elwIndicator')",
       "proposal": "확장",
@@ -4629,7 +4629,7 @@
       "method": "fetchElwIndicatorTrend",
       "evidence": [
         "ts/src/spec/kis.json:98",
-        "ts/src/kis.ts:5930"
+        "ts/src/kis.ts:5926"
       ],
       "suggested": "fetchElwIndicatorTrend",
       "proposal": "확장",
@@ -4649,7 +4649,7 @@
       "method": "fetchElwIndicatorTrend",
       "evidence": [
         "ts/src/spec/kis.json:99",
-        "ts/src/kis.ts:5930"
+        "ts/src/kis.ts:5926"
       ],
       "suggested": "fetchElwIndicatorTrend",
       "proposal": "확장",
@@ -4669,7 +4669,7 @@
       "method": "fetchElwIndicatorTrend",
       "evidence": [
         "ts/src/spec/kis.json:100",
-        "ts/src/kis.ts:5930"
+        "ts/src/kis.ts:5926"
       ],
       "suggested": "fetchElwIndicatorTrend",
       "proposal": "확장",
@@ -4689,7 +4689,7 @@
       "method": "fetchElwLpTrades",
       "evidence": [
         "ts/src/spec/kis.json:107",
-        "ts/src/kis.ts:6718"
+        "ts/src/kis.ts:6714"
       ],
       "suggested": "fetchElwLpTrades",
       "proposal": "확장",
@@ -4709,7 +4709,7 @@
       "method": "fetchElwListings",
       "evidence": [
         "ts/src/spec/kis.json:95",
-        "ts/src/kis.ts:5811"
+        "ts/src/kis.ts:5807"
       ],
       "suggested": "fetchElwListings",
       "proposal": "확장",
@@ -4729,10 +4729,10 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:92",
-        "ts/src/kis.ts:3399",
-        "ts/src/kis.ts:3145",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3398",
+        "ts/src/kis.ts:3144",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('elwQuickChange')",
       "proposal": "확장",
@@ -4752,10 +4752,10 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:91",
-        "ts/src/kis.ts:3395",
-        "ts/src/kis.ts:3145",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3394",
+        "ts/src/kis.ts:3144",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('elwSensitivity')",
       "proposal": "확장",
@@ -4775,7 +4775,7 @@
       "method": "fetchElwSensitivityTrend",
       "evidence": [
         "ts/src/spec/kis.json:101",
-        "ts/src/kis.ts:5956"
+        "ts/src/kis.ts:5952"
       ],
       "suggested": "fetchElwSensitivityTrend",
       "proposal": "확장",
@@ -4795,7 +4795,7 @@
       "method": "fetchElwSensitivityTrend",
       "evidence": [
         "ts/src/spec/kis.json:102",
-        "ts/src/kis.ts:5956"
+        "ts/src/kis.ts:5952"
       ],
       "suggested": "fetchElwSensitivityTrend",
       "proposal": "확장",
@@ -4815,7 +4815,7 @@
       "method": "fetchElwUnderlyings",
       "evidence": [
         "ts/src/spec/kis.json:96",
-        "ts/src/kis.ts:5829"
+        "ts/src/kis.ts:5825"
       ],
       "suggested": "fetchElwUnderlyings",
       "proposal": "확장",
@@ -4835,7 +4835,7 @@
       "method": "fetchElwsByUnderlying",
       "evidence": [
         "ts/src/spec/kis.json:97",
-        "ts/src/kis.ts:5851"
+        "ts/src/kis.ts:5847"
       ],
       "suggested": "fetchElwByUnderlying",
       "proposal": "확장",
@@ -4855,10 +4855,10 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:88",
-        "ts/src/kis.ts:3382",
-        "ts/src/kis.ts:3145",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3381",
+        "ts/src/kis.ts:3144",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('elwUpdownRate')",
       "proposal": "확장",
@@ -4878,7 +4878,7 @@
       "method": "fetchElwVolatilityTrend",
       "evidence": [
         "ts/src/spec/kis.json:103",
-        "ts/src/kis.ts:5979"
+        "ts/src/kis.ts:5975"
       ],
       "suggested": "fetchElwVolatilityTrend",
       "proposal": "확장",
@@ -4898,7 +4898,7 @@
       "method": "fetchElwVolatilityTrend",
       "evidence": [
         "ts/src/spec/kis.json:104",
-        "ts/src/kis.ts:5979"
+        "ts/src/kis.ts:5975"
       ],
       "suggested": "fetchElwVolatilityTrend",
       "proposal": "확장",
@@ -4918,7 +4918,7 @@
       "method": "fetchElwVolatilityTrend",
       "evidence": [
         "ts/src/spec/kis.json:105",
-        "ts/src/kis.ts:5979"
+        "ts/src/kis.ts:5975"
       ],
       "suggested": "fetchElwVolatilityTrend",
       "proposal": "확장",
@@ -4938,7 +4938,7 @@
       "method": "fetchElwVolatilityTicks",
       "evidence": [
         "ts/src/spec/kis.json:108",
-        "ts/src/kis.ts:6728"
+        "ts/src/kis.ts:6724"
       ],
       "suggested": "fetchElwVolatilityTrend",
       "proposal": "확장",
@@ -4958,10 +4958,10 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:89",
-        "ts/src/kis.ts:3389",
-        "ts/src/kis.ts:3145",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3388",
+        "ts/src/kis.ts:3144",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('elwVolume')",
       "proposal": "확장",
@@ -4980,7 +4980,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:272"
       ],
       "suggested": "watchEtfNav",
@@ -5001,7 +5001,7 @@
       "method": "fetchEtfConstituents",
       "evidence": [
         "ts/src/spec/kis.json:83",
-        "ts/src/kis.ts:5550"
+        "ts/src/kis.ts:5546"
       ],
       "suggested": "fetchEtfConstituents",
       "proposal": "확장",
@@ -5021,7 +5021,7 @@
       "method": "fetchEtfPrice",
       "evidence": [
         "ts/src/spec/kis.json:81",
-        "ts/src/kis.ts:5488"
+        "ts/src/kis.ts:5484"
       ],
       "suggested": "fetchTicker",
       "proposal": "params 확대",
@@ -5041,7 +5041,7 @@
       "method": "fetchEtfOrderBook",
       "evidence": [
         "ts/src/spec/kis.json:82",
-        "ts/src/kis.ts:5534"
+        "ts/src/kis.ts:5530"
       ],
       "suggested": "fetchEtfOrderBook",
       "proposal": "확장",
@@ -5061,7 +5061,7 @@
       "method": "fetchEtfNavDailyTrend",
       "evidence": [
         "ts/src/spec/kis.json:85",
-        "ts/src/kis.ts:5637"
+        "ts/src/kis.ts:5633"
       ],
       "suggested": "fetchEtfNavTrend",
       "proposal": "확장",
@@ -5081,7 +5081,7 @@
       "method": "fetchEtfNavMinuteTrend",
       "evidence": [
         "ts/src/spec/kis.json:86",
-        "ts/src/kis.ts:5655"
+        "ts/src/kis.ts:5651"
       ],
       "suggested": "fetchEtfNavTrend",
       "proposal": "확장",
@@ -5101,7 +5101,7 @@
       "method": "fetchEtfNavComparison",
       "evidence": [
         "ts/src/spec/kis.json:84",
-        "ts/src/kis.ts:5596"
+        "ts/src/kis.ts:5592"
       ],
       "suggested": "fetchEtfNavTrend",
       "proposal": "확장",
@@ -5120,7 +5120,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:428"
       ],
       "suggested": "watchOrderBook",
@@ -5140,7 +5140,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:435"
       ],
       "suggested": "watchTrades",
@@ -5160,7 +5160,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:448"
       ],
       "suggested": "watchMyTrades",
@@ -5181,7 +5181,7 @@
       "method": "fetchOverseasFuturesTrend",
       "evidence": [
         "ts/src/spec/kis.json:131",
-        "ts/src/kis.ts:6431"
+        "ts/src/kis.ts:6427"
       ],
       "suggested": "fetchOHLCV",
       "proposal": "params 확대",
@@ -5201,7 +5201,7 @@
       "method": "fetchOverseasFuturesOrderBook",
       "evidence": [
         "ts/src/spec/kis.json:125",
-        "ts/src/kis.ts:6356"
+        "ts/src/kis.ts:6352"
       ],
       "suggested": "fetchOrderBook",
       "proposal": "params 확대",
@@ -5221,7 +5221,7 @@
       "method": "fetchOverseasDerivativeOrdersToday",
       "evidence": [
         "ts/src/spec/kis.json:167",
-        "ts/src/kis.ts:7052"
+        "ts/src/kis.ts:7048"
       ],
       "suggested": "fetchOrders",
       "proposal": "params 확대",
@@ -5241,7 +5241,7 @@
       "method": "fetchOverseasDerivativeFills",
       "evidence": [
         "ts/src/spec/kis.json:168",
-        "ts/src/kis.ts:7063"
+        "ts/src/kis.ts:7059"
       ],
       "suggested": "fetchMyTrades",
       "proposal": "params 확대",
@@ -5261,7 +5261,7 @@
       "method": "fetchOverseasDerivativeOrders",
       "evidence": [
         "ts/src/spec/kis.json:169",
-        "ts/src/kis.ts:7074"
+        "ts/src/kis.ts:7070"
       ],
       "suggested": "fetchOrders",
       "proposal": "params 확대",
@@ -5281,7 +5281,7 @@
       "method": "fetchOverseasDerivativeDeposit",
       "evidence": [
         "ts/src/spec/kis.json:170",
-        "ts/src/kis.ts:7094"
+        "ts/src/kis.ts:7090"
       ],
       "suggested": "fetchBalance",
       "proposal": "params 확대",
@@ -5301,7 +5301,7 @@
       "method": "fetchOverseasDerivativePeriodPnl",
       "evidence": [
         "ts/src/spec/kis.json:171",
-        "ts/src/kis.ts:7114"
+        "ts/src/kis.ts:7110"
       ],
       "suggested": "fetchPeriodProfit",
       "proposal": "확장",
@@ -5321,7 +5321,7 @@
       "method": "fetchOverseasDerivativeTransactions",
       "evidence": [
         "ts/src/spec/kis.json:172",
-        "ts/src/kis.ts:7125"
+        "ts/src/kis.ts:7121"
       ],
       "suggested": "fetchLedger",
       "proposal": "통합",
@@ -5341,7 +5341,7 @@
       "method": "fetchOverseasFuturesQuote",
       "evidence": [
         "ts/src/spec/kis.json:119",
-        "ts/src/kis.ts:6297"
+        "ts/src/kis.ts:6293"
       ],
       "suggested": "fetchTicker",
       "proposal": "params 확대",
@@ -5361,7 +5361,7 @@
       "method": "fetchOverseasDerivativeOrderable",
       "evidence": [
         "ts/src/spec/kis.json:173",
-        "ts/src/kis.ts:7141"
+        "ts/src/kis.ts:7137"
       ],
       "suggested": "fetchBuyingPower",
       "proposal": "확장",
@@ -5381,7 +5381,7 @@
       "method": "fetchOverseasFuturesTrend",
       "evidence": [
         "ts/src/spec/kis.json:134",
-        "ts/src/kis.ts:6431"
+        "ts/src/kis.ts:6427"
       ],
       "suggested": "fetchOHLCV",
       "proposal": "params 확대",
@@ -5401,7 +5401,7 @@
       "method": "fetchOverseasOptionTrend",
       "evidence": [
         "ts/src/spec/kis.json:126",
-        "ts/src/kis.ts:6460"
+        "ts/src/kis.ts:6456"
       ],
       "suggested": "fetchOverseasOptionTrend",
       "proposal": "확장",
@@ -5421,7 +5421,7 @@
       "method": "fetchOverseasDerivativePositions",
       "evidence": [
         "ts/src/spec/kis.json:174",
-        "ts/src/kis.ts:7157"
+        "ts/src/kis.ts:7153"
       ],
       "suggested": "fetchPositions",
       "proposal": "통합",
@@ -5441,7 +5441,7 @@
       "method": "fetchOverseasFuturesOpenInterest",
       "evidence": [
         "ts/src/spec/kis.json:129",
-        "ts/src/kis.ts:6412"
+        "ts/src/kis.ts:6408"
       ],
       "suggested": "fetchOpenInterestHistory",
       "proposal": "통합",
@@ -5461,7 +5461,7 @@
       "method": "fetchOverseasDerivativeMargin",
       "evidence": [
         "ts/src/spec/kis.json:175",
-        "ts/src/kis.ts:7171"
+        "ts/src/kis.ts:7167"
       ],
       "suggested": "fetchMarginDetail",
       "proposal": "확장",
@@ -5481,7 +5481,7 @@
       "method": "fetchOverseasDerivativeMarketHours",
       "evidence": [
         "ts/src/spec/kis.json:128",
-        "ts/src/kis.ts:6377"
+        "ts/src/kis.ts:6373"
       ],
       "suggested": "fetchMarketTime",
       "proposal": "확장",
@@ -5501,7 +5501,7 @@
       "method": "fetchOverseasFuturesTrend",
       "evidence": [
         "ts/src/spec/kis.json:133",
-        "ts/src/kis.ts:6431"
+        "ts/src/kis.ts:6427"
       ],
       "suggested": "fetchOHLCV",
       "proposal": "params 확대",
@@ -5521,7 +5521,7 @@
       "method": "fetchOverseasOptionOrderBook",
       "evidence": [
         "ts/src/spec/kis.json:127",
-        "ts/src/kis.ts:6365"
+        "ts/src/kis.ts:6361"
       ],
       "suggested": "fetchOrderBook",
       "proposal": "params 확대",
@@ -5541,7 +5541,7 @@
       "method": "fetchOverseasOptionTrend",
       "evidence": [
         "ts/src/spec/kis.json:136",
-        "ts/src/kis.ts:6460"
+        "ts/src/kis.ts:6456"
       ],
       "suggested": "fetchOHLCV",
       "proposal": "params 확대",
@@ -5561,7 +5561,7 @@
       "method": "fetchOverseasOptionDetail",
       "evidence": [
         "ts/src/spec/kis.json:122",
-        "ts/src/kis.ts:6324"
+        "ts/src/kis.ts:6320"
       ],
       "suggested": "fetchOption",
       "proposal": "통합",
@@ -5581,7 +5581,7 @@
       "method": "fetchOverseasOptionTrend",
       "evidence": [
         "ts/src/spec/kis.json:138",
-        "ts/src/kis.ts:6460"
+        "ts/src/kis.ts:6456"
       ],
       "suggested": "fetchOHLCV",
       "proposal": "params 확대",
@@ -5601,7 +5601,7 @@
       "method": "fetchOverseasOptionQuote",
       "evidence": [
         "ts/src/spec/kis.json:120",
-        "ts/src/kis.ts:6306"
+        "ts/src/kis.ts:6302"
       ],
       "suggested": "fetchTicker",
       "proposal": "params 확대",
@@ -5621,7 +5621,7 @@
       "method": "fetchOverseasOptionTrend",
       "evidence": [
         "ts/src/spec/kis.json:135",
-        "ts/src/kis.ts:6460"
+        "ts/src/kis.ts:6456"
       ],
       "suggested": "fetchTrades",
       "proposal": "통합",
@@ -5641,7 +5641,7 @@
       "method": "fetchOverseasOptionTrend",
       "evidence": [
         "ts/src/spec/kis.json:137",
-        "ts/src/kis.ts:6460"
+        "ts/src/kis.ts:6456"
       ],
       "suggested": "fetchOHLCV",
       "proposal": "params 확대",
@@ -5661,7 +5661,7 @@
       "method": "createOverseasDerivativeOrder",
       "evidence": [
         "ts/src/spec/kis.json:299",
-        "ts/src/kis.ts:7364"
+        "ts/src/kis.ts:7360"
       ],
       "suggested": "createOrder",
       "proposal": "params 확대",
@@ -5680,7 +5680,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:441"
       ],
       "suggested": "watchOrders",
@@ -5701,8 +5701,8 @@
       "method": "cancelOverseasDerivativeOrder",
       "evidence": [
         "ts/src/spec/kis.json:300",
-        "ts/src/kis.ts:7378",
-        "ts/src/kis.ts:7389"
+        "ts/src/kis.ts:7374",
+        "ts/src/kis.ts:7385"
       ],
       "suggested": "editOrder, cancelOrder",
       "proposal": "통합",
@@ -5722,7 +5722,7 @@
       "method": "fetchOverseasFuturesContracts",
       "evidence": [
         "ts/src/spec/kis.json:123",
-        "ts/src/kis.ts:6346"
+        "ts/src/kis.ts:6342"
       ],
       "suggested": "fetchContractDetail",
       "proposal": "확장",
@@ -5742,7 +5742,7 @@
       "method": "fetchOverseasOptionContracts",
       "evidence": [
         "ts/src/spec/kis.json:124",
-        "ts/src/kis.ts:6351"
+        "ts/src/kis.ts:6347"
       ],
       "suggested": "fetchContractDetail",
       "proposal": "확장",
@@ -5762,7 +5762,7 @@
       "method": "fetchOverseasFuturesDetail",
       "evidence": [
         "ts/src/spec/kis.json:121",
-        "ts/src/kis.ts:6315"
+        "ts/src/kis.ts:6311"
       ],
       "suggested": "fetchContractDetail",
       "proposal": "확장",
@@ -5782,7 +5782,7 @@
       "method": "fetchOverseasFuturesTrend",
       "evidence": [
         "ts/src/spec/kis.json:130",
-        "ts/src/kis.ts:6431"
+        "ts/src/kis.ts:6427"
       ],
       "suggested": "fetchTrades",
       "proposal": "통합",
@@ -5802,7 +5802,7 @@
       "method": "fetchOverseasFuturesTrend",
       "evidence": [
         "ts/src/spec/kis.json:132",
-        "ts/src/kis.ts:6431"
+        "ts/src/kis.ts:6427"
       ],
       "suggested": "fetchOHLCV",
       "proposal": "params 확대",
@@ -5822,7 +5822,7 @@
       "method": "fetchOverseasAlgoOrders",
       "evidence": [
         "ts/src/spec/kis.json:279",
-        "ts/src/kis.ts:9632"
+        "ts/src/kis.ts:9628"
       ],
       "suggested": "fetchAlgoOrderIds",
       "proposal": "확장",
@@ -5841,7 +5841,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:454"
       ],
       "suggested": "watchOrderBook",
@@ -5862,7 +5862,7 @@
       "method": "fetchBreakingNewsTitles",
       "evidence": [
         "ts/src/spec/kis.json:247",
-        "ts/src/kis.ts:8921"
+        "ts/src/kis.ts:8917"
       ],
       "suggested": "fetchNews",
       "proposal": "확장",
@@ -5881,7 +5881,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:124"
       ],
       "suggested": "watchMyTrades",
@@ -5902,8 +5902,8 @@
       "method": "fetchOverseasLoanableStocks",
       "evidence": [
         "ts/src/spec/kis.json:250",
-        "ts/src/kis.ts:9018",
-        "ts/src/kis.ts:3080"
+        "ts/src/kis.ts:9014",
+        "ts/src/kis.ts:3079"
       ],
       "suggested": "fetchLoanableStocks",
       "proposal": "확장",
@@ -5923,7 +5923,7 @@
       "method": "fetchSettlementDates",
       "evidence": [
         "ts/src/spec/kis.json:246",
-        "ts/src/kis.ts:8898"
+        "ts/src/kis.ts:8894"
       ],
       "suggested": "fetchSettlementDates",
       "proposal": "확장",
@@ -5942,7 +5942,7 @@
       "status": "integrated",
       "method": "fetchOHLCV",
       "evidence": [
-        "ts/src/kis.ts:4596",
+        "ts/src/kis.ts:4595",
         "ts/src/kis/kis-candle-service.ts:302"
       ],
       "suggested": null,
@@ -5963,7 +5963,7 @@
       "method": "createDaytimeOrder",
       "evidence": [
         "ts/src/spec/kis.json:293",
-        "ts/src/kis.ts:7416"
+        "ts/src/kis.ts:7412"
       ],
       "suggested": "createOrder",
       "proposal": "params 확대",
@@ -5983,8 +5983,8 @@
       "method": "cancelDaytimeOrder",
       "evidence": [
         "ts/src/spec/kis.json:294",
-        "ts/src/kis.ts:7428",
-        "ts/src/kis.ts:7434"
+        "ts/src/kis.ts:7424",
+        "ts/src/kis.ts:7430"
       ],
       "suggested": "cancelOrder, editOrder",
       "proposal": "params 확대",
@@ -6003,7 +6003,7 @@
       "status": "extended",
       "method": "createRealtimeStream",
       "evidence": [
-        "ts/src/kis.ts:3933",
+        "ts/src/kis.ts:3932",
         "ts/src/kis/kis-realtime-columns.ts:468"
       ],
       "suggested": "watchOrderBook",
@@ -6043,7 +6043,7 @@
       "method": "fetchOverseasMarginByCurrency",
       "evidence": [
         "ts/src/spec/kis.json:280",
-        "ts/src/kis.ts:9657"
+        "ts/src/kis.ts:9653"
       ],
       "suggested": "fetchForeignMargin",
       "proposal": "확장",
@@ -6063,8 +6063,8 @@
       "method": "fetchOverseasIndustries",
       "evidence": [
         "ts/src/spec/kis.json:244",
-        "ts/src/kis.ts:8856",
-        "ts/src/kis.ts:8610"
+        "ts/src/kis.ts:8852",
+        "ts/src/kis.ts:8606"
       ],
       "suggested": "fetchIndustryPrices",
       "proposal": "확장",
@@ -6084,8 +6084,8 @@
       "method": "fetchOverseasIndustryStocks",
       "evidence": [
         "ts/src/spec/kis.json:245",
-        "ts/src/kis.ts:8874",
-        "ts/src/kis.ts:8610"
+        "ts/src/kis.ts:8870",
+        "ts/src/kis.ts:8606"
       ],
       "suggested": "fetchIndustryPrices",
       "proposal": "확장",
@@ -6105,7 +6105,7 @@
       "method": "fetchOverseasAlgoFills",
       "evidence": [
         "ts/src/spec/kis.json:150",
-        "ts/src/kis.ts:6789"
+        "ts/src/kis.ts:6785"
       ],
       "suggested": "fetchAlgoExecutions",
       "proposal": "확장",
@@ -6125,8 +6125,8 @@
       "method": "fetchOverseasOrderBook",
       "evidence": [
         "ts/src/spec/kis.json:237",
-        "ts/src/kis.ts:8621",
-        "ts/src/kis.ts:8602"
+        "ts/src/kis.ts:8617",
+        "ts/src/kis.ts:8598"
       ],
       "suggested": "fetchOrderBook",
       "proposal": "params 확대",
@@ -6145,7 +6145,7 @@
       "status": "integrated",
       "method": "fetchBalance",
       "evidence": [
-        "ts/src/kis.ts:4682"
+        "ts/src/kis.ts:4681"
       ],
       "suggested": null,
       "proposal": null,
@@ -6164,7 +6164,7 @@
       "status": "integrated",
       "method": "fetchOrders",
       "evidence": [
-        "ts/src/kis.ts:10520"
+        "ts/src/kis.ts:10549"
       ],
       "suggested": null,
       "proposal": null,
@@ -6184,7 +6184,7 @@
       "method": "fetchGlobalOHLCV",
       "evidence": [
         "ts/src/spec/kis.json:241",
-        "ts/src/kis.ts:8761"
+        "ts/src/kis.ts:8757"
       ],
       "suggested": "fetchIndexOHLCV",
       "proposal": "통합",
@@ -6203,7 +6203,7 @@
       "status": "integrated",
       "method": "fetchOpenOrders",
       "evidence": [
-        "ts/src/kis.ts:10409"
+        "ts/src/kis.ts:10438"
       ],
       "suggested": null,
       "proposal": null,
@@ -6223,7 +6223,7 @@
       "method": "fetchOverseasSettlementBalance",
       "evidence": [
         "ts/src/spec/kis.json:281",
-        "ts/src/kis.ts:9683"
+        "ts/src/kis.ts:9679"
       ],
       "suggested": "fetchSettlementBalance",
       "proposal": "확장",
@@ -6243,7 +6243,7 @@
       "method": "fetchOverseasRealizedPnl",
       "evidence": [
         "ts/src/spec/kis.json:282",
-        "ts/src/kis.ts:9736"
+        "ts/src/kis.ts:9732"
       ],
       "suggested": "fetchPeriodProfit",
       "proposal": "확장",
@@ -6263,7 +6263,7 @@
       "method": "fetchOverseasTransactions",
       "evidence": [
         "ts/src/spec/kis.json:283",
-        "ts/src/kis.ts:9786"
+        "ts/src/kis.ts:9782"
       ],
       "suggested": "fetchLedger",
       "proposal": "통합",
@@ -6282,7 +6282,7 @@
       "status": "integrated",
       "method": "fetchBalance",
       "evidence": [
-        "ts/src/kis.ts:4696"
+        "ts/src/kis.ts:4695"
       ],
       "suggested": null,
       "proposal": null,
@@ -6302,7 +6302,7 @@
       "method": "fetchOverseasBuyableAmount",
       "evidence": [
         "ts/src/spec/kis.json:284",
-        "ts/src/kis.ts:9835"
+        "ts/src/kis.ts:9831"
       ],
       "suggested": "fetchBuyingPower",
       "proposal": "확장",
@@ -6322,8 +6322,8 @@
       "method": "fetchOverseasScreener",
       "evidence": [
         "ts/src/spec/kis.json:249",
-        "ts/src/kis.ts:8984",
-        "ts/src/kis.ts:3065"
+        "ts/src/kis.ts:8980",
+        "ts/src/kis.ts:3064"
       ],
       "suggested": "fetchScreenerResult",
       "proposal": "확장",
@@ -6343,7 +6343,7 @@
       "method": "fetchGlobalMinuteBars",
       "evidence": [
         "ts/src/spec/kis.json:242",
-        "ts/src/kis.ts:8799"
+        "ts/src/kis.ts:8795"
       ],
       "suggested": "fetchIndexOHLCV",
       "proposal": "통합",
@@ -6363,8 +6363,8 @@
       "method": "fetchOverseasMinuteOHLCV",
       "evidence": [
         "ts/src/spec/kis.json:243",
-        "ts/src/kis.ts:8827",
-        "ts/src/kis.ts:8602"
+        "ts/src/kis.ts:8823",
+        "ts/src/kis.ts:8598"
       ],
       "suggested": "fetchOHLCV",
       "proposal": "params 확대",
@@ -6384,10 +6384,10 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:227",
-        "ts/src/kis.ts:3356",
-        "ts/src/kis.ts:3085",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3355",
+        "ts/src/kis.ts:3084",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('overseasMarketCap')",
       "proposal": "확장",
@@ -6407,11 +6407,11 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:228",
-        "ts/src/kis.ts:3358",
-        "ts/src/kis.ts:3360",
-        "ts/src/kis.ts:3085",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3357",
+        "ts/src/kis.ts:3359",
+        "ts/src/kis.ts:3084",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('overseasNewHighLow')",
       "proposal": "확장",
@@ -6431,7 +6431,7 @@
       "method": "fetchOverseasNewsTitles",
       "evidence": [
         "ts/src/spec/kis.json:248",
-        "ts/src/kis.ts:8950"
+        "ts/src/kis.ts:8946"
       ],
       "suggested": "fetchNews",
       "proposal": "확장",
@@ -6450,7 +6450,7 @@
       "status": "integrated",
       "method": "createOrder",
       "evidence": [
-        "ts/src/kis.ts:10172"
+        "ts/src/kis.ts:10168"
       ],
       "suggested": null,
       "proposal": null,
@@ -6470,7 +6470,7 @@
       "method": "createOverseasReservedOrder",
       "evidence": [
         "ts/src/spec/kis.json:295",
-        "ts/src/kis.ts:7454"
+        "ts/src/kis.ts:7450"
       ],
       "suggested": "createReservedOrder",
       "proposal": "확장",
@@ -6490,7 +6490,7 @@
       "method": "cancelOverseasReservedOrder",
       "evidence": [
         "ts/src/spec/kis.json:296",
-        "ts/src/kis.ts:7475"
+        "ts/src/kis.ts:7471"
       ],
       "suggested": "cancelReservedOrder",
       "proposal": "확장",
@@ -6510,7 +6510,7 @@
       "method": "fetchOverseasReservedOrders",
       "evidence": [
         "ts/src/spec/kis.json:285",
-        "ts/src/kis.ts:9867"
+        "ts/src/kis.ts:9863"
       ],
       "suggested": "fetchReservedOrders",
       "proposal": "확장",
@@ -6529,8 +6529,8 @@
       "status": "integrated",
       "method": "cancelOrder",
       "evidence": [
-        "ts/src/kis.ts:10229",
-        "ts/src/kis.ts:10307"
+        "ts/src/kis.ts:10253",
+        "ts/src/kis.ts:10337"
       ],
       "suggested": "editOrder",
       "proposal": "통합",
@@ -6550,7 +6550,7 @@
       "method": "fetchOverseasCorporateActions",
       "evidence": [
         "ts/src/spec/kis.json:251",
-        "ts/src/kis.ts:9057"
+        "ts/src/kis.ts:9053"
       ],
       "suggested": "fetchCorporateActions",
       "proposal": "확장",
@@ -6569,7 +6569,7 @@
       "status": "integrated",
       "method": "fetchTicker",
       "evidence": [
-        "ts/src/kis.ts:4428"
+        "ts/src/kis.ts:4427"
       ],
       "suggested": null,
       "proposal": null,
@@ -6589,7 +6589,7 @@
       "method": "fetchOverseasTickers",
       "evidence": [
         "ts/src/spec/kis.json:238",
-        "ts/src/kis.ts:8644"
+        "ts/src/kis.ts:8640"
       ],
       "suggested": "fetchOverseasTickers",
       "proposal": "확장",
@@ -6609,8 +6609,8 @@
       "method": "fetchOverseasStockDetail",
       "evidence": [
         "ts/src/spec/kis.json:239",
-        "ts/src/kis.ts:8678",
-        "ts/src/kis.ts:8602"
+        "ts/src/kis.ts:8674",
+        "ts/src/kis.ts:8598"
       ],
       "suggested": "fetchTicker",
       "proposal": "params 확대",
@@ -6630,11 +6630,11 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:229",
-        "ts/src/kis.ts:3362",
-        "ts/src/kis.ts:3364",
-        "ts/src/kis.ts:3085",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3361",
+        "ts/src/kis.ts:3363",
+        "ts/src/kis.ts:3084",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('overseasPriceFluct')",
       "proposal": "확장",
@@ -6654,8 +6654,8 @@
       "method": "fetchOverseasTradeTicks",
       "evidence": [
         "ts/src/spec/kis.json:240",
-        "ts/src/kis.ts:8727",
-        "ts/src/kis.ts:8602"
+        "ts/src/kis.ts:8723",
+        "ts/src/kis.ts:8598"
       ],
       "suggested": "fetchTrades",
       "proposal": "통합",
@@ -6675,8 +6675,8 @@
       "method": "fetchOverseasRights",
       "evidence": [
         "ts/src/spec/kis.json:252",
-        "ts/src/kis.ts:9099",
-        "ts/src/kis.ts:3075"
+        "ts/src/kis.ts:9095",
+        "ts/src/kis.ts:3074"
       ],
       "suggested": "fetchCorporateActions",
       "proposal": "확장",
@@ -6696,8 +6696,8 @@
       "method": "fetchOverseasProductInfo",
       "evidence": [
         "ts/src/spec/kis.json:253",
-        "ts/src/kis.ts:9125",
-        "ts/src/kis.ts:3070"
+        "ts/src/kis.ts:9121",
+        "ts/src/kis.ts:3069"
       ],
       "suggested": "fetchInstrumentInfo",
       "proposal": "확장",
@@ -6717,10 +6717,10 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:233",
-        "ts/src/kis.ts:3374",
-        "ts/src/kis.ts:3085",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3373",
+        "ts/src/kis.ts:3084",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('overseasTradeGrowth')",
       "proposal": "확장",
@@ -6740,10 +6740,10 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:232",
-        "ts/src/kis.ts:3372",
-        "ts/src/kis.ts:3085",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3371",
+        "ts/src/kis.ts:3084",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('overseasTradeAmount')",
       "proposal": "확장",
@@ -6763,10 +6763,10 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:234",
-        "ts/src/kis.ts:3376",
-        "ts/src/kis.ts:3085",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3375",
+        "ts/src/kis.ts:3084",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('overseasTradeTurnover')",
       "proposal": "확장",
@@ -6786,10 +6786,10 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:231",
-        "ts/src/kis.ts:3370",
-        "ts/src/kis.ts:3085",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3369",
+        "ts/src/kis.ts:3084",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('overseasVolume')",
       "proposal": "확장",
@@ -6809,11 +6809,11 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:230",
-        "ts/src/kis.ts:3366",
-        "ts/src/kis.ts:3368",
-        "ts/src/kis.ts:3085",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3365",
+        "ts/src/kis.ts:3367",
+        "ts/src/kis.ts:3084",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('overseasUpdownRate')",
       "proposal": "확장",
@@ -6833,10 +6833,10 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:235",
-        "ts/src/kis.ts:3378",
-        "ts/src/kis.ts:3085",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3377",
+        "ts/src/kis.ts:3084",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('overseasVolumePower')",
       "proposal": "확장",
@@ -6856,10 +6856,10 @@
       "method": "fetchRankings",
       "evidence": [
         "ts/src/spec/kis.json:236",
-        "ts/src/kis.ts:3380",
-        "ts/src/kis.ts:3085",
-        "ts/src/kis.ts:9952",
-        "ts/src/kis.ts:9965"
+        "ts/src/kis.ts:3379",
+        "ts/src/kis.ts:3084",
+        "ts/src/kis.ts:9948",
+        "ts/src/kis.ts:9961"
       ],
       "suggested": "fetchRanking('overseasVolumeSurge')",
       "proposal": "확장",
@@ -7321,8 +7321,8 @@
     "미국 일봉, 주봉, 월봉이 비어 있으면 한국투자증권 API로 다시 받습니다.",
     "통합 `fetchOrderBook`은 미국 호가를 조회하지 않고, 통합 `fetchOHLCV`는 미국 분봉을 야후 파이낸스로 받습니다. KIS 원본 1호가와 분봉은 `fetchOverseasOrderBook`과 `fetchOverseasMinuteOHLCV`가 줍니다.",
     "잔고와 미체결, 주문체결 조회는 연속조회(`tr_cont`)로 10쪽까지 받습니다. 그보다 많으면 일부만 돌려주지 않고 `BadResponse`를 던집니다.",
-    "국내 정규장 주문과 취소는 구형 TR ID(`TTTC0801U`, `TTTC0802U`, `TTTC0803U`)를 씁니다.",
-    "2026-12-23 전체 API 문서는 이 구형 주문 TR ID가 사전 고지 없이 막힐 수 있다며 새 TR ID(`TTTC0011U`, `TTTC0012U`, `TTTC0013U`)를 쓰라고 안내합니다. 서버가 지금도 받는지는 확인 불가입니다.",
+    "국내 정규장 주문(`TTTC0011U`, `TTTC0012U`)과 정정·취소(`TTTC0013U`)는 새 TR ID로 보냅니다. 실계좌와 모의투자 호출로는 아직 확인하지 못했습니다.",
+    "국내 정정·취소는 원주문의 거래소 구분을 함께 보내야 해서 실전에서 미체결 조회를 한 번 먼저 합니다. 원주문을 찾지 못하면 경고 로그를 남기고 `KRX`로 보내므로, SOR·NXT 주문이면 거절될 수 있습니다. `params.EXCG_ID_DVSN_CD`를 주면 조회하지 않습니다.",
     "국내 정정취소 가능 주문 조회의 모의투자 TR ID(`VTTC8036R`)는 공식 예제에 없습니다.",
     "해외 미체결 조회는 모의투자에서 `NotSupported`를 던집니다. 서버 응답으로 확인한 결과인지는 확인 불가입니다.",
     "3개월 이전 체결 조회(`CTSC9215R`)를 지원하지 않습니다.",
