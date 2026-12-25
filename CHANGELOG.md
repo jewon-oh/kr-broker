@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-26
+
+### 고침
+
+- 2027-01-04 연초 개장일의 한국 정규장을 10:00~15:30으로 판정합니다(시초가 동시호가 09:30, 종가 동시호가 15:20). 예전에는 09:00에 열린 것으로 봤습니다. 출처는 [한국거래소 KIND 공지(2026-12-16)](https://kind.krx.co.kr/external/2026/12/17/000119/20261216003059/99303.htm)입니다. 넥스트레이드 세션(`getNxtSession`)은 평소 시각 그대로이고, 그날의 넥스트레이드 시각은 공지로 확인하지 못했습니다. Python 판도 같습니다.
+- 2027-11-26 미국 정규장을 13:00 ET 마감으로 판정합니다. 출처는 [NYSE Group 공지(2026-12-22)](https://ir.theice.com/press/news-details/2026/NYSE-Group-Announces-2027-2028-and-2029-Holiday-and-Early-Closings-Calendar/default.aspx)입니다. Python 판도 같습니다.
+
 ## [0.12.0] - 2026-12-25
 
 ### 바뀜
@@ -419,7 +426,8 @@
 - ccxt식 통합 자료 구조(`Market`, `Ticker`, `Order`, `Trade`, `Balances`)와 오류 계층(`ExchangeError` 계열)을 따랐고, 주문 접수 여부를 모를 때 던지는 `OrderOutcomeUnknown`을 추가했습니다.
 - 증권사 캘린더 API로 받는 휴장일, 토큰 발급 잠금, 증권사별 호출 한도를 넣었습니다.
 
-[Unreleased]: https://github.com/jewon-oh/kr-broker/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/jewon-oh/kr-broker/compare/v0.12.1...HEAD
+[0.12.1]: https://github.com/jewon-oh/kr-broker/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/jewon-oh/kr-broker/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/jewon-oh/kr-broker/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/jewon-oh/kr-broker/compare/v0.9.0...v0.10.0

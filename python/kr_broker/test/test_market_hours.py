@@ -318,8 +318,27 @@ def test_krx_csat_day_order_gate_and_auction_reason() -> None:
     assert get_nxt_session(_csat(15, 30)) == 'after-market'
 
 
+def test_krx_2027_first_trading_day_opens_at_ten() -> None:
+    def at(hour: int, minute: int = 0) -> int:
+        return utc(2027, 1, 4, hour - 9, minute)
+
+    session = krx_regular_session_of('20270104')
+    assert (session['preAuctionMin'], session['openMin'], session['closingAuctionMin'], session['closeMin']) == (9 * 60 + 30, 10 * 60, 15 * 60 + 20, 15 * 60 + 30)
+    assert '연초' in session['special']
+    assert check_krx_trading_hours_at(at(9, 30))['reason'] == '장 개장 전 (현재: 9:30 KST, 개장: 10:00)'
+    assert check_krx_trading_hours_at(at(10, 0)) == {'tradable': True}
+    assert check_krx_trading_hours_at(at(15, 29)) == {'tradable': True}
+    assert check_krx_trading_hours_at(at(15, 30))['reason'] == '장 마감 (현재: 15:30 KST, 마감: 15:30)'
+
+
+def test_us_early_close_2027() -> None:
+    assert us_regular_session_of('20271126')['closeMin'] == 13 * 60
+    assert get_us_market_phase(utc(2027, 11, 26, 17, 59)) == 'closing-auction'
+    assert get_us_market_phase(utc(2027, 11, 26, 18, 0)) == 'closed'
+
+
 def test_us_early_close_days() -> None:
-    assert sorted(US_EARLY_CLOSE_DAYS) == ['20261127', '20261224']
+    assert sorted(US_EARLY_CLOSE_DAYS) == ['20261127', '20261224', '20271126']
     session = us_regular_session_of('20261127')
     assert (session['openMin'], session['closingAuctionMin'], session['closeMin']) == (9 * 60 + 30, 12 * 60 + 50, 13 * 60)
     assert 'earlyClose' in session

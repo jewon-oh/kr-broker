@@ -344,3 +344,24 @@ describe('특수 거래일 — 2026-11-19(목) 수능일은 개장과 마감이 
         expect(getNxtSession(csat(15, 30))).toBe('after-market');
     });
 });
+
+describe('특수 거래일 — 2027-01-04(월) 연초 개장일은 개장만 한 시간 늦다(10:00~15:30)', () => {
+    /** 2027-01-04(월) KST 시:분. */
+    const newYear = (hour: number, minute = 0, second = 0) => new Date(Date.UTC(2027, 0, 4, hour - 9, minute, second));
+
+    it('표에 연초 개장일이 있고 개장만 늦다', () => {
+        expect(krxRegularSessionOf('20270104')).toMatchObject({ preAuctionMin: 9 * 60 + 30, openMin: 10 * 60, closingAuctionMin: 15 * 60 + 20, closeMin: 15 * 60 + 30 });
+        expect(krxRegularSessionOf('20270104').special).toMatch(/연초/);
+    });
+
+    it('09:30 은 닫혀 있고 10:00 에 열리며 15:30 에 닫힌다', () => {
+        expect(checkKRXTradingHoursAt(newYear(9, 30)).reason).toBe('장 개장 전 (현재: 9:30 KST, 개장: 10:00)');
+        expect(checkKRXTradingHoursAt(newYear(9, 59, 59)).tradable).toBe(false);
+        expect(checkKRXTradingHoursAt(newYear(10, 0))).toEqual({ tradable: true });
+        expect(checkKRXTradingHoursAt(newYear(15, 29, 59))).toEqual({ tradable: true });
+        expect(checkKRXTradingHoursAt(newYear(15, 30)).reason).toBe('장 마감 (현재: 15:30 KST, 마감: 15:30)');
+        expect(getKrxMarketPhase(newYear(9, 30))).toBe('pre-auction');
+        expect(getKrxMarketPhase(newYear(15, 20))).toBe('closing-auction');
+        expect(getTimeUntilKrxOpen(newYear(9, 30)) / MS_HOUR).toBeCloseTo(0.5, 5);
+    });
+});
