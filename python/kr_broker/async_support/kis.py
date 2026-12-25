@@ -122,11 +122,10 @@ CALENDAR_TTL_MS = 12 * 60 * 60 * 1000
 SIDE_CODE_SELL = '01'
 SIDE_CODE_BUY = '02'
 
-# 국내 주문 TR ID(실전, 모의). 확장세션(NXT)은 거래소 구분(`EXCG_ID_DVSN_CD`)을 받는 신형을 쓴다.
-DOMESTIC_ORDER_TR = {
-    'regular': {'buy': ('TTTC0802U', 'VTTC0802U'), 'sell': ('TTTC0801U', 'VTTC0801U')},
-    'extended': {'buy': ('TTTC0012U', 'VTTC0012U'), 'sell': ('TTTC0011U', 'VTTC0011U')},
-}
+# 국내 주문 TR ID(실전, 모의). 거래소 구분(`EXCG_ID_DVSN_CD`)을 함께 보낸다. 구형(`TTTC0801U`~`TTTC0803U`)은 사전 고지 없이 막힐 수 있어 쓰지 않는다.
+DOMESTIC_ORDER_TR = {'buy': ('TTTC0012U', 'VTTC0012U'), 'sell': ('TTTC0011U', 'VTTC0011U')}
+# 국내 정정·취소 TR ID.
+DOMESTIC_ORDER_CHANGE_TR = 'TTTC0013U'
 
 # 해외 주문 TR ID. 앞에 실전 접두사 `T` 를 붙여 쓰고 모의는 첫 글자를 `V` 로 바꾼다. 거래소마다 다르다.
 OVERSEAS_ORDER_TR = {
@@ -1947,17 +1946,17 @@ class kis(Exchange, ImplicitAPI):
         elif limit_price is None:
             limit_price = await self._extended_session_limit_price(instrument.symbol, side)
         buy = side == 'buy'
-        real_tr, demo_tr = DOMESTIC_ORDER_TR['extended' if extended else 'regular']['buy' if buy else 'sell']
+        real_tr, demo_tr = DOMESTIC_ORDER_TR['buy' if buy else 'sell']
         request = self.extend(self._account_params(), {
             'PDNO': instrument.code,
             'ORD_DVSN': KIS_ORDER_TYPE['LIMIT'] if limit_price is not None else KIS_ORDER_TYPE['MARKET'],
             'ORD_QTY': fn.js_string(quantity),
             'ORD_UNPR': fn.js_string(limit_price) if limit_price is not None else '0',
+            'EXCG_ID_DVSN_CD': 'SOR' if extended else 'KRX',  # SOR 은 KIS 최선집행 라우팅이다. NXT 에서 체결될 수 있다
+            'SLL_TYPE': '' if buy else '01',  # 매도유형: 01 일반매도(매수는 공란)
             'tr_id': self.tr(real_tr, demo_tr),
         })
         if extended:
-            request['EXCG_ID_DVSN_CD'] = 'SOR'  # KIS 최선집행 라우팅. NXT 에서 체결될 수 있다
-            request['SLL_TYPE'] = '' if buy else '01'  # 매도유형: 01 일반매도(매수는 공란)
             request['CNDT_PRIC'] = ''  # 조건가격(스톱지정가)은 쓰지 않는다
         response = await self.private_post_uapi_domestic_stock_v1_trading_order_cash(self._merge_kis_order_params('_create_domestic_order', request, params))
         return self._accepted_order(response, self._market_of(instrument), 'limit' if limit_price is not None else 'market', side, quantity,
@@ -1988,7 +1987,7 @@ class kis(Exchange, ImplicitAPI):
         if reason is not None:
             raise MarketClosed(reason)
         buy = side == 'buy'
-        real_tr, demo_tr = DOMESTIC_ORDER_TR['extended']['buy' if buy else 'sell']
+        real_tr, demo_tr = DOMESTIC_ORDER_TR['buy' if buy else 'sell']
         limit_price = price if priced else None
         request = self.extend(self._account_params(), {
             'PDNO': instrument.code,
@@ -2021,7 +2020,7 @@ class kis(Exchange, ImplicitAPI):
         self.check_order_arguments(None, type, side, quantity, price, params)
         await self._assert_domestic_session_open(side)
         buy = side == 'buy'
-        real_tr, demo_tr = DOMESTIC_ORDER_TR['extended']['buy' if buy else 'sell']
+        real_tr, demo_tr = DOMESTIC_ORDER_TR['buy' if buy else 'sell']
         request = self.extend(self._account_params(), {
             'PDNO': instrument.code,
             'ORD_DVSN': KIS_ORDER_TYPE['LIMIT'],
@@ -2165,20 +2164,23 @@ class kis(Exchange, ImplicitAPI):
         }), market)
 
     async def cancel_order(self, id: str, symbol: Str = None, params: Optional[Dict[str, Any]] = None) -> Order:
-        """주문 취소. 국내는 남은 수량 전체를 취소한다. 미국은 취소 수량이 필요해 미체결 조회에서 찾고, 모의투자처럼 조회할 수 없으면
+        """주문 취소. 국내는 남은 수량 전체를 취소한다. 원주문의 거래소(KRX·NXT·SOR)를 함께 보내야 해서 실전은 미체결 조회를 먼저 한 번 한다.
+        `params['EXCG_ID_DVSN_CD']` 를 주면 조회하지 않는다. 원주문을 찾지 못하면 경고를 남기고 `KRX` 로 보낸다. 미국은 취소 수량이 필요해 미체결 조회에서 찾고, 모의투자처럼 조회할 수 없으면
         `params['amount']` 로 넘긴다. 이미 체결되거나 취소된 주문은 KIS 가 오류로 거절한다."""
         instrument = None if symbol is None else self._instrument_of(symbol)
         if instrument is not None and instrument.overseas:
             return await self._cancel_overseas_order(id, instrument, params)
+        original = await self._original_order_fields(id, None if instrument is None else instrument.symbol, params)
         response = await self.private_post_uapi_domestic_stock_v1_trading_order_rvsecncl(self._merge_kis_order_params('cancel_order', self.extend(self._account_params(), {
-            'KRX_FWDG_ORD_ORGNO': self.safe_string(params, 'orderOrgNo', ''),
+            'KRX_FWDG_ORD_ORGNO': original['KRX_FWDG_ORD_ORGNO'],
             'ORGN_ODNO': id,
             'ORD_DVSN': KIS_ORDER_TYPE['LIMIT'],
             'RVSE_CNCL_DVSN_CD': '02',  # 취소
             'ORD_QTY': '0',  # 전량
             'ORD_UNPR': '0',
             'QTY_ALL_ORD_YN': 'Y',
-            'tr_id': self.tr('TTTC0803U'),
+            'EXCG_ID_DVSN_CD': original['EXCG_ID_DVSN_CD'],
+            'tr_id': self.tr(DOMESTIC_ORDER_CHANGE_TR),
         }), self.omit(params, 'orderOrgNo')))
         logger.info('[kis] 주문 취소 성공 (orderId=%s, symbol=%s)', id, symbol)
         return self.safe_order({'id': id, 'symbol': None if instrument is None else instrument.symbol, 'status': 'canceled', 'info': response},
@@ -2194,6 +2196,28 @@ class kis(Exchange, ImplicitAPI):
         if quantity is None:
             quantity = open_order.get('amount')
         return self.number_to_string(0 if quantity is None else quantity)
+
+    async def _original_order_fields(self, id: str, symbol: Str, params: Optional[Dict[str, Any]], known: Optional[Order] = None) -> Dict[str, Any]:
+        """국내 정정·취소 요청에 싣는 원주문 정보(조직번호와 거래소 구분). 거래소 구분을 비우면 KIS 가 `KRX` 로 처리하므로 SOR·NXT 주문은 원주문의 값을
+        보내야 한다. `params` 로 받은 값이 먼저이고, 없으면 원주문(`known` 또는 미체결 조회)에서 읽는다. 조회가 실패해도 취소를 막지 않고 `KRX` 로 보낸다.
+        모의투자는 `KRX` 만 있다."""
+        original = known
+        exchange = self.safe_string(params, 'EXCG_ID_DVSN_CD')
+        if exchange is None and not self.isSandboxModeEnabled:
+            reason: Any = None
+            if original is None:
+                try:
+                    open_orders = await self.fetch_open_orders(symbol, None, None, {'market': 'domestic'})
+                    original = next((order for order in open_orders if order.get('id') == id), None)
+                except Exception as error:
+                    reason = error
+            exchange = self.safe_string(None if original is None else original.get('info'), 'excg_id_dvsn_cd') or None
+            if exchange is None:
+                logger.warning('[kis] 원주문의 거래소를 확인하지 못해 KRX 로 정정·취소를 보낸다 (orderId=%s, symbol=%s): %s', id, symbol, reason)
+        org_no = self.safe_string(params, 'orderOrgNo')
+        if org_no is None:
+            org_no = self.safe_string(None if original is None else original.get('info'), 'ord_gno_brno', '')
+        return {'KRX_FWDG_ORD_ORGNO': org_no, 'EXCG_ID_DVSN_CD': 'KRX' if exchange is None else exchange}
 
     async def _cancel_overseas_order(self, id: str, instrument: KisInstrument, params: Optional[Dict[str, Any]]) -> Order:
         exchange = instrument.order_exchange
@@ -2226,7 +2250,7 @@ class kis(Exchange, ImplicitAPI):
         같을 때만 잔량 전부를 새 가격으로 정정한다. 수량을 바꾸는 조합은 정정 요청 없이 `NotSupported` 다. 주지 않으면 확인 없이 잔량 전부를
         정정한다(국내 `QTY_ALL_ORD_YN: 'Y'`). 국내 일부정정(`'N'`)은 `params['partial']` 이 참일 때만 보내고, 이때 `amount` 는 옮길 수량이다.
         반환 주문의 `amount` 는 정정 뒤 총수량(일부정정이면 옮긴 수량)이고, 확인하지 않은 값은 싣지 않는다.
-        국내는 KRX 정규장과 NXT 확장세션이 모두 닫혀 있으면, 미국은 정규장 밖이면 `MarketClosed` 다.
+        국내는 KRX 정규장과 NXT 확장세션이 모두 닫혀 있으면, 미국은 정규장 밖이면 `MarketClosed` 다. 국내는 `cancel_order` 처럼 원주문의 거래소를 찾아 함께 보낸다.
         조건 인자(`triggerPrice`, `stopPrice` 등)는 `create_order` 처럼 요청 없이 `NotSupported` 다. 본문에 합치면 조건 없이 가격만 바뀐다."""
         for key in CONDITIONAL_ORDER_PARAMS:
             if self.safe_value(params, key) is not None:
@@ -2243,17 +2267,21 @@ class kis(Exchange, ImplicitAPI):
             return await self._edit_overseas_order(id, instrument, price, amount, partial, params)
         self._assert_krx_tick_aligned(instrument, price, 'editOrder')
         await self._assert_domestic_edit_open()
+        open_order = None
         if not partial and amount is not None:
-            assert_whole_remaining_edit(self.id, id, amount, await self._find_open_order(instrument, id))
+            open_order = await self._find_open_order(instrument, id)
+            assert_whole_remaining_edit(self.id, id, amount, open_order)
+        original = await self._original_order_fields(id, instrument.symbol, params, open_order)
         response = await self.private_post_uapi_domestic_stock_v1_trading_order_rvsecncl(self._merge_kis_order_params('edit_order', self.extend(self._account_params(), {
-            'KRX_FWDG_ORD_ORGNO': self.safe_string(params, 'orderOrgNo', ''),
+            'KRX_FWDG_ORD_ORGNO': original['KRX_FWDG_ORD_ORGNO'],
             'ORGN_ODNO': id,
             'ORD_DVSN': KIS_ORDER_TYPE['LIMIT'],
             'RVSE_CNCL_DVSN_CD': '01',  # 정정
             'ORD_QTY': fn.js_string(amount) if partial else '0',
             'ORD_UNPR': fn.js_string(price),
             'QTY_ALL_ORD_YN': 'N' if partial else 'Y',
-            'tr_id': self.tr('TTTC0803U'),
+            'EXCG_ID_DVSN_CD': original['EXCG_ID_DVSN_CD'],
+            'tr_id': self.tr(DOMESTIC_ORDER_CHANGE_TR),
         }), self.omit(params, 'orderOrgNo')))
         new_id = self.safe_string(self.safe_dict(response, 'output', {}), 'ODNO', id)
         logger.info('[kis] 주문 정정 성공 (orderId=%s, newOrderId=%s, symbol=%s, price=%s, amount=%s)', id, new_id, symbol, price, amount)
@@ -2323,7 +2351,7 @@ class kis(Exchange, ImplicitAPI):
         취소된 항목은 `status: 'canceled'` 이고 취소 응답 원문이 `info['cancelResponse']` 에 있다. 취소하지 못한 항목은 원래 상태(`open`)이고
         `info['cancelError']`(메시지)와 `info['cancelErrorDetail']`(오류의 `detail`)이 있다. 일부가 실패해도 던지지 않으므로 항목의 `status` 를 확인한다.
         미체결 조회가 실패하거나 잘리면 하나도 취소하지 않고 던진다. TypeScript 판은 동시에 보내고 이 판은 같은 순서로 차례로 보낸다.
-        국내 취소에는 공식 예제처럼 미체결 행의 주문채번지점번호(`ord_gno_brno`)를 원주문 조직번호로 싣는다."""
+        국내 취소에는 공식 예제처럼 미체결 행의 주문채번지점번호(`ord_gno_brno`)를 원주문 조직번호로 싣고, 거래소 구분(`excg_id_dvsn_cd`)도 그 행의 값을 싣는다."""
         open_orders = await self.fetch_open_orders(symbol, None, None, params)
         results: List[Any] = []
         for order in open_orders:
@@ -2337,11 +2365,12 @@ class kis(Exchange, ImplicitAPI):
         return results
 
     def _cancel_params_of(self, order: Order) -> Dict[str, Any]:
-        """`cancel_all_orders` 가 미체결 주문 하나를 취소할 때의 `params`. 해외 취소 요청에는 조직번호가 없어 아무것도 싣지 않는다."""
-        org_no = self.safe_string(order.get('info'), 'ord_gno_brno')
+        """`cancel_all_orders` 가 미체결 주문 하나를 취소할 때의 `params`. 해외 취소 요청에는 조직번호와 거래소 구분이 없어 아무것도 싣지 않는다."""
         symbol = order.get('symbol')
-        overseas = symbol is not None and self._instrument_of(symbol).overseas
-        return {} if org_no is None or overseas else {'orderOrgNo': org_no}
+        if symbol is not None and self._instrument_of(symbol).overseas:
+            return {}
+        info = order.get('info')
+        return {'orderOrgNo': self.safe_string(info, 'ord_gno_brno', ''), 'EXCG_ID_DVSN_CD': self.safe_string(info, 'excg_id_dvsn_cd') or 'KRX'}
 
     # ============ 주문·체결 조회 ============
 
