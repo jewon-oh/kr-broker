@@ -331,6 +331,18 @@ def test_krx_2027_first_trading_day_opens_at_ten() -> None:
     assert check_krx_trading_hours_at(at(15, 30))['reason'] == '장 마감 (현재: 15:30 KST, 마감: 15:30)'
 
 
+@pytest.mark.parametrize('hour, minute, session', [
+    (8, 0, 'closed'), (8, 30, 'closed'), (8, 50, 'closed'), (9, 0, 'closed'), (9, 59, 'closed'), (10, 0, 'main'), (15, 19, 'main'),
+    (15, 20, 'krx-closing-auction'), (15, 30, 'after-market'), (20, 0, 'closed'),
+])
+def test_nxt_2027_first_trading_day_has_no_pre_market(hour: int, minute: int, session: str) -> None:
+    now = utc(2027, 1, 4, hour - 9, minute)
+    assert get_nxt_session(now) == session
+    assert is_nxt_extended_tradable(now) is (session == 'after-market')
+    # 다음 날은 평소 시각이다.
+    assert get_nxt_session(utc(2027, 1, 4, 23, 30)) == 'pre-market'
+
+
 def test_us_early_close_2027() -> None:
     assert us_regular_session_of('20271126')['closeMin'] == 13 * 60
     assert get_us_market_phase(utc(2027, 11, 26, 17, 59)) == 'closing-auction'

@@ -45,10 +45,19 @@ CLOSING_AUCTION_LEAD_MIN = 10
 #   NXT 의 수능일 시각은 다루지 않는다. `get_nxt_session` 은 평소 시각 그대로다.
 # - 20270104: 2027년 연초 개장일(2027-01-04 월). 개장만 1시간 늦어 정규장 10:00~15:30. 출처: 한국거래소 KIND 의 연초 개장일 거래시간 변경 공지(2026-12-16)
 #   https://kind.krx.co.kr/external/2026/12/17/000119/20261216003059/99303.htm
-#   공지에는 동시호가 시각이 따로 없다. 시초가 동시호가는 개장 30분 전(09:30)부터로 읽는다. NXT 의 그날 시각은 공지에 없어 평소 시각 그대로다.
+#   공지에는 동시호가 시각이 따로 없다. 시초가 동시호가는 개장 30분 전(09:30)부터로 읽는다. NXT 의 그날 시각은 `NXT_SPECIAL_SESSION_DAYS` 에 있다.
 KRX_SPECIAL_SESSION_DAYS: Dict[str, Dict[str, Any]] = {
     '20261119': {'openMin': 10 * 60, 'closeMin': 16 * 60 + 30, 'note': '대학수학능력시험일(개장·마감 1시간 연기)'},
     '20270104': {'openMin': 10 * 60, 'closeMin': 15 * 60 + 30, 'note': '연초 개장일(개장 1시간 연기)'},
+}
+
+# NXT 의 오전 시각이 평소(프리마켓 08:00~08:50, 메인마켓 09:00)와 다른 날. 여기 있는 날은 프리마켓이 없고, 메인마켓이 열리기 전은 `closed` 다.
+# 15:20 부터는 평소와 같다. 표에 없는 날은 평소 시각이다.
+# - 20270104: 2027년 연초 개장일. 프리마켓을 열지 않고 메인마켓을 10:00:30 에 연다(평소의 09:00:30 처럼 30초는 버린다). 애프터마켓은 평소와 같다.
+#   출처: 넥스트레이드 발표(2026-12-17)를 전한 보도. 공지 원문은 열람하지 못했다.
+#   https://biz.newdaily.co.kr/site/data/html/2026/12/17/2026121750183.html
+NXT_SPECIAL_SESSION_DAYS: Dict[str, Dict[str, Any]] = {
+    '20270104': {'mainOpenMin': 10 * 60, 'note': '연초 개장일(프리마켓 없음, 메인마켓 1시간 연기)'},
 }
 
 _EPOCH = datetime.datetime(1970, 1, 1)
@@ -179,7 +188,7 @@ def get_time_until_krx_open(now_ms: Optional[int] = None) -> int:
 
 def get_nxt_session(now_ms: Optional[int] = None) -> str:
     """NXT 세션: `'pre-market'`(08:00~08:50), `'pre-pause'`(08:50~09:00), `'main'`(09:00~15:20), `'krx-closing-auction'`(15:20~15:30),
-    `'after-market'`(15:30~20:00), `'closed'`(그 밖과 주말·휴장일)."""
+    `'after-market'`(15:30~20:00), `'closed'`(그 밖과 주말·휴장일). 표(`NXT_SPECIAL_SESSION_DAYS`)에 있는 날은 프리마켓이 없다."""
     wall = _kst_wall(_now(now_ms))
     if _is_weekend(wall) or _is_krx_holiday(wall):
         return 'closed'
@@ -190,8 +199,11 @@ def get_nxt_session(now_ms: Optional[int] = None) -> str:
     main_close = CLOSING_AUCTION_OPEN_HOUR * 60 + CLOSING_AUCTION_OPEN_MINUTE
     after_open = MARKET_CLOSE_HOUR * 60 + MARKET_CLOSE_MINUTE
     after_close = NXT_AFTER_CLOSE_HOUR * 60 + NXT_AFTER_CLOSE_MINUTE
-    if minutes < pre_open:
+    special = NXT_SPECIAL_SESSION_DAYS.get(_kst_ymd(wall))
+    if minutes < (special['mainOpenMin'] if special is not None else pre_open):
         return 'closed'
+    if special is not None and minutes < main_close:
+        return 'main'
     if minutes < pre_pause:
         return 'pre-market'
     if minutes < main_open:
