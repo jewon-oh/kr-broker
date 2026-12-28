@@ -58,7 +58,7 @@ const CLOSING_AUCTION_LEAD_MIN = 10;
  *   출처: 한국거래소 KIND 의 2027년 연초 개장일 거래시간 변경 공지(2026-12-16).
  *   https://kind.krx.co.kr/external/2026/12/17/000119/20261216003059/99303.htm
  *   장 개시 전 시간외 종가매매는 09:30~09:40 으로 순연되고, 장 종료 후 시간외시장(애프터마켓 16:00~20:00)은 평소와 같다. 이 표는 시초가 동시호가를
- *   개장 30분 전(09:30)부터로 읽는다. 공지에는 동시호가 시각이 따로 없다. NXT(넥스트레이드)의 그날 시각은 공지에 없어 `getNxtSession` 은 평소 시각 그대로다.
+ *   개장 30분 전(09:30)부터로 읽는다. 공지에는 동시호가 시각이 따로 없다. NXT(넥스트레이드)의 그날 시각은 아래 `NXT_SPECIAL_SESSION_DAYS` 에 있다.
  */
 export const KRX_SPECIAL_SESSION_DAYS: Readonly<Record<string, { openMin: number; closeMin: number; note: string }>> = {
     '20261119': { openMin: 10 * 60, closeMin: 16 * 60 + 30, note: '대학수학능력시험일(개장·마감 1시간 연기)' },
@@ -273,13 +273,25 @@ const NXT_PRE_OPEN_MINUTE = 0;
 /** NXT 프리마켓 종료 = 매칭 정지 시작 (08:50 KST) */
 const NXT_PRE_CLOSE_HOUR = 8;
 const NXT_PRE_CLOSE_MINUTE = 50;
+/**
+ * NXT 의 오전 시각이 평소(프리마켓 08:00~08:50, 메인마켓 09:00)와 다른 날. 키는 KST 달력 날짜 `YYYYMMDD` 이고 `mainOpenMin` 은 자정부터의 분이다.
+ * 여기 있는 날은 프리마켓이 없고, 메인마켓이 열리기 전은 `closed` 다. 15:20 부터는 평소와 같다. 표에 없는 날은 평소 시각이다.
+ *
+ * - `20270104` 2027년 연초 개장일(2027-01-04 월). 프리마켓을 열지 않고 메인마켓을 10:00:30 에 연다. 평소 메인마켓(09:00:30)처럼 30초는 버리고 10:00 으로 둔다.
+ *   애프터마켓은 평소와 같다. 출처: 넥스트레이드 발표(2026-12-17)를 전한 보도. 공지 원문은 열람하지 못했다.
+ *   https://biz.newdaily.co.kr/site/data/html/2026/12/17/2026121750183.html
+ */
+export const NXT_SPECIAL_SESSION_DAYS: Readonly<Record<string, { mainOpenMin: number; note: string }>> = {
+    '20270104': { mainOpenMin: 10 * 60, note: '연초 개장일(프리마켓 없음, 메인마켓 1시간 연기)' },
+};
+
 /** NXT 애프터마켓 종료 (20:00 KST) */
 const NXT_AFTER_CLOSE_HOUR = 20;
 const NXT_AFTER_CLOSE_MINUTE = 0;
 
 /**
  * `now` 기준 NXT 세션 단계 반환.
- * 주말/공휴일 → `closed`. 시각 비교는 `getKrxMarketPhase` 와 동일하게 `now+KST_OFFSET`
+ * 주말/공휴일 → `closed`. 표(`NXT_SPECIAL_SESSION_DAYS`)에 있는 날은 프리마켓이 없다. 시각 비교는 `getKrxMarketPhase` 와 동일하게 `now+KST_OFFSET`
  * 의 UTC 필드로 수행 → 시스템 TZ 무관.
  */
 export function getNxtSession(now: Date = new Date()): NxtSession {
@@ -296,7 +308,10 @@ export function getNxtSession(now: Date = new Date()): NxtSession {
     const afterOpen = MARKET_CLOSE_HOUR * 60 + MARKET_CLOSE_MINUTE;                      // 15:30
     const afterClose = NXT_AFTER_CLOSE_HOUR * 60 + NXT_AFTER_CLOSE_MINUTE;               // 20:00
 
-    if (minutes < preOpen) return 'closed';
+    const ymd = kstYmd(kstWall);
+    const special = Object.prototype.hasOwnProperty.call(NXT_SPECIAL_SESSION_DAYS, ymd) ? NXT_SPECIAL_SESSION_DAYS[ymd] : undefined;
+    if (minutes < (special?.mainOpenMin ?? preOpen)) return 'closed';
+    if (special !== undefined && minutes < mainClose) return 'main';
     if (minutes < prePause) return 'pre-market';
     if (minutes < mainOpen) return 'pre-pause';
     if (minutes < mainClose) return 'main';

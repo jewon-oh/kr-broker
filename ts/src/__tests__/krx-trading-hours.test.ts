@@ -364,4 +364,19 @@ describe('특수 거래일 — 2027-01-04(월) 연초 개장일은 개장만 한
         expect(getKrxMarketPhase(newYear(15, 20))).toBe('closing-auction');
         expect(getTimeUntilKrxOpen(newYear(9, 30)) / MS_HOUR).toBeCloseTo(0.5, 5);
     });
+
+    it('NXT 는 프리마켓이 없고 메인마켓이 10:00 에 열린다. 15:20 부터는 평소와 같다', () => {
+        for (const [hour, minute] of [[8, 0], [8, 30], [8, 50], [9, 0], [9, 59]] as const) {
+            expect(getNxtSession(newYear(hour, minute)), `${hour}:${minute}`).toBe('closed');
+            expect(isNxtExtendedTradable(newYear(hour, minute))).toBe(false);
+            expect(krxOrderBlockReason({ now: newYear(hour, minute), sessions: ['regular', 'nxt'] })).toContain('NXT session=closed');
+        }
+        expect(getNxtSession(newYear(10, 0))).toBe('main');
+        expect(getNxtSession(newYear(15, 19))).toBe('main');
+        expect(getNxtSession(newYear(15, 20))).toBe('krx-closing-auction');
+        expect(getNxtSession(newYear(15, 30))).toBe('after-market');
+        expect(getNxtSession(newYear(20, 0))).toBe('closed');
+        // 다음 날은 평소 시각이다.
+        expect(getNxtSession(new Date(newYear(8, 30).getTime() + 24 * MS_HOUR))).toBe('pre-market');
+    });
 });

@@ -216,6 +216,13 @@ describe('NXT 확장세션 — 정규장 게이트를 우회하고 SOR 로 낸�
         expect(mockFetch.mock.calls.some((c) => String(c[0]).includes('order-cash'))).toBe(false);
     });
 
+    it('2027-01-04 08:30 KST 는 NXT 프리마켓이 없어 주문 요청 없이 MarketClosed 다', async () => {
+        vi.setSystemTime(new Date('2027-01-03T23:30:00Z'));
+        await expect(newKis().createOrder('005930', 'limit', 'buy', 1, 70000)).rejects.toThrow(MarketClosed);
+        await expect(newKis().createOrder('005930', 'limit', 'buy', 1, 70000, { session: 'nxt' })).rejects.toThrow(MarketClosed);
+        expect(mockFetch.mock.calls.filter((c) => String(c[0]).includes('order-cash'))).toHaveLength(0);
+    });
+
     it('nxtRouting 옵션이 꺼져 있으면 확장시간이라도 정규장 게이트가 적용된다', async () => {
         await expect(newKis({ options: { nxtRouting: false } }).createOrder('005930', 'limit', 'buy', 1, 70000)).rejects.toThrow('거래시간 외');
     });
